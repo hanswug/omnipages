@@ -203,6 +203,16 @@ STEPS = {
             "toggleShellWidget.",
         ],
     },
+    # The bar no longer stretches over the menu bar, and always floats above it. The app
+    # accepts these keys, so this only tidies the file.
+    "bar settings": {
+        "settings": [
+            (*table, key)
+            for table in (("workspaceBar",), ("monitorBarOverrides", "*"))
+            for key in ("fullWidth", "fullWidthIgnoresDock", "fullWidthNotchMode", "windowLevel")
+        ],
+        "shell": [],
+    },
 }
 
 TOKEN = re.compile(
@@ -551,15 +561,11 @@ BAR_KEYS = frozenset({
     "hideEmptyWorkspaces",
     "reserveLayoutSpace",
     "autoHide",
-    "fullWidth",
-    "fullWidthIgnoresDock",
     "transparentBackground",
     "solidBlackBackground",
     "position",
     "notchMode",
     "fillLeftOfNotchWidth",
-    "fullWidthNotchMode",
-    "windowLevel",
     "height",
     "backgroundOpacity",
     "xOffset",

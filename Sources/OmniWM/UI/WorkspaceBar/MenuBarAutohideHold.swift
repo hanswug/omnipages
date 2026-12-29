@@ -16,8 +16,10 @@ struct MenuBarHideHold: Codable, Equatable {
     }
 }
 
+// Earlier releases hid macOS's menu bar and noted what it was set to. One that died doing so left
+// it hidden, so every start hands a noted setting back. Nothing hides it any more.
 @MainActor
-final class MenuBarAutohideHold {
+enum MenuBarAutohideHold {
     struct System {
         let preference: @MainActor () -> Bool?
         let apply: @MainActor (Bool?) -> Bool
@@ -50,81 +52,19 @@ final class MenuBarAutohideHold {
         }
     }
 
-    private let system: System
-    private let runtimeState: RuntimeStateStore
-    private var request: Bool?
-
-    init(system: System = .live, runtimeState: RuntimeStateStore) {
-        self.system = system
-        self.runtimeState = runtimeState
-        if runtimeState.menuBarHideHold?.temporarilyVisible == true {
-            if apply(hiding: false) == nil { restoreCurrentPreference() }
-        }
-    }
-
-    var hidesMenuBar: Bool {
-        request == true
-    }
-
-    func update(hiding: Bool) {
-        apply(hiding: hiding)
-    }
-
-    private func currentHold(matching preference: Bool?) -> MenuBarHideHold? {
-        guard let hold = runtimeState.menuBarHideHold, preference == hold.applied else { return nil }
-        return hold
-    }
-
-    private func saveHold(_ hold: MenuBarHideHold?) {
-        runtimeState.menuBarHideHold = hold
-        runtimeState.flushNow()
-    }
-
-    @discardableResult
-    private func restoreCurrentPreference() -> Bool {
-        guard system.apply(system.preference()) else {
-            Log.diagnostics.error("Failed to restore the macOS menu bar setting")
-            return false
-        }
-        return true
-    }
-
-    @discardableResult
-    private func apply(hiding: Bool) -> Bool? {
-        guard request != hiding else { return nil }
-        request = hiding
+    static func handBack(runtimeState: RuntimeStateStore, system: System = .live) {
+        guard let hold = runtimeState.menuBarHideHold else { return }
         let current = system.preference()
-        let hold = currentHold(matching: current)
-        if hold == nil { saveHold(nil) }
-        if hiding {
-            guard current != true else { return nil }
-            var nextHold = hold ?? MenuBarHideHold(previous: current)
-            nextHold.temporarilyVisible = nil
-            saveHold(nextHold)
-            guard system.apply(true) else {
-                Log.diagnostics.error("Failed to hide the macOS menu bar")
-                if system.preference() != true {
-                    saveHold(hold)
-                }
-                return false
-            }
-            if nextHold.previous == true { saveHold(nil) }
-            return true
-        } else if let hold {
-            guard system.apply(hold.previous) else {
+        // A setting that no longer reads as noted was changed by the user, and stays.
+        let unchanged = current == hold.applied
+        if unchanged || hold.temporarilyVisible == true {
+            guard system.apply(unchanged ? hold.previous : current) else {
                 Log.diagnostics.error("Failed to restore the macOS menu bar")
-                return false
+                return
             }
-            saveHold(nil)
-            return true
         }
-        return nil
-    }
-}
-
-extension MenuBarAutohideHold {
-    static func hidesMenuBar(_ resolved: ResolvedBarSettings) -> Bool {
-        resolved.fullWidth && resolved.position == .overlappingMenuBar
+        runtimeState.menuBarHideHold = nil
+        runtimeState.flushNow()
     }
 }
 

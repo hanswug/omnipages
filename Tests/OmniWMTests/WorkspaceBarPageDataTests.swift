@@ -25,14 +25,13 @@ final class WorkspaceBarPageDataTests: XCTestCase {
         XCTAssertEqual(WorkspaceBarPageData.positions(including: .left).last, .left)
         XCTAssertFalse(WorkspaceBarPageData.offeredNotchModes.contains(where: \.isSplit))
         XCTAssertEqual(WorkspaceBarPageData.drawn(WorkspaceBarNotchMode.splitActiveLeft), .off)
-        XCTAssertEqual(WorkspaceBarPageData.drawn(WorkspaceBarFullWidthNotchMode.rightOfNotch), .off)
     }
 
     func testOneDisplaysValuesReachItsBarAloneAndResetGoesBackToTheCommonOnes() throws {
         let controller = InputControllerTestSupport.controller(for: self)
         controller.workspaceManager.applyMonitorConfigurationChange([monitor, other])
         controller.workspaceManager.applySettings()
-        let bar = NativeBar(menuBarHold: nil)
+        let bar = NativeBar()
         bar.orderPanel = { _, _ in }
         addTeardownBlock { @MainActor in bar.cleanup() }
         controller.installNativeSurfaces(bar: bar)

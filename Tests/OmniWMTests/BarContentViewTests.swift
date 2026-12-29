@@ -225,7 +225,6 @@ final class BarContentViewTests: XCTestCase {
                 visibleContainers: 2
             ),
             map: .columns(.init(pages: [0 ..< 2], focused: 0, visibleCount: 2, landing: .newColumn(at: 2))),
-            appMenu: nil,
             textColor: nil,
             accentColor: nil
         )

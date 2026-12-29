@@ -106,7 +106,6 @@ final class BarContentView: NSView {
         clearSubviews()
 
         var built: [NSView] = []
-        built.append(contentsOf: buildAppMenuViews(from: content, metrics: metrics, palette: palette))
         built.append(buildBrandMarkView(from: content, metrics: metrics, palette: palette))
 
         let workspaces = buildWorkspaceViews(from: content, metrics: metrics, palette: palette)
@@ -128,41 +127,7 @@ final class BarContentView: NSView {
         positionItems()
     }
 
-    // (a) Apple and App menu buttons when macOS menu bar is hidden.
-    private func buildAppMenuViews(
-        from content: BarContent,
-        metrics: BarMetrics,
-        palette: BarPalette
-    ) -> [NSView] {
-        guard let app = content.appMenu else { return [] }
-        let appleIcon = BarDrawing.symbol("apple.logo", pointSize: 14 * metrics.scale, color: palette.text)
-        let appleButton = BarIconButtonView(
-            image: appleIcon,
-            label: "Apple Menu",
-            tooltip: "Apple Menu",
-            metrics: metrics,
-            palette: palette
-        ) { [weak self] anchor in
-            guard let self else { return }
-            self.delegate?.barView(self, perform: .showAppleMenu, from: anchor)
-        }
-
-        let appIcon = app.icon
-            ?? BarDrawing.symbol("app.dashed", pointSize: 14 * metrics.scale, color: palette.text)
-        let appButton = BarIconButtonView(
-            image: appIcon,
-            label: app.name,
-            tooltip: app.name,
-            metrics: metrics,
-            palette: palette
-        ) { [weak self] anchor in
-            guard let self else { return }
-            self.delegate?.barView(self, perform: .showAppMenu, from: anchor)
-        }
-        return [appleButton, appButton]
-    }
-
-    // (b) OmniPages brand mark.
+    // (a) OmniPages brand mark.
     private func buildBrandMarkView(
         from content: BarContent,
         metrics: BarMetrics,
@@ -178,7 +143,7 @@ final class BarContentView: NSView {
         }
     }
 
-    // (c) Workspaces.
+    // (b) Workspaces.
     private func buildWorkspaceViews(
         from content: BarContent,
         metrics: BarMetrics,
@@ -235,7 +200,7 @@ final class BarContentView: NSView {
         return workspaceView
     }
 
-    // (d) Scratchpads.
+    // (c) Scratchpads.
     private func buildScratchpadViews(
         from content: BarContent,
         metrics: BarMetrics,
@@ -258,7 +223,7 @@ final class BarContentView: NSView {
         }
     }
 
-    // (e) Padding.
+    // (d) Padding.
     private func buildPaddingView(
         from content: BarContent,
         metrics: BarMetrics,
@@ -280,7 +245,7 @@ final class BarContentView: NSView {
         )
     }
 
-    // (f) Page map.
+    // (e) Page map.
     private func buildPageMapView(
         from content: BarContent,
         metrics: BarMetrics,
@@ -336,10 +301,6 @@ final class BarContentView: NSView {
         let metrics = BarMetrics(barHeight: content.snapshot.barHeight, fitMode: fitMode)
         var widths: [(section: Section, width: CGFloat)] = []
 
-        if content.appMenu != nil {
-            widths.append((.appMenu, metrics.itemHeight))
-            widths.append((.appMenu, metrics.itemHeight))
-        }
         widths.append((.mark, metrics.itemHeight))
 
         for item in content.snapshot.items {
@@ -374,12 +335,11 @@ final class BarContentView: NSView {
 
     // Items of one kind sit close; between kinds there is air.
     private enum Section {
-        case appMenu, mark, workspaces, scratchpads, padding, pageMap
+        case mark, workspaces, scratchpads, padding, pageMap
     }
 
     private static func section(of view: NSView) -> Section {
         switch view {
-        case is BarIconButtonView: .appMenu
         case is BarBrandMarkView: .mark
         case is BarWorkspaceItemView: .workspaces
         case is BarScratchpadView: .scratchpads

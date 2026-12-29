@@ -119,9 +119,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             persistence: SettingsFilePersistence(directory: storagePaths.configDirectory),
             runtimeState: runtimeState
         )
-        let menuBarHold = MenuBarAutohideHold(runtimeState: runtimeState)
+        MenuBarAutohideHold.handBack(runtimeState: runtimeState)
         let controller = WMController(settings: settings)
-        controller.installNativeSurfaces(bar: NativeBar(menuBarHold: menuBarHold))
+        controller.installNativeSurfaces(bar: NativeBar())
         controller.applyPersistedSettings(settings)
         startSystemPreferenceObservation(controller)
         let cliManager = AppCLIManager()

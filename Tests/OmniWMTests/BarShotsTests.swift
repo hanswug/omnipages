@@ -149,8 +149,6 @@ final class BarShotsTests: XCTestCase {
         let base = content(workspaces: usual(three), map: normal)
         var secure = base
         secure.snapshot = snapshot(usual(three), secure: true)
-        var menuHidden = base
-        menuHidden.appMenu = .init(name: "Safari", icon: icon("Safari"))
         var light = content(workspaces: usual(three, floating: [window(9, "Calculator")]), map: normal)
         light.textColor = SettingsColor(red: 0, green: 0, blue: 0, alpha: 1)
         let mixed = [
@@ -194,7 +192,6 @@ final class BarShotsTests: XCTestCase {
                 workspaces: usual(mixed, floating: [window(9, "Calculator")]), map: normal
             ), wide),
             ("secure-input", secure, wide),
-            ("menu-bar-hidden", menuHidden, wide),
             ("light-colour", light, wide),
             ("narrow-very", content(workspaces: [item("1", many, focused: true)], map: normal), 360),
             ("narrow-many", content(workspaces: [

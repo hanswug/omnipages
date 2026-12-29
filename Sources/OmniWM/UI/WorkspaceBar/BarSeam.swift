@@ -10,7 +10,6 @@ import AppKit
 // for with `WMController.barStatus(on:)`.
 // Out: the bar calls the controller, in `WMController+WorkspaceBarActions` (focus, scratchpads),
 // `WMController+WorkspaceBarDrop` (drag targets) and the command handler.
-// A bar that hides macOS's menu bar holds it through `MenuBarAutohideHold` and gives it back in `cleanup`.
 @MainActor
 protocol WorkspaceBarPresenting: AnyObject {
     // True when the bar draws where each window sits, so `apply` carries layout targets.

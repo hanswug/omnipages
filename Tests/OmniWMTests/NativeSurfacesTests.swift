@@ -65,27 +65,6 @@ final class NativeSurfacesTests: XCTestCase {
         XCTAssertTrue(AppAXContextRegistry.windowTitleNotifications)
     }
 
-    func testAMenuBarLeftHiddenByAnEarlierBuildIsHandedBack() {
-        for handsBack in [
-            { (controller: WMController) in controller.setWorkspaceBarEnabled(true) },
-            { (controller: WMController) in controller.cleanupUIOnStop() }
-        ] {
-            let menuBar = FakeMenuBarAutohide()
-            menuBar.preference = true
-            let state = temporaryRuntimeState()
-            state.menuBarHideHold = MenuBarHideHold(previous: false)
-            let controller = InputControllerTestSupport.controller(for: self)
-            controller.installNativeSurfaces(
-                bar: offscreenBar(menuBarHold: MenuBarAutohideHold(system: menuBar.system, runtimeState: state))
-            )
-
-            handsBack(controller)
-
-            XCTAssertEqual(menuBar.preference, false)
-            XCTAssertNil(state.menuBarHideHold)
-        }
-    }
-
     func testTheBarHearsOfVisibleContainersWithoutAskingFirst() {
         let controller = nativeController()
         let bar = RecordingBar()
@@ -214,8 +193,8 @@ final class NativeSurfacesTests: XCTestCase {
     }
 
     // Tests run on a Mac in use: no panel of theirs goes on screen.
-    private func offscreenBar(menuBarHold: MenuBarAutohideHold? = nil) -> NativeBar {
-        let bar = NativeBar(menuBarHold: menuBarHold)
+    private func offscreenBar() -> NativeBar {
+        let bar = NativeBar()
         bar.orderPanel = { _, _ in }
         addTeardownBlock { @MainActor in bar.cleanup() }
         return bar
@@ -390,7 +369,7 @@ final class NativeBarTests: XCTestCase {
 
     private func makeBar() throws -> Fixture {
         let controller = InputControllerTestSupport.controller(for: self)
-        let bar = NativeBar(menuBarHold: nil)
+        let bar = NativeBar()
         bar.orderPanel = { _, _ in }
         bar.showsDragGhost = false
         addTeardownBlock { @MainActor in bar.cleanup() }

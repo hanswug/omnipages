@@ -31,7 +31,6 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
         capturePolicy: .included,
         suppressesManagedFocusRecovery: false
     )
-    private let menuBarHold: MenuBarAutohideHold?
     private var screens: [Monitor.ID: Screen] = [:]
     private let menus = WorkspaceBarMenuPresenter()
     private let dragController = WorkspaceBarDragController()
@@ -47,26 +46,18 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
         !autoHide.targets.isEmpty
     }
 
-    init(menuBarHold: MenuBarAutohideHold?) {
-        self.menuBarHold = menuBarHold
-    }
-
     func setup(controller: WMController, settings: SettingsStore) {
         self.controller = controller
         self.settings = settings
         configureDrag(controller: controller)
-        // A build that hid the menu bar may have died holding it.
-        if screens.isEmpty { menuBarHold?.update(hiding: false) }
     }
 
     func apply(_ bars: [DesiredBarSurface]) {
         guard let controller, let settings else { return }
         var stale = Set(screens.keys)
-        var hidesMenuBar = false
         for bar in bars {
             let resolved = settings.workspaceBar.resolved(for: bar.monitor)
             guard controller.isWorkspaceBarEnabled(on: bar.monitor, resolved: resolved) else { continue }
-            hidesMenuBar = hidesMenuBar || MenuBarAutohideHold.hidesMenuBar(resolved)
             // Upright bars aren't drawn yet.
             guard bar.isRetained, !bar.snapshot.orientation.isVertical else { continue }
             stale.remove(bar.monitor.id)
@@ -75,7 +66,6 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
         for monitorId in stale {
             remove(monitorId)
         }
-        menuBarHold?.update(hiding: hidesMenuBar)
         dragController.barsDidUpdate()
         // The views keep the frames they were last given, rebuilt ones too.
         showDrag()
@@ -91,7 +81,6 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
         for monitorId in Array(screens.keys) {
             remove(monitorId)
         }
-        menuBarHold?.update(hiding: false)
     }
 
     // Colours and icons come with the next `apply`.
@@ -154,12 +143,12 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
         let geometry = WorkspaceBarGeometry.resolve(monitor: monitor, resolved: resolved, isVisible: true)
         screen.view.maximumWidth = monitor.visibleFrame.width - 16
         screen.view.update(content(for: bar, resolved: resolved, controller: controller))
-        let length = resolved.fullWidth ? 0 : screen.view.preferredWidth
-        let frame = geometry.frame(fittingLength: length, monitor: monitor, resolved: resolved)
+        let frame = geometry.frame(fittingLength: screen.view.preferredWidth, monitor: monitor, resolved: resolved)
         screen.background.fill = BarBackgroundView.fill(for: resolved)
-        screen.background.cornerRadius = resolved.fullWidth || resolved.solidBlackBackground
+        screen.background.cornerRadius = resolved.solidBlackBackground
             ? 0 : WorkspaceBarGeometry.cornerRadius
-        screen.panel.level = resolved.windowLevel.nsWindowLevel
+        // Above macOS's menu bar: any lower and it covers the bar.
+        screen.panel.level = .popUpMenu
         if screen.panel.frame != frame {
             screen.panel.setFrame(frame, display: true)
         }
@@ -173,16 +162,10 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
         resolved: ResolvedBarSettings,
         controller: WMController
     ) -> BarContent {
-        let app: BarContent.App? = MenuBarAutohideHold.hidesMenuBar(resolved)
-            ? NSWorkspace.shared.menuBarOwningApplication.map {
-                BarContent.App(name: $0.localizedName ?? "", icon: $0.icon)
-            }
-            : nil
         return BarContent(
             snapshot: bar.snapshot,
             status: controller.barStatus(on: bar.monitor),
             map: controller.pageMap(on: bar.monitor),
-            appMenu: app,
             textColor: resolved.textColor ?? Self.readableText(on: resolved.backgroundColor),
             accentColor: resolved.accentColor
         )
@@ -244,30 +227,11 @@ final class NativeBar: WorkspaceBarPresenting, BarContentViewDelegate {
             statusModel(controller).openAppRules()
         case .quit:
             statusModel(controller).quit()
-        case .showAppleMenu:
-            showApplicationMenu(.apple, on: monitorId, anchor: anchor)
-        case .showAppMenu:
-            showApplicationMenu(.application, on: monitorId, anchor: anchor)
         }
     }
 
     private func statusModel(_ controller: WMController) -> StatusMenuModel {
         StatusMenuModel(settings: controller.settings, controller: controller)
-    }
-
-    private func showApplicationMenu(_ content: MenuContent, on monitorId: Monitor.ID, anchor: NSView?) {
-        guard let controller, let anchor, let window = anchor.window,
-              let monitor = controller.workspaceManager.monitor(byId: monitorId),
-              let app = content == .apple
-              ? NSWorkspace.shared.frontmostApplication : NSWorkspace.shared.menuBarOwningApplication
-        else { return }
-        MenuAnywhereController.shared.showNativeMenu(
-            for: app,
-            content: content,
-            anchor: window.convertToScreen(anchor.convert(anchor.bounds, to: nil)),
-            edge: controller.settings.workspaceBar.resolved(for: monitor).position.popupEdge,
-            visibleFrame: monitor.visibleFrame
-        )
     }
 
     // MARK: Menus

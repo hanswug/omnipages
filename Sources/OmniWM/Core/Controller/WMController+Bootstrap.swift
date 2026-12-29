@@ -140,19 +140,6 @@ extension WMController {
             )
             self?.surfaceReconciler.reapplyParkingEdgeMasks()
         }
-        MenuAnywhereController.shared.onMenuTrackingChanged = { [weak self] isTracking in
-            guard let self else { return }
-            if isTracking {
-                self.focusPolicyEngine.beginLease(
-                    owner: .nativeMenu,
-                    reason: "menu_anywhere",
-                    suppressesFocusFollowsMouse: true,
-                    duration: nil
-                )
-            } else {
-                self.focusPolicyEngine.endLease(owner: .nativeMenu)
-            }
-        }
         ownedWindowRegistry.onWindowWillClose = { [weak self] in
             self?.releaseStaleOwnedSurfaceFocus()
         }

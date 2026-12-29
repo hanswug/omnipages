@@ -7,16 +7,9 @@ import OmniWMIPC
 
 // Everything one screen's bar shows. The presenter fills it, the view draws it.
 struct BarContent: Equatable {
-    struct App: Equatable {
-        var name: String
-        var icon: NSImage?
-    }
-
     var snapshot: WorkspaceBarSnapshot
     var status: BarStatus?
     var map: BarPageMap?
-    // Set only while macOS's menu bar is hidden: the Apple and app menu buttons show then.
-    var appMenu: App?
     var textColor: SettingsColor?
     var accentColor: SettingsColor?
 }
@@ -37,8 +30,6 @@ enum BarCommand: Equatable {
     case openSettings
     case openAppRules
     case quit
-    case showAppleMenu
-    case showAppMenu
 }
 
 // What was clicked, when the answer is a menu.

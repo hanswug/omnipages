@@ -17,17 +17,14 @@ final class WorkspaceBarBorderClearanceTests: XCTestCase {
     func testOverlappingBarClearsExternalBorderWithSmallTopGapAndOffsets() {
         let controller = makeController()
         controller.settings.gaps.outerGapTop = 8
-        for fullWidth in [false, true] {
-            controller.settings.workspaceBar.fullWidth = fullWidth
-            for height in [24.0, 32, 40] {
-                controller.settings.workspaceBar.height = height
-                for offset in [-5.0, 0, 5] {
-                    controller.settings.workspaceBar.yOffset = offset
-                    for scale: CGFloat in [1, 2] {
-                        for fullscreenUsesOuterGaps in [false, true] {
-                            controller.settings.gaps.fullscreenUsesOuterGaps = fullscreenUsesOuterGaps
-                            assertBordersClearBar(controller, scale: scale)
-                        }
+        for height in [24.0, 32, 40] {
+            controller.settings.workspaceBar.height = height
+            for offset in [-5.0, 0, 5] {
+                controller.settings.workspaceBar.yOffset = offset
+                for scale: CGFloat in [1, 2] {
+                    for fullscreenUsesOuterGaps in [false, true] {
+                        controller.settings.gaps.fullscreenUsesOuterGaps = fullscreenUsesOuterGaps
+                        assertBordersClearBar(controller, scale: scale)
                     }
                 }
             }
@@ -100,7 +97,7 @@ final class WorkspaceBarBorderClearanceTests: XCTestCase {
             let paintedFrame = border.resolvedGeometry(for: frame, scale: scale).surfaceFrame
             XCTAssertFalse(
                 paintedFrame.intersects(barFrame),
-                "\(resolved.position), fullWidth=\(resolved.fullWidth), height=\(resolved.height), "
+                "\(resolved.position), height=\(resolved.height), "
                     + "offset=\(resolved.yOffset), scale=\(scale): border \(paintedFrame), bar \(barFrame)",
                 file: file, line: line
             )

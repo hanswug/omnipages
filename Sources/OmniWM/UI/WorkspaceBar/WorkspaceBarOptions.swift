@@ -3,38 +3,6 @@
 
 import AppKit
 
-enum WorkspaceBarWindowLevel: String, CaseIterable, Codable, Identifiable {
-    case normal
-    case floating
-    case status
-    case popup
-    case screensaver
-
-    var id: String {
-        rawValue
-    }
-
-    var displayName: String {
-        switch self {
-        case .normal: "Normal"
-        case .floating: "Floating"
-        case .status: "Status Bar"
-        case .popup: "Popup"
-        case .screensaver: "Screen Saver"
-        }
-    }
-
-    var nsWindowLevel: NSWindow.Level {
-        switch self {
-        case .normal: .normal
-        case .floating: .floating
-        case .status: .statusBar
-        case .popup: .popUpMenu
-        case .screensaver: .screenSaver
-        }
-    }
-}
-
 enum WorkspaceBarPosition: String, CaseIterable, Codable, Identifiable {
     case overlappingMenuBar
     case belowMenuBar
@@ -97,12 +65,9 @@ enum WorkspaceBarNotchMode: String, CaseIterable, Codable, Identifiable {
 
     static func effective(
         _ selected: @autoclosure () -> Self,
-        position: WorkspaceBarPosition,
-        fullWidth: Bool,
-        fullWidthNotchMode: WorkspaceBarFullWidthNotchMode
+        position: WorkspaceBarPosition
     ) -> Self {
         if !position.usesNotch { return .off }
-        if fullWidth { return fullWidthNotchMode == .moveBelowMenuBar ? .moveBelowMenuBar : .off }
         let mode = selected()
         return position == .belowMenuBar && mode == .fillLeftOfNotch ? .off : mode
     }
@@ -115,28 +80,6 @@ enum WorkspaceBarNotchMode: String, CaseIterable, Codable, Identifiable {
         case .splitActiveLeft: "Split — Active Left"
         case .splitActiveRight: "Split — Active Right"
         case .fillLeftOfNotch: "Fill Left of Notch"
-        }
-    }
-}
-
-enum WorkspaceBarFullWidthNotchMode: String, CaseIterable, Codable, Identifiable {
-    case off
-    case moveBelowMenuBar
-    case rightOfNotch
-    case leftOfNotch
-    case splitAroundNotch
-
-    var id: String {
-        rawValue
-    }
-
-    var displayName: String {
-        switch self {
-        case .off: "Off"
-        case .moveBelowMenuBar: "Move Below Menu Bar"
-        case .rightOfNotch: "Right of Notch"
-        case .leftOfNotch: "Left of Notch"
-        case .splitAroundNotch: "Split Around Notch"
         }
     }
 }

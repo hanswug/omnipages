@@ -23,10 +23,6 @@ final class WorkspaceBarSettings {
         didSet { onChange?() }
     }
 
-    var windowLevel = WorkspaceBarSettings.defaults.windowLevel {
-        didSet { onChange?() }
-    }
-
     var position = WorkspaceBarSettings.defaults.position {
         didSet { onChange?() }
     }
@@ -36,18 +32,6 @@ final class WorkspaceBarSettings {
     }
 
     var fillLeftOfNotchWidth = WorkspaceBarSettings.defaults.fillLeftOfNotchWidth {
-        didSet { onChange?() }
-    }
-
-    var fullWidth = WorkspaceBarSettings.defaults.fullWidth {
-        didSet { onChange?() }
-    }
-
-    var fullWidthNotchMode = WorkspaceBarSettings.defaults.fullWidthNotchMode {
-        didSet { onChange?() }
-    }
-
-    var fullWidthIgnoresDock = WorkspaceBarSettings.defaults.fullWidthIgnoresDock {
         didSet { onChange?() }
     }
 
@@ -149,13 +133,9 @@ extension WorkspaceBarSettings {
         enabled = bar.enabled
         showLabels = bar.showLabels
         showFloatingWindows = bar.showFloatingWindows
-        windowLevel = bar.windowLevel
         position = bar.position
         notchMode = bar.notchMode
         fillLeftOfNotchWidth = bar.fillLeftOfNotchWidth
-        fullWidth = bar.fullWidth
-        fullWidthNotchMode = bar.fullWidthNotchMode
-        fullWidthIgnoresDock = bar.fullWidthIgnoresDock
         deduplicateAppIcons = bar.deduplicateAppIcons
         hideEmptyWorkspaces = bar.hideEmptyWorkspaces
         excludedBundleIDs = SettingsExport.WorkspaceBar.normalizedExcludedBundleIDs(
@@ -231,13 +211,9 @@ extension WorkspaceBarSettings {
 
     private func resolved(override: MonitorBarSettings?) -> ResolvedBarSettings {
         let position = override?.position ?? self.position
-        let fullWidth = override?.fullWidth ?? self.fullWidth
-        let fullWidthNotchMode = override?.fullWidthNotchMode ?? self.fullWidthNotchMode
         let notchMode = WorkspaceBarNotchMode.effective(
             override?.notchMode ?? self.notchMode,
-            position: position,
-            fullWidth: fullWidth,
-            fullWidthNotchMode: fullWidthNotchMode
+            position: position
         )
         return ResolvedBarSettings(
             enabled: enabled && (override?.enabled ?? true),
@@ -251,11 +227,7 @@ extension WorkspaceBarSettings {
             edgeReveal: edgeReveal,
             notchMode: notchMode,
             fillLeftOfNotchWidth: override?.fillLeftOfNotchWidth ?? _fillLeftOfNotchWidth,
-            fullWidth: fullWidth,
-            fullWidthNotchMode: fullWidthNotchMode,
-            fullWidthIgnoresDock: override?.fullWidthIgnoresDock ?? fullWidthIgnoresDock,
             position: position,
-            windowLevel: override?.windowLevel ?? windowLevel,
             height: override?.height ?? height,
             backgroundOpacity: override?.backgroundOpacity ?? backgroundOpacity,
             transparentBackground: override?.transparentBackground ?? transparentBackground,

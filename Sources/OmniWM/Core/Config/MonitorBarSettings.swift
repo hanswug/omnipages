@@ -19,11 +19,7 @@ struct MonitorBarSettings: MonitorSettingsType {
     var autoHide: Bool?
     var notchMode: WorkspaceBarNotchMode?
     var fillLeftOfNotchWidth: WorkspaceBarFillWidth?
-    var fullWidth: Bool?
-    var fullWidthNotchMode: WorkspaceBarFullWidthNotchMode?
-    var fullWidthIgnoresDock: Bool?
     var position: WorkspaceBarPosition?
-    var windowLevel: WorkspaceBarWindowLevel?
     var height: Double?
     var backgroundOpacity: Double?
     var transparentBackground: Bool?
@@ -45,11 +41,7 @@ struct MonitorBarSettings: MonitorSettingsType {
         autoHide: Bool? = nil,
         notchMode: WorkspaceBarNotchMode? = nil,
         fillLeftOfNotchWidth: WorkspaceBarFillWidth? = nil,
-        fullWidth: Bool? = nil,
-        fullWidthNotchMode: WorkspaceBarFullWidthNotchMode? = nil,
-        fullWidthIgnoresDock: Bool? = nil,
         position: WorkspaceBarPosition? = nil,
-        windowLevel: WorkspaceBarWindowLevel? = nil,
         height: Double? = nil,
         backgroundOpacity: Double? = nil,
         transparentBackground: Bool? = nil,
@@ -70,11 +62,7 @@ struct MonitorBarSettings: MonitorSettingsType {
         self.autoHide = autoHide
         self.notchMode = notchMode
         self.fillLeftOfNotchWidth = fillLeftOfNotchWidth
-        self.fullWidth = fullWidth
-        self.fullWidthNotchMode = fullWidthNotchMode
-        self.fullWidthIgnoresDock = fullWidthIgnoresDock
         self.position = position
-        self.windowLevel = windowLevel
         self.height = height
         self.backgroundOpacity = backgroundOpacity
         self.transparentBackground = transparentBackground
@@ -88,8 +76,6 @@ struct MonitorBarSettings: MonitorSettingsType {
         case enabled, showLabels, showFloatingWindows, deduplicateAppIcons
         case autoHide
         case hideEmptyWorkspaces, reserveLayoutSpace, notchMode, fillLeftOfNotchWidth, position
-        case windowLevel
-        case fullWidth, fullWidthNotchMode, fullWidthIgnoresDock
         case height, backgroundOpacity, transparentBackground, solidBlackBackground, xOffset, yOffset
     }
 
@@ -108,14 +94,7 @@ struct MonitorBarSettings: MonitorSettingsType {
         autoHide = try container.decodeIfPresent(Bool.self, forKey: .autoHide)
         notchMode = try container.decodeIfPresent(WorkspaceBarNotchMode.self, forKey: .notchMode)
         fillLeftOfNotchWidth = try container.decodeIfPresent(WorkspaceBarFillWidth.self, forKey: .fillLeftOfNotchWidth)
-        fullWidth = try container.decodeIfPresent(Bool.self, forKey: .fullWidth)
-        fullWidthNotchMode = try container.decodeIfPresent(
-            WorkspaceBarFullWidthNotchMode.self,
-            forKey: .fullWidthNotchMode
-        )
-        fullWidthIgnoresDock = try container.decodeIfPresent(Bool.self, forKey: .fullWidthIgnoresDock)
         position = try container.decodeIfPresent(WorkspaceBarPosition.self, forKey: .position)
-        windowLevel = try container.decodeIfPresent(WorkspaceBarWindowLevel.self, forKey: .windowLevel)
         height = try container.decodeIfPresent(Double.self, forKey: .height)
         backgroundOpacity = try container.decodeIfPresent(Double.self, forKey: .backgroundOpacity)
         transparentBackground = try container.decodeIfPresent(Bool.self, forKey: .transparentBackground)
@@ -144,11 +123,7 @@ struct MonitorBarSettings: MonitorSettingsType {
         try container.encodeIfPresent(autoHide, forKey: .autoHide)
         try container.encodeIfPresent(notchMode, forKey: .notchMode)
         try container.encodeIfPresent(fillLeftOfNotchWidth, forKey: .fillLeftOfNotchWidth)
-        try container.encodeIfPresent(fullWidth, forKey: .fullWidth)
-        try container.encodeIfPresent(fullWidthNotchMode, forKey: .fullWidthNotchMode)
-        try container.encodeIfPresent(fullWidthIgnoresDock, forKey: .fullWidthIgnoresDock)
         try container.encodeIfPresent(position, forKey: .position)
-        try container.encodeIfPresent(windowLevel, forKey: .windowLevel)
         try container.encodeIfPresent(height, forKey: .height)
         try container.encodeIfPresent(backgroundOpacity, forKey: .backgroundOpacity)
         try container.encodeIfPresent(transparentBackground, forKey: .transparentBackground)
@@ -170,11 +145,7 @@ struct ResolvedBarSettings: Equatable {
     var edgeReveal = true
     let notchMode: WorkspaceBarNotchMode
     var fillLeftOfNotchWidth: WorkspaceBarFillWidth?
-    var fullWidth = false
-    var fullWidthNotchMode = WorkspaceBarFullWidthNotchMode.rightOfNotch
-    var fullWidthIgnoresDock = false
     let position: WorkspaceBarPosition
-    let windowLevel: WorkspaceBarWindowLevel
     let height: Double
     let backgroundOpacity: Double
     let transparentBackground: Bool

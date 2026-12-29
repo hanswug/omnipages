@@ -8,13 +8,9 @@ extension SettingsExport {
         var enabled: Bool
         var showLabels: Bool
         var showFloatingWindows: Bool
-        var windowLevel: WorkspaceBarWindowLevel
         var position: WorkspaceBarPosition
         var notchMode: WorkspaceBarNotchMode
         var fillLeftOfNotchWidth: WorkspaceBarFillWidth?
-        var fullWidth: Bool = false
-        var fullWidthNotchMode: WorkspaceBarFullWidthNotchMode = .rightOfNotch
-        var fullWidthIgnoresDock = false
         var deduplicateAppIcons: Bool
         var hideEmptyWorkspaces: Bool
         var excludedBundleIDs: [String]
@@ -46,13 +42,9 @@ extension SettingsExport.WorkspaceBar {
         enabled = try container.decode(Bool.self, forKey: .enabled)
         showLabels = try container.decode(Bool.self, forKey: .showLabels)
         showFloatingWindows = try container.decode(Bool.self, forKey: .showFloatingWindows)
-        windowLevel = try container.decode(WorkspaceBarWindowLevel.self, forKey: .windowLevel)
         position = try container.decode(WorkspaceBarPosition.self, forKey: .position)
         notchMode = try container.decode(WorkspaceBarNotchMode.self, forKey: .notchMode)
         fillLeftOfNotchWidth = try container.decodeIfPresent(WorkspaceBarFillWidth.self, forKey: .fillLeftOfNotchWidth)
-        fullWidth = try container.decode(.fullWidth, or: defaults.fullWidth)
-        fullWidthNotchMode = try container.decode(.fullWidthNotchMode, or: defaults.fullWidthNotchMode)
-        fullWidthIgnoresDock = try container.decode(.fullWidthIgnoresDock, or: defaults.fullWidthIgnoresDock)
         deduplicateAppIcons = try container.decode(Bool.self, forKey: .deduplicateAppIcons)
         hideEmptyWorkspaces = try container.decode(Bool.self, forKey: .hideEmptyWorkspaces)
         excludedBundleIDs = try container.decode([String].self, forKey: .excludedBundleIDs)
@@ -87,7 +79,6 @@ extension SettingsExport.WorkspaceBar {
             enabled: true,
             showLabels: true,
             showFloatingWindows: false,
-            windowLevel: .popup,
             position: .overlappingMenuBar,
             notchMode: .moveBelowMenuBar,
             deduplicateAppIcons: false,

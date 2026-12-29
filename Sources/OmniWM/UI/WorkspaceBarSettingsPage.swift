@@ -124,25 +124,9 @@ private struct GlobalWorkspaceBarSettingsSection: View {
             .id("Height")
             .settingsField(.workspaceBarHeight)
 
-            Picker("Window Level", selection: binding(\.windowLevel)) {
-                ForEach(WorkspaceBarWindowLevel.allCases) { level in
-                    Text(level.displayName).tag(level)
-                }
-            }
-            .id("Window Level")
-            .settingsField(.workspaceBarWindowLevel)
-
             Toggle("Reserve Layout Space", isOn: binding(\.reserveLayoutSpace))
                 .id("Reserve Layout Space")
                 .settingsField(.workspaceBarReserveLayoutSpace)
-
-            Toggle("Full Width", isOn: binding(\.fullWidth))
-                .id("Full Width")
-                .settingsField(.workspaceBarFullWidth)
-
-            Toggle("Full Width Ignores Dock", isOn: binding(\.fullWidthIgnoresDock))
-                .id("Full Width Ignores Dock")
-                .settingsField(.workspaceBarFullWidthIgnoresDock)
 
             SettingsSliderRow(
                 field: .init(.workspaceBarXOffset),
@@ -176,14 +160,6 @@ private struct GlobalWorkspaceBarSettingsSection: View {
             }
             .id("Notch Mode")
             .settingsField(.workspaceBarNotchMode)
-
-            Picker("Full-Width Notch Mode", selection: drawn(\.fullWidthNotchMode, WorkspaceBarPageData.drawn)) {
-                ForEach(WorkspaceBarPageData.offeredFullWidthNotchModes) { mode in
-                    Text(mode.displayName).tag(mode)
-                }
-            }
-            .id("Full-Width Notch Mode")
-            .settingsField(.workspaceBarFullWidthNotchMode)
 
             FillLeftOfNotchWidthRows(
                 width: Binding(
@@ -420,17 +396,6 @@ private struct MonitorWorkspaceBarSettingsSection: View {
                 onReset: { resetOverride(\.height) }
             )
 
-            OverridablePicker(
-                field: .init(.monitorBarOverrides, row: row, leaf: "windowLevel"),
-                label: "Window Level",
-                value: ms.windowLevel,
-                globalValue: settings.workspaceBar.windowLevel,
-                options: WorkspaceBarWindowLevel.allCases,
-                displayName: \.displayName,
-                onChange: { setOverride(\.windowLevel, to: $0) },
-                onReset: { resetOverride(\.windowLevel) }
-            )
-
             OverridableToggle(
                 field: .init(.monitorBarOverrides, row: row, leaf: "reserveLayoutSpace"),
                 label: "Reserve Layout Space",
@@ -438,24 +403,6 @@ private struct MonitorWorkspaceBarSettingsSection: View {
                 globalValue: settings.workspaceBar.reserveLayoutSpace,
                 onChange: { setOverride(\.reserveLayoutSpace, to: $0) },
                 onReset: { resetOverride(\.reserveLayoutSpace) }
-            )
-
-            OverridableToggle(
-                field: .init(.monitorBarOverrides, row: row, leaf: "fullWidth"),
-                label: "Full Width",
-                value: ms.fullWidth,
-                globalValue: settings.workspaceBar.fullWidth,
-                onChange: { setOverride(\.fullWidth, to: $0) },
-                onReset: { resetOverride(\.fullWidth) }
-            )
-
-            OverridableToggle(
-                field: .init(.monitorBarOverrides, row: row, leaf: "fullWidthIgnoresDock"),
-                label: "Full Width Ignores Dock",
-                value: ms.fullWidthIgnoresDock,
-                globalValue: settings.workspaceBar.fullWidthIgnoresDock,
-                onChange: { setOverride(\.fullWidthIgnoresDock, to: $0) },
-                onReset: { resetOverride(\.fullWidthIgnoresDock) }
             )
 
             OverridableSlider(
@@ -494,17 +441,6 @@ private struct MonitorWorkspaceBarSettingsSection: View {
                 displayName: \.displayName,
                 onChange: { setOverride(\.notchMode, to: $0) },
                 onReset: { resetOverride(\.notchMode) }
-            )
-
-            OverridablePicker(
-                field: .init(.monitorBarOverrides, row: row, leaf: "fullWidthNotchMode"),
-                label: "Full-Width Notch Mode",
-                value: ms.fullWidthNotchMode.map(WorkspaceBarPageData.drawn),
-                globalValue: WorkspaceBarPageData.drawn(settings.workspaceBar.fullWidthNotchMode),
-                options: WorkspaceBarPageData.offeredFullWidthNotchModes,
-                displayName: \.displayName,
-                onChange: { setOverride(\.fullWidthNotchMode, to: $0) },
-                onReset: { resetOverride(\.fullWidthNotchMode) }
             )
 
             FillLeftOfNotchWidthRows(

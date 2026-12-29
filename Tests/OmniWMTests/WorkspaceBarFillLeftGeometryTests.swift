@@ -49,7 +49,6 @@ final class WorkspaceBarFillLeftGeometryTests: XCTestCase {
             notchMode: notchMode,
             fillLeftOfNotchWidth: fillLeftOfNotchWidth,
             position: position,
-            windowLevel: .popup,
             height: height,
             backgroundOpacity: 0.1,
             transparentBackground: false,

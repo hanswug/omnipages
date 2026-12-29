@@ -590,6 +590,35 @@ class MigrateSettingsTests(unittest.TestCase):
         self.assertEqual(again, text)
         self.assertIn("Nothing to change.", output)
 
+    def test_takes_out_the_full_width_and_window_level_settings(self):
+        before = """return {
+    workspaceBar = {
+        fullWidth = false,
+        fullWidthIgnoresDock = false,
+        fullWidthNotchMode = "rightOfNotch",
+        height = 24,
+        windowLevel = "popup",
+    },
+    monitorBarOverrides = { { monitorName = "Side", fullWidth = true, windowLevel = "normal" } },
+}
+"""
+        code, text, output = self.moved(before)
+
+        self.assertEqual(code, 0, output)
+        self.assertEqual(
+            text,
+            """return {
+    workspaceBar = {
+        height = 24,
+    },
+    monitorBarOverrides = { { monitorName = "Side", } },
+}
+""",
+        )
+        _, again, output = self.moved(text)
+        self.assertEqual(again, text)
+        self.assertIn("Nothing to change.", output)
+
     def test_without_backup_leaves_no_copy(self):
         self.assertEqual(self.migrate("--no-backup"), 0)
         self.assertEqual(list(self.folder.rglob("*.before-migration*")), [])

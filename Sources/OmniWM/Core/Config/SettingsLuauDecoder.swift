@@ -22,11 +22,14 @@ struct SettingsLuauDecoder: Decoder, SingleValueDecodingContainer {
             [String: SettingsLuauValue].self,
             expected: "a table"
         ) }
+        func isUnknown(_ key: String) -> Bool {
+            Key(stringValue: key) == nil && !RetiredSettings.contains(codingPath + [DynamicCodingKey(key)])
+        }
         if let reportUnknown {
-            for key in fields.keys.sorted() where Key(stringValue: key) == nil {
+            for key in fields.keys.sorted() where isUnknown(key) {
                 reportUnknown(codingPath + [DynamicCodingKey(key)])
             }
-        } else if validatesSettings, let unknown = fields.keys.first(where: { Key(stringValue: $0) == nil }) {
+        } else if validatesSettings, let unknown = fields.keys.first(where: isUnknown) {
             throw DecodingError.dataCorrupted(.init(
                 codingPath: codingPath + [DynamicCodingKey(unknown)],
                 debugDescription: "Unknown setting."

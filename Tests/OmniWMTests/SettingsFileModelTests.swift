@@ -694,11 +694,6 @@ final class SettingsFileModelTests: XCTestCase {
             ("defaultLayoutType = \"\(LayoutType.niri.rawValue)\"", "defaultLayoutType = \"bsp\"", "defaultLayoutType"),
             ("lockModifier = \"\(FocusLockModifier.off.rawValue)\"", "lockModifier = \"hyper\"", "lockModifier"),
             (
-                "windowLevel = \"\(WorkspaceBarWindowLevel.popup.rawValue)\"",
-                "windowLevel = \"basement\"",
-                "windowLevel"
-            ),
-            (
                 "position = \"\(WorkspaceBarPosition.overlappingMenuBar.rawValue)\"",
                 "position = \"sideways\"",
                 "workspaceBar.position"

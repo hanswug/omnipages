@@ -9,13 +9,9 @@ extension WorkspaceBarSettings {
             enabled: enabled,
             showLabels: showLabels,
             showFloatingWindows: showFloatingWindows,
-            windowLevel: windowLevel,
             position: position,
             notchMode: notchMode,
             fillLeftOfNotchWidth: fillLeftOfNotchWidth,
-            fullWidth: fullWidth,
-            fullWidthNotchMode: fullWidthNotchMode,
-            fullWidthIgnoresDock: fullWidthIgnoresDock,
             deduplicateAppIcons: deduplicateAppIcons,
             hideEmptyWorkspaces: hideEmptyWorkspaces,
             excludedBundleIDs: SettingsExport.WorkspaceBar.sortedExcludedBundleIDs(

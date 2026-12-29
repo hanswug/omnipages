@@ -54,8 +54,8 @@ struct WorkspaceBarGeometry: Equatable {
     }
 
     static func overMenuBarOriginY(monitor: Monitor, resolved: ResolvedBarSettings, barHeight: CGFloat) -> CGFloat {
-        let top = resolved.fullWidth ? monitor.frame.maxY - barHeight : monitor.visibleFrame.maxY
-        return constrainedOriginY(top + CGFloat(resolved.yOffset), height: barHeight, screenFrame: monitor.frame)
+        let top = monitor.visibleFrame.maxY + CGFloat(resolved.yOffset)
+        return constrainedOriginY(top, height: barHeight, screenFrame: monitor.frame)
     }
 
     static func constrainedOriginY(_ originY: CGFloat, height: CGFloat, screenFrame: CGRect) -> CGFloat {
@@ -70,10 +70,6 @@ struct WorkspaceBarGeometry: Equatable {
         if resolved.notchMode == .fillLeftOfNotch {
             return fillLeftOfNotchFrame(for: monitor, requestedWidth: resolved.fillLeftOfNotchWidth?.points)
         }
-        if resolved.fullWidth {
-            return fullWidthFrame(monitor: monitor, resolved: resolved)
-        }
-
         if effectivePosition.isVertical {
             let length = min(max(fittingLength, Self.minimumIslandWidth), monitor.visibleFrame.height)
             return CGRect(
@@ -96,32 +92,6 @@ struct WorkspaceBarGeometry: Equatable {
         y += CGFloat(resolved.yOffset)
 
         return CGRect(x: x, y: y, width: width, height: barHeight)
-    }
-
-    private func fullWidthFrame(monitor: Monitor, resolved: ResolvedBarSettings) -> CGRect {
-        let visible = monitor.visibleFrame
-        if effectivePosition.isVertical {
-            return CGRect(
-                x: (effectivePosition == .left ? visible.minX : visible.maxX - barHeight) + CGFloat(resolved.xOffset),
-                y: visible.minY,
-                width: barHeight,
-                height: visible.height
-            )
-        }
-        let overMenuBar = effectivePosition == .overlappingMenuBar
-        let span = overMenuBar || resolved.fullWidthIgnoresDock ? monitor.frame : visible
-        return CGRect(
-            x: span.minX,
-            y: overMenuBar
-                ? Self.overMenuBarOriginY(monitor: monitor, resolved: resolved, barHeight: barHeight)
-                : Self.constrainedOriginY(
-                    originY(for: monitor) + CGFloat(resolved.yOffset),
-                    height: barHeight,
-                    screenFrame: monitor.frame
-                ),
-            width: span.width,
-            height: barHeight
-        )
     }
 
     func autoHideRegions(

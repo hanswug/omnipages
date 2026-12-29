@@ -126,9 +126,6 @@ enum SettingsFieldID: String, CaseIterable {
     case workspaceBarEnabled = "workspaceBar.enabled"
     case workspaceBarExcludedBundleIDs = "workspaceBar.excludedBundleIDs"
     case workspaceBarFillLeftOfNotchWidth = "workspaceBar.fillLeftOfNotchWidth"
-    case workspaceBarFullWidth = "workspaceBar.fullWidth"
-    case workspaceBarFullWidthIgnoresDock = "workspaceBar.fullWidthIgnoresDock"
-    case workspaceBarFullWidthNotchMode = "workspaceBar.fullWidthNotchMode"
     case workspaceBarHeight = "workspaceBar.height"
     case workspaceBarHideEmptyWorkspaces = "workspaceBar.hideEmptyWorkspaces"
     case workspaceBarHideInNativeFullscreen = "workspaceBar.hideInNativeFullscreen"
@@ -143,7 +140,6 @@ enum SettingsFieldID: String, CaseIterable {
     case workspaceBarSolidBlackBackground = "workspaceBar.solidBlackBackground"
     case workspaceBarTextColor = "workspaceBar.textColor"
     case workspaceBarTransparentBackground = "workspaceBar.transparentBackground"
-    case workspaceBarWindowLevel = "workspaceBar.windowLevel"
     case workspaceBarXOffset = "workspaceBar.xOffset"
     case workspaceBarYOffset = "workspaceBar.yOffset"
 }

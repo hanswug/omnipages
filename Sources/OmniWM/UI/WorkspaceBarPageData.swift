@@ -17,11 +17,6 @@ enum WorkspaceBarPageData {
         .fillLeftOfNotch
     ]
 
-    static let offeredFullWidthNotchModes: [WorkspaceBarFullWidthNotchMode] = [
-        .off,
-        .moveBelowMenuBar
-    ]
-
     static let revealModifiers: [ModifierChord] = [
         .off,
         .option,
@@ -49,10 +44,6 @@ enum WorkspaceBarPageData {
     // The file keeps it until another is picked.
     static func drawn(_ mode: WorkspaceBarNotchMode) -> WorkspaceBarNotchMode {
         offeredNotchModes.contains(mode) ? mode : .off
-    }
-
-    static func drawn(_ mode: WorkspaceBarFullWidthNotchMode) -> WorkspaceBarFullWidthNotchMode {
-        offeredFullWidthNotchModes.contains(mode) ? mode : .off
     }
 
     static func revealModifierLabel(_ modifier: ModifierChord) -> String {
@@ -86,11 +77,7 @@ enum WorkspaceBarPageData {
             || settings.autoHide != nil
             || settings.notchMode != nil
             || settings.fillLeftOfNotchWidth != nil
-            || settings.fullWidth != nil
-            || settings.fullWidthNotchMode != nil
-            || settings.fullWidthIgnoresDock != nil
             || settings.position != nil
-            || settings.windowLevel != nil
             || settings.height != nil
             || settings.backgroundOpacity != nil
             || settings.transparentBackground != nil

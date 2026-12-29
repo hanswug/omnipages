@@ -85,6 +85,7 @@ The little drawing at its end is the **page map**. White is where you are, blue 
 
 - [**Quick Term**](https://github.com/hanswug/quick-term): one key drops a terminal over your work, the same key hides it.
 - [**Looker**](https://github.com/hanswug/looker): one key brings a small pane to look something up, on the web or in a PDF.
+- [**Noot for Obsidian**](https://github.com/hanswug/noot): double-tap <kbd>⌘</kbd>, write a note, and it's in your Obsidian vault. A fork of [Noot](https://github.com/connect-kai/noot) by kai.
 
 They're separate because OmniPages should only arrange windows, and its scratchpads can't stay on top. Ghostty has a drop-down terminal too, but it only works while Ghostty is open.
 

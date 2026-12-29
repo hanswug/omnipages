@@ -83,9 +83,17 @@ The little drawing at its end is the **page map**. White is where you are, blue 
 
 ## Companion apps
 
-- [**Quick Term**](https://github.com/hanswug/quick-term): one key drops a terminal over your work, the same key hides it.
-- [**Looker**](https://github.com/hanswug/looker): one key brings a small pane to look something up, on the web or in a PDF.
-- [**Noot for Obsidian**](https://github.com/hanswug/noot): double-tap <kbd>⌘</kbd>, write a note, and it's in your Obsidian vault. A fork of [Noot](https://github.com/connect-kai/noot) by kai.
+Three small apps for what should appear over your work and go away again. One key each.
+
+<p align="center">
+  <img src="assets/readme/companions.svg" alt="Over two columns, a terminal drops in, then a web page slides in, then a note is written; below, the icons of OmniPages, Quick Term, Looker and Noot" width="760">
+</p>
+
+- [**Quick Term**](https://github.com/hanswug/quick-term), <kbd>Hyper</kbd> <kbd>G</kbd>: a terminal over your work, and your shell keeps running while it's hidden.
+- [**Looker**](https://github.com/hanswug/looker), <kbd>Hyper</kbd> <kbd>L</kbd>: a small pane to look something up, on the web or in a PDF.
+- [**Noot for Obsidian**](https://github.com/hanswug/noot), <kbd>⌘</kbd> <kbd>⌘</kbd>, or <kbd>Hyper</kbd> <kbd>N</kbd> if you set it in its menu: write a note, and it's in your Obsidian vault. A fork of [Noot](https://github.com/connect-kai/noot) by kai.
+
+Hyper is Control, Option, Shift and Command together. You can change every key.
 
 They're separate because OmniPages should only arrange windows, and its scratchpads can't stay on top. Ghostty has a drop-down terminal too, but it only works while Ghostty is open.
 

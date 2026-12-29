@@ -17,57 +17,24 @@ final class WMController {
     private(set) var moveMouseToFocusedWindowEnabled: Bool = false
     private(set) var displaySpacesMode: DisplaySpacesMode = .enabled
     private var displaySpacesAlertShown = false
-    var pendingCrashReport: FatalCapture.PendingCrashReport?
-    var diagnosticsIssues: [DiagnosticsIssue] = []
 
     let settings: SettingsStore
     @ObservationIgnored
     private var appliedBorderLayoutConfig: BorderLayoutConfig
     let workspaceManager: WorkspaceManager
-    @ObservationIgnored
-    let windowMarkRegistry = WindowMarkRegistry()
     let hotkeys = HotkeyCenter()
     let presentationShortcutCache: PresentationShortcutCache
-    @ObservationIgnored
-    var scriptSession = ConfigScriptSessionToken() {
-        didSet { registeredEventInput?.session = scriptSession }
-    }
-
-    @ObservationIgnored weak var registeredEventInput: ConfigScriptEventInput?
-    @ObservationIgnored var initialPlacementPolicies = ConfigPlacementPolicies()
-    var configScript: ConfigScriptController?
-    let configScriptLoader = ConfigScriptLoader()
-    func enqueueConfigFunction(_ function: Int) -> ExternalCommandResult {
-        do {
-            return try ConfigScriptController.enqueue(function, from: &_configScript, controller: self)
-        } catch {
-            _configScript?.publishEnqueueRefusal(error)
-            return .windowActionFailed
-        }
-    }
-
-    var configScriptDiagnostic: String?
     private(set) var hotkeyRegistrationFailures: [HotkeyCommand: HotkeyRegistrationFailureReason] = [:]
-    private(set) var systemHyperTriggerFailure: SystemHyperTriggerFailure?
-    var keyboardModeKind = KeyboardModeKind.normal
-    @ObservationIgnored var scriptFocusObservers = ConfigScriptFocusObservers()
-    @ObservationIgnored var scriptLifecycleObservers = ConfigScriptLifecycleObservers()
-    @ObservationIgnored var scriptModeObserver: ConfigScriptEventObservers?
-    @ObservationIgnored var scriptLayoutObserver: ConfigScriptEventObservers?
     @ObservationIgnored
     var userActionCount: UInt64 = 0
     let secureInputMonitor = SecureInputMonitor()
     let secureInputIndicator = SecureInputIndicatorController()
     let lockScreenObserver = LockScreenObserver()
-    @ObservationIgnored var displaysAsleep = false
     var isLockScreenActive: Bool = false {
         didSet {
             guard oldValue != isLockScreenActive else { return }
-            workspaceBarManager.setShellLocked(isLockScreenActive)
             publishPointerEdgeTopology()
             if isLockScreenActive {
-                deferredNativeFullscreenFocus = nil
-                hotkeys.cancelArmedKeyboardMode()
                 layoutRefreshController.suspendForLockScreen()
                 resetWorkspaceBarReveal()
                 mouseEventHandler.handleInputSuppressionBegan()
@@ -79,11 +46,7 @@ final class WMController {
 
     let axManager = AXManager()
     @ObservationIgnored
-    private(set) lazy var shellAppWindowManager = ShellAppWindowManager(controller: self)
-    @ObservationIgnored
-    private(set) lazy var shellAppCatalog = ShellAppCatalog(
-        configDirectory: settings.settingsFileURL.deletingLastPathComponent()
-    )
+    private(set) lazy var settingsWindowManager = SettingsWindowManager(controller: self)
     let traceCaptureCoordinator: RuntimeTraceCaptureCoordinator
     let appInfoCache = AppInfoCache()
     @ObservationIgnored
@@ -113,7 +76,6 @@ final class WMController {
 
     @ObservationIgnored
     private(set) lazy var tabRailManager = TabRailManager(motionPolicy: motionPolicy, appInfoCache: appInfoCache)
-    @ObservationIgnored var deferredNativeFullscreenFocus: DeferredNativeFullscreenFocus?
     @ObservationIgnored
     lazy var nativeFullscreenPlaceholderManager: NativeFullscreenPlaceholderManager = {
         let manager = NativeFullscreenPlaceholderManager()
@@ -127,11 +89,9 @@ final class WMController {
     @ObservationIgnored
     private(set) lazy var surfaceReconciler = SurfaceReconciler(controller: self)
     @ObservationIgnored var borderLiveBoundsProviderForTesting: ((Int) -> CGRect?)?
-    @ObservationIgnored
-    private(set) lazy var workspaceBarManager: WorkspaceBarManager = .init(
-        configDirectory: settings.settingsFileURL.deletingLastPathComponent(),
-        motionPolicy: motionPolicy
-    )
+    // Set by `installNativeSurfaces`.
+    @ObservationIgnored var nativeBar: (any WorkspaceBarPresenting)?
+    @ObservationIgnored var nativePalette: (any CommandPaletteOpening)?
     @ObservationIgnored
     private var runtimeFrameJobCancellationSuppressionDepth: Int = 0
     @ObservationIgnored
@@ -144,7 +104,6 @@ final class WMController {
     @ObservationIgnored private(set) var workspaceBarVisibilityRevision: UInt64 = 0
     @ObservationIgnored var isWorkspaceBarRevealHeld = false
     @ObservationIgnored var barWindowLayoutDemanded = false
-    @ObservationIgnored var visibleContainersDemanded = false
     @ObservationIgnored
     lazy var workspaceBarRevealMonitor: WorkspaceBarRevealMonitor = {
         let monitor = WorkspaceBarRevealMonitor()
@@ -155,42 +114,12 @@ final class WMController {
     }()
 
     @ObservationIgnored
-    let hiddenBarController: HiddenBarController
-    @ObservationIgnored
-    let appVolumeMixer: AppVolumeMixer
-    @ObservationIgnored
-    let mediaController = MediaController()
-    @ObservationIgnored
-    let calendarController = CalendarController()
-    @ObservationIgnored
-    private(set) lazy var quakeTerminalController: QuakeTerminalController = .init(
-        settings: settings,
-        motionPolicy: motionPolicy,
-        captureRestoreTarget: { [weak self] in
-            guard let self else { return nil }
-            return self.captureQuakeTerminalRestoreTarget()
-        },
-        restoreFocusTarget: { [weak self] target in
-            self?.restoreQuakeTerminalFocus(to: target)
-        },
-        focusedWindowScreenProvider: { [weak self] in
-            self?.focusedManagedWindowScreenForQuakeTerminal()
-        }
-    )
-    @ObservationIgnored
-    var appliedQuakeTerminalSelection: QuakeTerminalProvider?
-    @ObservationIgnored
-    lazy var commandPaletteController: CommandPaletteController = .init(motionPolicy: motionPolicy)
-
-    @ObservationIgnored
     lazy var settingsWindowController = SettingsWindowController.shared
 
     var isTransferringWindow: Bool = false
 
     @ObservationIgnored
     private(set) lazy var mouseEventHandler = MouseEventHandler(controller: self)
-    @ObservationIgnored
-    private(set) lazy var mouseWarpHandler = MouseWarpHandler(controller: self)
     let pointerEdgeBarrier = PointerEdgeBarrier()
     @ObservationIgnored
     private(set) lazy var axEventHandler = AXEventHandler(controller: self)
@@ -230,12 +159,9 @@ final class WMController {
     @ObservationIgnored
     var hasStartedServices = false
     @ObservationIgnored
-    private(set) var isMouseWarpPolicyEnabled = false
-    @ObservationIgnored
     let ownedWindowRegistry: OwnedWindowRegistry
     @ObservationIgnored
     let hud: HUDController
-    let keyboardModeIndicator: KeyboardModeIndicatorController
     @ObservationIgnored var warpMouseCursorPosition: (CGPoint) -> Void = { CGWarpMouseCursorPosition($0) }
     @ObservationIgnored var currentMouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     @ObservationIgnored var deferredNiriFocusWarp: (token: WindowToken, workspaceId: WorkspaceDescriptor.ID)?
@@ -263,7 +189,6 @@ final class WMController {
 
     init(
         settings: SettingsStore,
-        hiddenBarController: HiddenBarController? = nil,
         diagnosticsDirectory: URL = OmniWMStoragePaths.live.diagnosticsDirectory,
         windowFocusOperations: WindowFocusOperations = .live,
         ownedWindowRegistry: OwnedWindowRegistry = .shared,
@@ -281,14 +206,11 @@ final class WMController {
             animationsEnabled: settings.animationsEnabled,
             animationSpeed: settings.animationSpeed
         )
-        self.hiddenBarController = hiddenBarController ?? HiddenBarController(settings: settings)
-        appVolumeMixer = AppVolumeMixer(settings: settings)
         self.diagnosticsDirectory = diagnosticsDirectory
         traceCaptureCoordinator = RuntimeTraceCaptureCoordinator(diagnosticsDirectory: diagnosticsDirectory)
         self.windowFocusOperations = windowFocusOperations
         self.ownedWindowRegistry = ownedWindowRegistry
         hud = HUDController(ownedWindowRegistry: ownedWindowRegistry)
-        keyboardModeIndicator = KeyboardModeIndicatorController(ownedWindowRegistry: ownedWindowRegistry)
         workspaceManager = WorkspaceManager(settings: settings)
         focusPolicyEngine = FocusPolicyEngine()
         if self.workspaceBarIconResolver.synchronize(
@@ -409,7 +331,6 @@ extension WMController {
 
     func refreshHotkeyFailureSnapshots() {
         hotkeyRegistrationFailures = hotkeys.registrationFailures
-        systemHyperTriggerFailure = hotkeys.systemHyperTriggerFailure
     }
 
     func handleRuntimeInvalidation(
@@ -418,7 +339,6 @@ extension WMController {
         surfaceScope: SessionSurfaceInvalidationScope
     ) {
         pruneEdgePictures()
-        layoutRefreshController.workspaceSwipe.handleInvalidation(workspaceId: workspaceId, domains: domains)
         surfaceReconciler.noteInvalidation(surfaceScope)
         guard domains.contains(.workspace) || domains.contains(.fullscreen) else { return }
         guard runtimeFrameJobCancellationSuppressionDepth == 0 else { return }
@@ -429,35 +349,5 @@ extension WMController {
         runtimeFrameJobCancellationSuppressionDepth += 1
         defer { runtimeFrameJobCancellationSuppressionDepth -= 1 }
         return try body()
-    }
-
-    @discardableResult
-    func syncMouseWarpPolicy(for monitors: [Monitor]? = nil) -> Bool {
-        let effectiveMonitors = monitors ?? workspaceManager.monitors
-        let shouldEnable = shouldUseMouseWarp(for: effectiveMonitors)
-        if shouldEnable, hasStartedServices, settings.pointer.enabled {
-            pointerEdgeBarrier.start()
-        } else {
-            pointerEdgeBarrier.stop()
-        }
-        publishPointerEdgeTopology()
-        mouseEventHandler.reconcileMouseMoveSubscription()
-        guard shouldEnable != isMouseWarpPolicyEnabled else {
-            return shouldEnable
-        }
-        if shouldEnable {
-            mouseWarpHandler.setup()
-        } else {
-            mouseWarpHandler.cleanup()
-        }
-
-        isMouseWarpPolicyEnabled = shouldEnable
-        return shouldEnable
-    }
-
-    func resetMouseWarpPolicy() {
-        pointerEdgeBarrier.stop()
-        mouseWarpHandler.cleanup()
-        isMouseWarpPolicyEnabled = false
     }
 }

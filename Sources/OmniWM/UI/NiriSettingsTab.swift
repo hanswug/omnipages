@@ -59,18 +59,13 @@ private struct GlobalNiriSettingsSection: View {
     @State private var windowTilingSettingsProbe = WindowTilingSettingsProbe()
 
     var body: some View {
-        let presets = settings.niri.containerPrimarySpanPresets
-
         Section("Niri Layout") {
             SettingsSliderRow(
-                field: .init(.niriVisibleContainerCount, .niriFitToVisibleContainerCount),
+                field: .init(.niriVisibleContainerCount),
                 label: "Visible Containers",
                 value: Binding(
                     get: { Double(PagesLock.visibleContainerCount(settings.niri.visibleContainerCount)) },
-                    set: { newValue in
-                        settings.niri.fitToVisibleContainerCount = true
-                        settings.niri.visibleContainerCount = Int(newValue)
-                    }
+                    set: { settings.niri.visibleContainerCount = Int($0) }
                 ),
                 range: 1 ... 5,
                 step: 1,
@@ -78,7 +73,7 @@ private struct GlobalNiriSettingsSection: View {
                 valueWidth: 32
             )
             .id("Visible Containers")
-            .onChange(of: settings.niri.fitToVisibleContainerCount ? settings.niri.visibleContainerCount : 0) {
+            .onChange(of: settings.niri.visibleContainerCount) {
                 controller.applyNiriVisibleContainerSettings()
             }
 
@@ -90,77 +85,6 @@ private struct GlobalNiriSettingsSection: View {
                 .onChange(of: settings.niri.infiniteLoop) { _, newValue in
                     controller.updateNiriConfig(infiniteLoop: newValue)
                 }
-
-            Picker("Center Focused Column", selection: .constant(PagesLock.centerFocusedColumn)) {
-                ForEach(CenterFocusedColumn.allCases, id: \.self) { mode in
-                    Text(mode.localizedDisplayName).tag(mode)
-                }
-            }
-            .id("Center Focused Column")
-            .settingsField(.niriCenterFocusedColumn)
-            .lockedByPages()
-
-            Toggle("Always Center Single Column", isOn: .constant(PagesLock.alwaysCenterSingleColumn))
-                .id("Always Center Single Column")
-                .settingsField(.niriAlwaysCenterSingleColumn)
-                .lockedByPages()
-
-            Toggle("Keep Strip Ends on Screen", isOn: .constant(false))
-                .id("Keep Strip Ends on Screen")
-                .settingsField(.niriKeepStripEndsOnScreen)
-                .lockedByPages()
-
-            SettingsSliderRow(
-                field: .init(.niriEdgePeekPercent),
-                label: "Peripheral Vision",
-                value: .constant(0),
-                range: 0 ... 10,
-                step: 0.5,
-                valueText: "0%",
-                valueWidth: 56
-            )
-            .id("Peripheral Vision")
-            .lockedByPages()
-
-            SettingsCaption(PagesLockedText.scrolling)
-
-            Toggle("Show Previews at Shared Display Edges", isOn: Bindable(settings.niri).showSharedEdgePreviews)
-                .id("Show Previews at Shared Display Edges")
-                .settingsField(.niriShowSharedEdgePreviews)
-                .onChange(of: settings.niri.showSharedEdgePreviews) {
-                    controller.pruneEdgePictures()
-                    controller.layoutRefreshController.requestRelayout(reason: .layoutConfigChanged)
-                }
-
-            Toggle(
-                "Focus Clicked Windows Without Scrolling",
-                isOn: .constant(PagesLock.clickFocusWithoutScrolling)
-            )
-            .id("Focus Clicked Windows Without Scrolling")
-            .settingsField(.focusClickFocusWithoutScrolling)
-            .lockedByPages()
-            SettingsCaption(PagesLockedText.clickFocus)
-
-            Toggle("Allow Overscroll", isOn: .constant(false))
-                .id("Allow Overscroll")
-                .settingsField(.niriAllowOverscroll)
-                .lockedByPages()
-
-            SettingsSliderRow(
-                field: .init(.niriOverscrollVisibleStripPercent),
-                label: "Overscroll Visible Strip",
-                value: Binding(
-                    get: { Double(settings.niri.overscrollVisibleStripPercent) },
-                    set: { settings.niri.overscrollVisibleStripPercent = Int($0) }
-                ),
-                range: 1 ... 100,
-                step: 1,
-                valueText: "\(settings.niri.overscrollVisibleStripPercent)%",
-                valueWidth: 48
-            )
-            .id("Overscroll Visible Strip")
-            .lockedByPages()
-            SettingsCaption(PagesLockedText.scrolling)
 
             Toggle("Gaps at Screen Edges", isOn: Bindable(settings.niri).edgeGaps)
                 .id("Gaps at Screen Edges")
@@ -175,36 +99,6 @@ private struct GlobalNiriSettingsSection: View {
             )
             .id("Stack Moved Window Into Adjacent Column")
             .settingsField(.niriMoveWindowStacksIntoColumn)
-
-            Toggle("Shrink Columns to Fit", isOn: .constant(PagesLock.shrinkToFit))
-                .id("Shrink Columns to Fit")
-                .settingsField(.niriShrinkToFit)
-                .lockedByPages()
-            SettingsCaption(PagesLockedText.fill)
-
-            SingleWindowFitControls(
-                label: "Single Window",
-                field: .niriSingleWindowFit,
-                fit: PagesLock.singleWindowFit,
-                modes: SingleWindowFit.niriModes,
-                onChange: { _ in }
-            )
-            .lockedByPages()
-            SettingsCaption(PagesLockedText.singleWindow)
-
-            LabeledContent("Resize Increment") {
-                HStack {
-                    TextField("Resize Increment", value: Bindable(settings.niri).resizeStepPercent, format: .number)
-                        .id("Resize Increment")
-                        .labelsHidden()
-                        .textFieldStyle(.bordered)
-                        .frame(width: 48)
-                        .multilineTextAlignment(.trailing)
-                    Text("%")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .settingsField(.niriResizeStepPercent)
         }
         .id("Niri Layout")
 
@@ -225,74 +119,10 @@ private struct GlobalNiriSettingsSection: View {
                 "Undo takes back the last change to the windows in this workspace, such as a move, a stack, a resize or tabs, up to 20 changes. Redo puts it back."
             )
         }
-
-        NiriDefaultSpanSettingsSection(allowsGlobal: false)
-
-        NiriKeptSizesSettingsSection(settings: settings, controller: controller)
-
-        Section("Container Primary Span Presets") {
-            ForEach(presets.indices, id: \.self) { index in
-                LabeledContent("Preset \(index + 1)") {
-                    HStack {
-                        TextField("Preset \(index + 1)", value: Binding(
-                            get: { Int(presets[index] * 100) },
-                            set: { newPercent in
-                                editPresets(keeping: presets.indices.map(Optional.some)) {
-                                    $0[index] = Double(min(100, max(5, newPercent))) / 100.0
-                                }
-                            }
-                        ), format: .number)
-                            .labelsHidden()
-                            .textFieldStyle(.bordered)
-                            .frame(width: 48)
-                            .multilineTextAlignment(.trailing)
-                            .accessibilityLabel("Preset \(index + 1) primary span")
-                        Text("%")
-                            .foregroundStyle(.secondary)
-                        Button(role: .destructive) {
-                            editPresets(keeping: presets.indices.filter { $0 != index }.map(Optional.some)) {
-                                $0.remove(at: index)
-                            }
-                        } label: {
-                            Label("Remove preset \(index + 1)", systemImage: "minus.circle")
-                                .labelStyle(.iconOnly)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Remove preset \(index + 1)")
-                        .disabled(settings.niri.containerPrimarySpanPresets.count <= 2)
-                    }
-                }
-                .settingsField(.niriContainerPrimarySpanPresets, index: index)
-            }
-
-            HStack {
-                Button("Add Preset") {
-                    editPresets(keeping: presets.indices.map(Optional.some) + [nil]) { $0.append(0.5) }
-                }
-                .id("Add Preset")
-                Button("Reset Cycle Presets") {
-                    settings.niri.containerPrimarySpanPresets = NiriSettings.defaultContainerPrimarySpanPresets
-                    controller.updateNiriConfig(containerPrimarySpanPresets: settings.niri.containerPrimarySpanPresets)
-                }
-                .id("Reset Cycle Presets")
-            }
-            .settingsField(.niriContainerPrimarySpanPresets)
-            SettingsCaption("Span-cycling commands use these presets in order. Duplicates are allowed.")
-        }
-        .id(settings.niri.containerPrimarySpanPresets.count)
     }
 }
 
 extension GlobalNiriSettingsSection {
-    private func editPresets(keeping rows: [Int?], _ edit: (inout [Double]) -> Void) {
-        var presets = settings.niri.containerPrimarySpanPresets
-        edit(&presets)
-        settings.editList(at: ["niri", "containerPrimarySpanPresets"], keeping: rows) {
-            settings.niri.containerPrimarySpanPresets = presets
-        }
-        controller.updateNiriConfig(containerPrimarySpanPresets: settings.niri.containerPrimarySpanPresets)
-    }
-
     private var windowTilingNote: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(
@@ -309,66 +139,5 @@ extension GlobalNiriSettingsSection {
             Button("Open Desktop & Dock Settings", action: windowTilingSettingsProbe.openDesktopAndDockSettings)
                 .accessibilityHint("Opens macOS Desktop & Dock settings, where window tiling can be turned off.")
         }
-    }
-}
-
-struct NiriDefaultSpanSettingsSection: View {
-    let allowsGlobal: Bool
-    var row: String?
-
-    var body: some View {
-        Section("Default New Container Primary Span") {
-            Picker("Span Mode", selection: .constant(0)) {
-                Text("Auto").tag(0)
-                Text("App’s Own Size").tag(1)
-                Text("Custom").tag(2)
-            }
-            .id("Span Mode")
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 360)
-            .settingsField(
-                allowsGlobal ? .monitorNiriOverrides : .niriDefaultContainerPrimarySpan,
-                row: row,
-                leaf: "defaultContainerPrimarySpan"
-            )
-            .lockedByPages()
-            SettingsCaption(PagesLockedText.newColumnWidth)
-        }
-        .id("Default New Container Primary Span")
-    }
-}
-
-private struct NiriKeptSizesSettingsSection: View {
-    @Bindable var settings: SettingsStore
-    @Bindable var controller: WMController
-
-    var body: some View {
-        Section("Kept Sizes") {
-            Toggle("Keep Existing Window Sizes", isOn: Bindable(settings.niri).keepExistingWindowWidth)
-                .id("Keep Existing Window Sizes")
-                .settingsField(.niriKeepExistingWindowWidth)
-
-            SettingsCaption(
-                "A window already open when OmniHW first tiles it keeps its width in a horizontal strip or height in a vertical strip."
-            )
-
-            Toggle("Keep Size When Pulling Out or Gathering", isOn: .constant(false))
-                .id("Keep Size When Pulling Out or Gathering")
-                .settingsField(.niriKeepSizeOnUnstack)
-                .lockedByPages()
-
-            Toggle("Keep Sizes When Moving a Workspace to Another Display", isOn: .constant(false))
-                .id("Keep Sizes When Moving a Workspace to Another Display")
-                .settingsField(.niriKeepSizesOnDisplayMove)
-                .lockedByPages()
-
-            Toggle("Keep Sizes When Layout Settings Change", isOn: .constant(PagesLock.keepsSizesOnSettingsChange))
-                .id("Keep Sizes When Layout Settings Change")
-                .settingsField(.niriKeepSizesOnSettingsChange)
-                .lockedByPages()
-
-            SettingsCaption(PagesLockedText.keptSizes)
-        }
-        .id("Kept Sizes")
     }
 }

@@ -13,7 +13,7 @@ final class WindowRelaunchRestorePageTests: XCTestCase {
         let fixture = try RelaunchFixture()
         fixture.controller.settings.niri.visibleContainerCount = visibleCount
         fixture.controller.applyNiriVisibleContainerSettings()
-        fixture.controller.niriLayoutHandler.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         let engine = try XCTUnwrap(fixture.engine)
         XCTAssertTrue(engine.shrinkToFit)
         let windows = (0 ..< 2 * visibleCount).map { index in

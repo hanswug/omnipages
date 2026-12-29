@@ -18,41 +18,27 @@ struct MonitorNiriSettingsSection: View {
     var body: some View {
         let ms = monitor.settings(in: settings.niri.monitorOverrides)
         let row = ms?.id.uuidString
-        let resolved = settings.niri.resolved(override: ms)
 
         Section("Niri Layout") {
             OverridableSlider(
                 field: .init(
                     .monitorNiriOverrides,
                     row: row,
-                    leaf: "visibleContainerCount",
-                    "fitToVisibleContainerCount"
+                    leaf: "visibleContainerCount"
                 ),
                 label: "Visible Containers",
-                value: ms?.visibleContainerCount == nil && ms?.fitToVisibleContainerCount == nil
-                    ? nil
-                    : Double(PagesLock.visibleContainerCount(resolved.visibleContainerCount)),
+                value: ms?.visibleContainerCount.map { Double(PagesLock.visibleContainerCount($0)) },
                 globalValue: Double(PagesLock.visibleContainerCount(settings.niri.visibleContainerCount)),
                 range: 1 ... 5,
                 step: 1,
                 formatter: { "\(Int($0))" },
                 onChange: { newValue in
-                    updateSetting {
-                        $0.fitToVisibleContainerCount = true
-                        $0.visibleContainerCount = Int(newValue)
-                    }
+                    updateSetting { $0.visibleContainerCount = Int(newValue) }
                 },
                 onReset: {
-                    updateSetting {
-                        $0.visibleContainerCount = nil
-                        $0.fitToVisibleContainerCount = nil
-                    }
+                    updateSetting { $0.visibleContainerCount = nil }
                 }
             )
-
-            if monitor.monitor == nil, !resolved.fitsVisibleContainerCount, let count = ms?.visibleContainerCount {
-                LabeledContent("Saved Visible Container Count", value: count.formatted())
-            }
 
             OverridableToggle(
                 field: .init(.monitorNiriOverrides, row: row, leaf: "infiniteLoop"),
@@ -62,81 +48,7 @@ struct MonitorNiriSettingsSection: View {
                 onChange: { newValue in updateSetting { $0.infiniteLoop = newValue } },
                 onReset: { updateSetting { $0.infiniteLoop = nil } }
             )
-
-            OverridablePicker(
-                field: .init(.monitorNiriOverrides, row: row, leaf: "centerFocusedColumn"),
-                label: "Center Focused Column",
-                value: nil,
-                globalValue: PagesLock.centerFocusedColumn,
-                options: CenterFocusedColumn.allCases,
-                displayName: { $0.localizedDisplayName },
-                onChange: { newValue in updateSetting { $0.centerFocusedColumn = newValue } },
-                onReset: { updateSetting { $0.centerFocusedColumn = nil } }
-            )
-            .lockedByPages()
-
-            OverridableToggle(
-                field: .init(.monitorNiriOverrides, row: row, leaf: "alwaysCenterSingleColumn"),
-                label: "Always Center Single Column",
-                value: nil,
-                globalValue: PagesLock.alwaysCenterSingleColumn,
-                onChange: { newValue in updateSetting { $0.alwaysCenterSingleColumn = newValue } },
-                onReset: { updateSetting { $0.alwaysCenterSingleColumn = nil } }
-            )
-            .lockedByPages()
-
-            OverridableToggle(
-                field: .init(.monitorNiriOverrides, row: row, leaf: "allowOverscroll"),
-                label: "Allow Overscroll",
-                value: nil,
-                globalValue: false,
-                onChange: { newValue in updateSetting { $0.allowOverscroll = newValue } },
-                onReset: { updateSetting { $0.allowOverscroll = nil } }
-            )
-            .lockedByPages()
-
-            OverridableSlider(
-                field: .init(.monitorNiriOverrides, row: row, leaf: "overscrollVisibleStripPercent"),
-                label: "Overscroll Visible Strip",
-                value: ms?.overscrollVisibleStripPercent.map(Double.init),
-                globalValue: Double(settings.niri.overscrollVisibleStripPercent),
-                range: 1 ... 100,
-                step: 1,
-                formatter: { "\(Int($0))%" },
-                onChange: { newValue in updateSetting { $0.overscrollVisibleStripPercent = Int(newValue) } },
-                onReset: { updateSetting { $0.overscrollVisibleStripPercent = nil } }
-            )
-            .lockedByPages()
-
-            SingleWindowFitControls(
-                label: "Single Window",
-                field: .monitorNiriOverrides,
-                row: row,
-                fit: PagesLock.singleWindowFit,
-                modes: SingleWindowFit.niriModes,
-                isOverridden: false,
-                onChange: { newValue in updateSetting { $0.singleWindowFit = newValue } },
-                onReset: { updateSetting { $0.singleWindowFit = nil } }
-            )
-            .lockedByPages()
-
-            OverridableSlider(
-                field: .init(.monitorNiriOverrides, row: row, leaf: "edgePeekPercent"),
-                label: "Peripheral Vision",
-                value: nil,
-                globalValue: 0,
-                range: 0 ... 10,
-                step: 0.5,
-                formatter: { $0.formatted(.number.precision(.fractionLength(0 ... 1))) + "%" },
-                onChange: { newValue in updateSetting { $0.edgePeekPercent = newValue } },
-                onReset: { updateSetting { $0.edgePeekPercent = nil } }
-            )
-            .lockedByPages()
-
-            SettingsCaption(PagesLockedText.scrolling)
         }
         .id("Niri Layout")
-
-        NiriDefaultSpanSettingsSection(allowsGlobal: true, row: row)
     }
 }

@@ -11,7 +11,6 @@ public enum IPCCommand: Equatable, Sendable {
     case swapWorkspaceWithMonitor(direction: IPCDirection)
     case dwindle(IPCDwindleCommand)
     case openCommandPalette
-    case openCommandPaletteMode(mode: IPCCommandPaletteMode)
     case raiseAllFloatingWindows
     case toggleFloatingFocus
     case rescueOffscreenWindows
@@ -19,13 +18,9 @@ public enum IPCCommand: Equatable, Sendable {
     case inactiveDimming(IPCInactiveDimmingCommand)
     case fullscreen(IPCFullscreenCommand)
     case presentation(IPCPresentationCommand)
-    case media(IPCMediaCommand)
-    case keyboardMode(IPCKeyboardModeCommand)
     case windowState(IPCWindowStateCommand)
     case scratchpad(IPCScratchpadCommand)
     case openSettings
-    case shellAppOpen(appID: String)
-    case shellAppNewWindow(appID: String)
 
     public var name: IPCCommandName {
         switch self {
@@ -47,8 +42,6 @@ public enum IPCCommand: Equatable, Sendable {
             .dwindle(command.name)
         case .openCommandPalette:
             .openCommandPalette
-        case .openCommandPaletteMode:
-            .openCommandPaletteMode
         case .raiseAllFloatingWindows:
             .raiseAllFloatingWindows
         case .toggleFloatingFocus:
@@ -63,20 +56,12 @@ public enum IPCCommand: Equatable, Sendable {
             .fullscreen(command)
         case let .presentation(command):
             .presentation(command)
-        case let .media(command):
-            .media(command)
-        case let .keyboardMode(command):
-            .keyboardMode(command)
         case let .windowState(command):
             .windowState(command)
         case let .scratchpad(command):
             .scratchpad(command.name)
         case .openSettings:
             .openSettings
-        case .shellAppOpen:
-            .shellAppOpen
-        case .shellAppNewWindow:
-            .shellAppNewWindow
         }
     }
 
@@ -103,8 +88,6 @@ public enum IPCCommand: Equatable, Sendable {
         case let .dwindle(name):
             self = try .dwindle(IPCDwindleCommand(name: name, arguments: arguments))
         case .openCommandPalette: self = try arguments.requireNoArguments(.openCommandPalette)
-        case .openCommandPaletteMode:
-            self = try .openCommandPaletteMode(mode: arguments.paletteMode())
         case .raiseAllFloatingWindows: self = try arguments.requireNoArguments(.raiseAllFloatingWindows)
         case .toggleFloatingFocus: self = try arguments.requireNoArguments(.toggleFloatingFocus)
         case .rescueOffscreenWindows: self = try arguments.requireNoArguments(.rescueOffscreenWindows)
@@ -116,19 +99,11 @@ public enum IPCCommand: Equatable, Sendable {
             self = try .fullscreen(arguments.requireNoArguments(name))
         case let .presentation(name):
             self = try .presentation(arguments.requireNoArguments(name))
-        case let .media(name):
-            self = try .media(arguments.requireNoArguments(name))
-        case let .keyboardMode(name):
-            self = try .keyboardMode(arguments.requireNoArguments(name))
         case let .windowState(name):
             self = try .windowState(arguments.requireNoArguments(name))
         case let .scratchpad(name):
             self = try .scratchpad(IPCScratchpadCommand(name: name, arguments: arguments))
         case .openSettings: self = try arguments.requireNoArguments(.openSettings)
-        case .shellAppOpen:
-            self = try .shellAppOpen(appID: arguments.appID())
-        case .shellAppNewWindow:
-            self = try .shellAppNewWindow(appID: arguments.appID())
         }
     }
 }

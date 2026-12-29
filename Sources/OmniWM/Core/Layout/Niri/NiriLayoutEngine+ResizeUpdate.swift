@@ -130,7 +130,7 @@ extension NiriLayoutEngine {
         let bounds = horizontal
             ? projectedWidthBounds(for: column, workspaceId: resize.workspaceId)
             : projectedHeightBounds(for: column, workspaceId: resize.workspaceId)
-        let viewportMaxSpan = min(workingSpan - 2 * gap, column.edgePeekCap ?? .infinity)
+        let viewportMaxSpan = workingSpan - 2 * gap
         let maximumSpan = max(bounds.min, min(viewportMaxSpan, bounds.max ?? viewportMaxSpan))
         let requestedSpan = originalSpan + (leadingEdge ? -delta : delta)
         let span = constrainedProjectedPrimarySpan(

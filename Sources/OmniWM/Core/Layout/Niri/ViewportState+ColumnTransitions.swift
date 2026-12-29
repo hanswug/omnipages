@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension ViewportState {
@@ -18,7 +18,6 @@ extension ViewportState {
         viewFrame: CGRect? = nil
     ) {
         preservesGestureOffset = false
-        explicitlyAlignedNodeId = nil
         guard !columns.isEmpty else { return }
         let clampedIndex = newIndex.clamped(to: 0 ... (columns.count - 1))
 
@@ -103,7 +102,6 @@ extension ViewportState {
         viewFrame: CGRect? = nil
     ) {
         preservesGestureOffset = false
-        explicitlyAlignedNodeId = nil
         guard !containers.isEmpty, containerIndex >= 0, containerIndex < containers.count else { return }
 
         let sizeKeyPath = context.orientation.settledSpanKeyPath

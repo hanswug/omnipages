@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
 import Foundation
 
 extension NiriLayoutEngine {
@@ -209,14 +208,6 @@ extension NiriLayoutEngine {
 
         node.token = newToken
         state.index(node)
-
-        if var move = interactiveMove,
-           move.workspaceId == workspaceId,
-           move.windowId == node.id
-        {
-            move.windowToken = newToken
-            interactiveMove = move
-        }
 
         node.invalidateChildrenCache()
         return true

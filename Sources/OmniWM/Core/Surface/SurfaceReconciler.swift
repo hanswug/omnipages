@@ -294,13 +294,7 @@ final class SurfaceReconciler {
         forceOrdering: Bool,
         refreshCornerRadii: Bool
     ) -> BorderSurfaceApplyResult {
-        controller.workspaceBarManager.apply(desired.bars)
-        controller.workspaceBarManager.applyIslands(desired.islands)
-        if controller.scriptLayoutObserver != nil {
-            ConfigScriptEventObservers.publishLayoutChange(
-                from: appliedScene.niriColumns, to: desired.niriColumns, controller: controller
-            )
-        }
+        controller.bar.apply(desired.bars)
         controller.publishWorkspaceDataChanges(from: appliedScene, to: desired)
         let borderOutcome = applyReconciledBorder(
             desired.border,
@@ -317,7 +311,6 @@ final class SurfaceReconciler {
         }
         parkingEdgeMaskManager.apply(desired.parkingEdgeMasks)
         appliedScene = desired
-        controller.publishPointerEdgeTopology()
         if !borderOutcome.didApply {
             appliedScene.border = nil
         }
@@ -338,7 +331,7 @@ extension SurfaceReconciler {
         guard let controller else { return }
         let world = WorldView(controller: controller)
         let bars = world.hasStartedServices ? world.barSurfaces() : []
-        controller.workspaceBarManager.apply(bars)
+        controller.bar.apply(bars)
         controller.publishWorkspaceBarDataChanges(from: appliedScene.bars, to: bars)
         appliedScene.bars = bars
     }
@@ -441,7 +434,6 @@ extension SurfaceReconciler {
         parkingEdgeMaskManager.removeAll()
         nativeFullscreenState.cleanup()
         appliedScene = .empty
-        controller?.scriptLayoutObserver?.layoutBaseline = .waitingForServices
     }
 
     func ringWindowId(orderedAbove target: UInt32) -> UInt32? {
@@ -462,7 +454,7 @@ extension SurfaceReconciler {
             noteBorderChanged()
         case .layoutEdge:
             let needsFullScene = !appliedScene.tabRails.isEmpty
-                || controller?.hasNiriColumnSummaryConsumers == true
+                || controller?.hasWindowOrLayoutEventSubscribers == true
             scheduleReconcile(needsFullScene ? .fullScene : .borderOnly)
         }
     }

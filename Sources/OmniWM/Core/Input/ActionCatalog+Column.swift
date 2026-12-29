@@ -109,18 +109,4 @@ extension ActionCatalog {
             )
         ])
     }
-
-    static func appendColumnIndexMoveBindings(_ specs: inout [ActionSpec]) {
-        for idx in 1 ... 9 {
-            specs.append(
-                action(
-                    id: "moveColumnToIndex.\(idx)",
-                    command: .column(.moveToIndex(idx)),
-                    category: .column,
-                    binding: .unassigned,
-                    visibility: .advanced
-                )
-            )
-        }
-    }
 }

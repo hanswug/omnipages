@@ -22,10 +22,8 @@ public enum IPCResultKind: String, Codable, Equatable, Sendable {
     case subscriptions
     case capabilities
     case subscribed
-    case windowMarks = "window-marks"
     case windowGather = "window-gather"
     case metrics
-    case shellWidgets = "shell-widgets"
     case dwindleTree = "dwindle-tree"
     case inactiveDimming = "inactive-dimming"
 }
@@ -80,10 +78,8 @@ public struct IPCResult: Codable, Equatable, Sendable {
         case subscriptions(IPCSubscriptionsQueryResult)
         case capabilities(IPCCapabilitiesQueryResult)
         case subscribed(IPCSubscribeResult)
-        case windowMarks(IPCWindowMarksResult)
         case windowGather(IPCWindowGatherResult)
         case metrics(IPCMetricsQueryResult)
-        case shellWidgets(IPCShellWidgetsQueryResult)
         case dwindleTree(IPCDwindleTreeQueryResult)
         case inactiveDimming(IPCInactiveDimmingQueryResult)
     }
@@ -106,10 +102,6 @@ public struct IPCResult: Codable, Equatable, Sendable {
 
     public init(capture: IPCCaptureResult) {
         self.init(kind: .capture, payload: .capture(capture))
-    }
-
-    public init(shellWidgets: IPCShellWidgetsQueryResult) {
-        self.init(kind: .shellWidgets, payload: .shellWidgets(shellWidgets))
     }
 
     public init(workspaceBar: IPCWorkspaceBarQueryResult) {
@@ -172,10 +164,6 @@ public struct IPCResult: Codable, Equatable, Sendable {
         self.init(kind: .subscribed, payload: .subscribed(subscribed))
     }
 
-    public init(windowMarks: IPCWindowMarksResult) {
-        self.init(kind: .windowMarks, payload: .windowMarks(windowMarks))
-    }
-
     public init(windowGather: IPCWindowGatherResult) {
         self.init(kind: .windowGather, payload: .windowGather(windowGather))
     }
@@ -209,7 +197,6 @@ public struct IPCResult: Codable, Equatable, Sendable {
         case .version: payload = try .version(decoded())
         case .capture: payload = try .capture(decoded())
         case .workspaceBar: payload = try .workspaceBar(decoded())
-        case .shellWidgets: payload = try .shellWidgets(decoded())
         case .activeWorkspace: payload = try .activeWorkspace(decoded())
         case .focusedMonitor: payload = try .focusedMonitor(decoded())
         case .apps: payload = try .apps(decoded())
@@ -224,7 +211,6 @@ public struct IPCResult: Codable, Equatable, Sendable {
         case .subscriptions: payload = try .subscriptions(decoded())
         case .capabilities: payload = try .capabilities(decoded())
         case .subscribed: payload = try .subscribed(decoded())
-        case .windowMarks: payload = try .windowMarks(decoded())
         case .windowGather: payload = try .windowGather(decoded())
         case .metrics: payload = try .metrics(decoded())
         case .dwindleTree: payload = try .dwindleTree(decoded())
@@ -241,7 +227,6 @@ public struct IPCResult: Codable, Equatable, Sendable {
         case let .version(payload): try container.encode(payload, forKey: .payload)
         case let .capture(payload): try container.encode(payload, forKey: .payload)
         case let .workspaceBar(payload): try container.encode(payload, forKey: .payload)
-        case let .shellWidgets(payload): try container.encode(payload, forKey: .payload)
         case let .activeWorkspace(payload): try container.encode(payload, forKey: .payload)
         case let .focusedMonitor(payload): try container.encode(payload, forKey: .payload)
         case let .apps(payload): try container.encode(payload, forKey: .payload)
@@ -256,7 +241,6 @@ public struct IPCResult: Codable, Equatable, Sendable {
         case let .subscriptions(payload): try container.encode(payload, forKey: .payload)
         case let .capabilities(payload): try container.encode(payload, forKey: .payload)
         case let .subscribed(payload): try container.encode(payload, forKey: .payload)
-        case let .windowMarks(payload): try container.encode(payload, forKey: .payload)
         case let .windowGather(payload): try container.encode(payload, forKey: .payload)
         case let .metrics(payload): try container.encode(payload, forKey: .payload)
         case let .dwindleTree(payload): try container.encode(payload, forKey: .payload)

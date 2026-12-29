@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension NiriLayoutEngine {
@@ -53,7 +53,6 @@ extension NiriLayoutEngine {
     func updateMonitorSettings(_ settings: ResolvedNiriSettings, for monitorId: Monitor.ID) {
         assertSanctionedMutation()
         monitors[monitorId]?.resolvedSettings = settings
-        refreshEdgePeeksPossible()
     }
 
     func updateWorkspaceVisibleContainerCounts(
@@ -84,9 +83,7 @@ extension NiriLayoutEngine {
             singleWindowFit: singleWindowFit,
             infiniteLoop: infiniteLoop,
             edgeOverscroll: edgeOverscroll,
-            edgePeekShare: edgePeekShare,
-            fitsVisibleContainerCount: policies.fitsVisibleContainerCount,
-            opensNewWindowsAtAppWidth: policies.opensNewWindowsAtAppWidth
+            fitsVisibleContainerCount: policies.fitsVisibleContainerCount
         )
     }
 

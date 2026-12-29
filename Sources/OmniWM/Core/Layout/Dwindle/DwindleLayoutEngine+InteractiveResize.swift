@@ -31,11 +31,6 @@ struct DwindleResizeMatch: ~Copyable {
     let child: DwindleNode
 }
 
-enum DwindleResizeEdgePolicy {
-    case exact
-    case nearestMovable
-}
-
 extension DwindleLayoutEngine {
     func interactiveResizeBegin(
         token: WindowToken,
@@ -43,7 +38,6 @@ extension DwindleLayoutEngine {
         startLocation: CGPoint,
         in workspaceId: WorkspaceDescriptor.ID,
         innerGap: CGFloat,
-        edgePolicy: DwindleResizeEdgePolicy = .exact,
         allowsCentered: Bool = false
     ) -> Bool {
         guard interactiveResize == nil else { return false }
@@ -53,14 +47,12 @@ extension DwindleLayoutEngine {
             from: leaf,
             edges: edges,
             axis: .horizontal,
-            policy: edgePolicy,
             workspaceId: workspaceId
         )
         let vertical = resolveControllingSplit(
             from: leaf,
             edges: edges,
             axis: .vertical,
-            policy: edgePolicy,
             workspaceId: workspaceId
         )
         guard horizontal != nil || vertical != nil else { return false }
@@ -68,11 +60,11 @@ extension DwindleLayoutEngine {
         interactiveResize = DwindleInteractiveResize(
             token: token,
             workspaceId: workspaceId,
-            edges: edgePolicy == .exact ? edges : [horizontal?.edge ?? [], vertical?.edge ?? []],
+            edges: edges,
             startMouseLocation: startLocation,
             innerGap: innerGap,
-            horizontal: horizontal?.axis,
-            vertical: vertical?.axis,
+            horizontal: horizontal,
+            vertical: vertical,
             centered: allowsCentered ? centeredResizeBindings(
                 from: leaf, workspaceId: workspaceId, innerGap: innerGap
             ) : nil
@@ -89,11 +81,11 @@ extension DwindleLayoutEngine {
 
         if let edges {
             resize.horizontal = resize.horizontal ?? resolveControllingSplit(
-                from: leaf, edges: edges, axis: .horizontal, policy: .exact, workspaceId: resize.workspaceId
-            )?.axis
+                from: leaf, edges: edges, axis: .horizontal, workspaceId: resize.workspaceId
+            )
             resize.vertical = resize.vertical ?? resolveControllingSplit(
-                from: leaf, edges: edges, axis: .vertical, policy: .exact, workspaceId: resize.workspaceId
-            )?.axis
+                from: leaf, edges: edges, axis: .vertical, workspaceId: resize.workspaceId
+            )
             resize.edges.formUnion(edges)
             interactiveResize = resize
         }
@@ -189,9 +181,8 @@ extension DwindleLayoutEngine {
         from leaf: DwindleNode,
         edges: ResizeEdge,
         axis: DwindleOrientation,
-        policy: DwindleResizeEdgePolicy,
         workspaceId: WorkspaceDescriptor.ID
-    ) -> (axis: DwindleInteractiveResize.Axis, edge: ResizeEdge)? {
+    ) -> DwindleInteractiveResize.Axis? {
         let (firstEdge, secondEdge): (ResizeEdge, ResizeEdge) = switch axis {
         case .horizontal: (.right, .left)
         case .vertical: (.top, .bottom)
@@ -204,23 +195,12 @@ extension DwindleLayoutEngine {
         } else {
             return nil
         }
-        if let resolved = resolveAxis(
+        return resolveAxis(
             from: leaf,
             axis: axis,
             wantFirstChild: preferred == firstEdge,
             workspaceId: workspaceId
-        ) {
-            return (resolved, preferred)
-        }
-        guard policy == .nearestMovable,
-              let resolved = resolveAxis(
-                  from: leaf,
-                  axis: axis,
-                  wantFirstChild: preferred != firstEdge,
-                  workspaceId: workspaceId
-              )
-        else { return nil }
-        return (resolved, preferred == firstEdge ? secondEdge : firstEdge)
+        )
     }
 
     func resolveAxis(

@@ -63,7 +63,6 @@ final class NiriNewWindowsLastTests: XCTestCase {
         settings.workspaceBar.enabled = false
         settings.gaps.size = Double(gap)
         settings.niri.visibleContainerCount = visibleCount
-        settings.niri.fitToVisibleContainerCount = true
         let monitor = Monitor(
             id: .init(displayId: displayId), displayId: displayId,
             frame: monitorFrame, visibleFrame: monitorFrame, hasNotch: false, name: "New Windows"
@@ -78,7 +77,8 @@ final class NiriNewWindowsLastTests: XCTestCase {
         controller.workspaceManager.applyMonitorConfigurationChange([monitor])
         controller.workspaceManager.applySettings()
         controller.niriLayoutHandler.enableNiriLayout()
-        controller.updateNiriConfig(visibleContainerCount: visibleCount, shrinkToFit: true)
+        controller.updateNiriConfig(visibleContainerCount: visibleCount)
+        controller.niriLayoutHandler.applyPagesLockDefaults()
         controller.syncMonitorsToNiriEngine()
         let workspaceId = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "1"))
         XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(workspaceId, on: monitor.id))

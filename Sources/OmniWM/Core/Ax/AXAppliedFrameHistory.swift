@@ -86,13 +86,6 @@ struct AXAppliedFrameHistory: ~Copyable {
         )
     }
 
-    @inline(__always)
-    borrowing func disposition(for windowId: Int, observedFrame: CGRect) -> AXFrameObservationDisposition {
-        guard let applied = frames[windowId] else { return .external }
-        return AXFrameObservationDisposition
-            .matches(observedFrame, applied.frame) ? .matchesOwnFrame : .invalidatesAppliedFrame
-    }
-
     mutating func shouldSuppressRelayout(
         for windowId: Int, observedFrame: CGRect?
     ) -> Bool {

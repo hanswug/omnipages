@@ -80,7 +80,7 @@ extension AXEventHandler {
         }
 
         if pid == getpid(),
-           controller.shellAppWindowManager.isManagedOwnedFocusTarget(
+           controller.settingsWindowManager.isManagedOwnedFocusTarget(
                activeRequest: controller.intentLedger.activeManagedRequest
            )
         {

@@ -69,33 +69,6 @@ enum HotkeyCaptureResult {
         return .applied
     }
 
-    static func captureModeKey(
-        _ trigger: HotkeyTrigger,
-        for actionId: String,
-        settings: SettingsStore
-    ) -> HotkeyCaptureResult {
-        if ActionCatalog.spec(for: actionId)?.command.isPresentationLocal == true {
-            return .rejected("Command Palette and Overview shortcuts cannot be used as mode keys.")
-        }
-        guard let key = trigger.chordBinding, KeyboardModeTable.isSupported(key) else {
-            return .rejected(
-                "A mode key is a single key, optionally with Shift. Escape always leaves the mode."
-            )
-        }
-        if let other = settings.hotkeyBindings.first(where: { $0.id != actionId && $0.modeKey == key }) {
-            return .rejected(
-                "This key is already the mode key for \(other.command.displayName)."
-            )
-        }
-        if settings.hotkeyBindings.contains(where: {
-            !$0.command.isPresentationLocal && $0.binding.chordBinding?.conflicts(with: key) == true
-        }) {
-            return .rejected("A shortcut already uses this key")
-        }
-        settings.updateModeKey(for: actionId, newModeKey: key)
-        return .applied
-    }
-
     static func applyConflictResolution(_ alert: ConflictAlert, settings: SettingsStore) {
         let conflicts = settings.findConflicts(for: alert.newTrigger, excluding: alert.targetActionId)
         for conflict in conflicts {
@@ -128,6 +101,22 @@ enum HotkeySettingsDisplayModel {
     private static let unassignedText = "Unassigned"
     private static let normalizedUnassigned = ActionCatalog.normalizedSearchTerm(unassignedText)
     private static let normalizedDefault = ActionCatalog.normalizedSearchTerm(defaultText)
+
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All"
+        case assigned = "Assigned"
+        case assignedByMe = "Assigned by me"
+        case unassigned = "Unassigned"
+
+        var id: Self {
+            self
+        }
+
+        var title: String {
+            rawValue
+        }
+    }
+
     struct Group: Identifiable {
         let category: HotkeyCategory
         let bindings: [HotkeyBinding]
@@ -140,13 +129,17 @@ enum HotkeySettingsDisplayModel {
     static func search(
         _ query: String,
         bindings: [HotkeyBinding],
-        presentationShortcuts: PresentationShortcuts? = nil
+        presentationShortcuts: PresentationShortcuts? = nil,
+        filter: Filter = .all,
+        trigger: HotkeyTrigger? = nil
     ) -> [Group] {
         let normalizedQuery = ActionCatalog.normalizedSearchTerm(query)
         var bindingsByCategory: [HotkeyCategory: [HotkeyBinding]] = [:]
         for binding in bindings {
             guard ActionCatalog.visibility(for: binding.id).map({ ![.unassignable, .niriSettings].contains($0) })
                 ?? true,
+                matchesFilter(filter, binding: binding),
+                matchesTrigger(trigger, binding: binding, presentationShortcuts: presentationShortcuts),
                 matchesSearch(normalizedQuery, binding: binding, presentationShortcuts: presentationShortcuts)
             else { continue }
             bindingsByCategory[binding.category, default: []].append(binding)
@@ -156,22 +149,41 @@ enum HotkeySettingsDisplayModel {
         }
     }
 
-    static func search(_ query: String, scriptBindings: [ConfigScriptBinding]) -> [ConfigScriptBinding] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return scriptBindings }
-        return scriptBindings.filter {
-            $0.rawChord.localizedCaseInsensitiveContains(term)
-                || $0.modeKey?.humanReadableString.localizedCaseInsensitiveContains(term) == true
-                || $0.commandText.localizedCaseInsensitiveContains(term)
-                || $0.sourceLocation.localizedCaseInsensitiveContains(term)
+    private static func matchesFilter(_ filter: Filter, binding: HotkeyBinding) -> Bool {
+        switch filter {
+        case .all:
+            true
+        case .assigned:
+            !binding.binding.isUnassigned
+        case .assignedByMe:
+            !binding.binding.isUnassigned
+                && HotkeyBindingRegistry.defaultBinding(for: binding.id)?.binding != binding.binding
+        case .unassigned:
+            binding.binding.isUnassigned
         }
     }
 
-    static func search(_ query: String, scriptCommands: [ConfigScriptNamedCommand]) -> [ConfigScriptNamedCommand] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return scriptCommands }
-        return scriptCommands.filter {
-            $0.name.localizedCaseInsensitiveContains(term) || $0.sourceLocation.localizedCaseInsensitiveContains(term)
+    private static func matchesTrigger(
+        _ trigger: HotkeyTrigger?,
+        binding: HotkeyBinding,
+        presentationShortcuts: PresentationShortcuts?
+    ) -> Bool {
+        guard let trigger else { return true }
+        switch binding.binding {
+        case .unassigned:
+            return false
+        case .chord,
+             .mouseButton:
+            return binding.binding.conflicts(with: trigger)
+        case .presentationDefault:
+            if let shortcut = ActionCatalog.spec(for: binding.command)?.defaultBinding,
+               HotkeyTrigger.chord(shortcut).conflicts(with: trigger)
+            {
+                return true
+            }
+            return presentationShortcuts?.chords(for: binding.command).contains {
+                HotkeyTrigger.chord($0).conflicts(with: trigger)
+            } == true
         }
     }
 
@@ -241,26 +253,6 @@ enum HotkeySettingsDisplayModel {
         case let .mouseButton(binding):
             return binding.humanReadableString
         }
-    }
-
-    static func inputMonitoringStatus(
-        preflightGranted: Bool,
-        requestIfNeeded: Bool,
-        requestGranted: Bool
-    ) -> HotkeyInputMonitoringStatus {
-        HotkeyInputMonitoringStatus(granted: preflightGranted || (requestIfNeeded && requestGranted))
-    }
-}
-
-extension ConfigScriptBinding {
-    var sourceLocation: String {
-        "\(source):\(line)"
-    }
-}
-
-extension ConfigScriptNamedCommand {
-    var sourceLocation: String {
-        "\(source):\(line)"
     }
 }
 

@@ -108,9 +108,7 @@ extension ResolvedNiriSettings {
             singleWindowFit: singleWindowFit,
             infiniteLoop: infiniteLoop,
             edgeOverscroll: edgeOverscroll,
-            edgePeekShare: edgePeekShare,
-            fitsVisibleContainerCount: fitsVisibleContainerCount,
-            opensNewWindowsAtAppWidth: opensNewWindowsAtAppWidth
+            fitsVisibleContainerCount: fitsVisibleContainerCount
         )
     }
 }

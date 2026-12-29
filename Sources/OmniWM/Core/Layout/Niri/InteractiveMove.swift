@@ -1,21 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
-
-struct InteractiveMove {
-    let windowId: NodeId
-    var windowToken: WindowToken
-    let workspaceId: WorkspaceDescriptor.ID
-    let startMouseLocation: CGPoint
-    let startFrame: CGRect?
-    var floatingFrame: CGRect?
-    let allowsInsertion: Bool
-    let orientation: Monitor.Orientation
-
-    var currentHoverTarget: MoveHoverTarget?
-}
 
 struct MoveHoverTarget: Equatable {
     let nodeId: NodeId

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 final class NiriLayoutEngine {
@@ -51,8 +51,6 @@ final class NiriLayoutEngine {
     var renderStyle: NiriRenderStyle = .default
 
     var interactiveResize: InteractiveResize?
-    var interactiveMove: InteractiveMove?
-    var openingWindows: Set<WindowToken> = []
     var chosenOpeningWindows: Set<WindowToken> = []
     var fullSpanViewportRestoreCount = 0
     var initialPlacements: [WindowToken: NiriInitialPlacement] = [:]
@@ -63,7 +61,6 @@ final class NiriLayoutEngine {
     var stripGlides: [WindowToken: StripGlide] = [:]
 
     var resizeConfiguration = ResizeConfiguration.default
-    var moveConfiguration = MoveConfiguration.default
     var liveHoverDelay = MoveConfiguration.liveHoverDelay
     var liveCentreStackDelay = MoveConfiguration.liveCentreStackDelay
 
@@ -85,9 +82,6 @@ final class NiriLayoutEngine {
     }
 
     func cancelInteractions(in workspaceId: WorkspaceDescriptor.ID) {
-        if interactiveMove?.workspaceId == workspaceId {
-            interactiveMoveCancel()
-        }
         if interactiveResize?.workspaceId == workspaceId {
             clearInteractiveResize()
         }
@@ -102,12 +96,6 @@ final class NiriLayoutEngine {
     }
 
     func cancelInteractions(for windowIds: Set<NodeId>, in workspaceId: WorkspaceDescriptor.ID) {
-        if let move = interactiveMove,
-           move.workspaceId == workspaceId,
-           windowIds.contains(move.windowId)
-        {
-            interactiveMoveCancel()
-        }
         if let resize = interactiveResize,
            resize.workspaceId == workspaceId,
            windowIds.contains(resize.windowId)
@@ -140,13 +128,6 @@ final class NiriLayoutEngine {
     }
 
     var policies = NiriStripPolicies()
-
-    var hasSetEdgePeekCaps = false
-    var edgePeeksPossible = false
-
-    var edgePeekShare: CGFloat? {
-        didSet { refreshEdgePeeksPossible() }
-    }
 
     var defaultContainerPrimarySpan: CGFloat? = 0.5
 
@@ -311,17 +292,13 @@ final class NiriLayoutEngine {
         alwaysCenterSingleColumn: Bool? = nil,
         singleWindowFit: SingleWindowFit? = nil,
         edgeOverscroll: NiriEdgeOverscroll? = nil,
-        presetContainerPrimarySpans: [PresetSize]? = nil,
+        presetSpans: [PresetSize]? = nil,
         defaultContainerPrimarySpan: CGFloat?? = nil,
-        shrinkToFit: Bool? = nil,
-        edgePeekShare: CGFloat?? = nil
+        shrinkToFit: Bool? = nil
     ) {
         assertSanctionedMutation()
         if let shrinkToFit {
             self.shrinkToFit = shrinkToFit
-        }
-        if let edgePeekShare {
-            self.edgePeekShare = edgePeekShare
         }
         if let max = visibleContainerCount {
             self.visibleContainerCount = max.clamped(to: 1 ... 5)
@@ -346,9 +323,30 @@ final class NiriLayoutEngine {
             self.defaultContainerPrimarySpan = defaultContainerPrimarySpan?.clamped(to: 0.05 ... 1.0)
         }
 
-        if let presets = presetContainerPrimarySpans, !presets.isEmpty {
-            self.presetContainerPrimarySpans = presets
+        if let presetSpans, !presetSpans.isEmpty {
+            presetContainerPrimarySpans = presetSpans
             resetAllPresetWidthIndices()
+            replacePresetWindowSecondarySpans(with: presetSpans)
+        }
+    }
+
+    // A window remembers its preset by position, so a changed list has to move it or keep its size.
+    private func replacePresetWindowSecondarySpans(with presets: [PresetSize]) {
+        let previous = presetWindowSecondarySpans
+        guard previous != presets else { return }
+        presetWindowSecondarySpans = presets
+        func moved(_ size: WeightedSize, current: CGFloat?) -> WeightedSize {
+            guard case let .preset(index) = size else { return size }
+            if previous.indices.contains(index), let newIndex = presets.firstIndex(of: previous[index]) {
+                return .preset(newIndex)
+            }
+            return current.map { .fixed($0) } ?? .auto(weight: 1)
+        }
+        for state in states.values {
+            for window in state.root.allWindows {
+                window.height = moved(window.height, current: window.resolvedHeight)
+                window.windowWidth = moved(window.windowWidth, current: window.resolvedWidth)
+            }
         }
     }
 

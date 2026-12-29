@@ -2421,11 +2421,11 @@ final class WindowCornerRadiiTests: XCTestCase {
     }
 
     @MainActor
-    /// OmniWM stores a user-selected square corner as `squareStoredRadius` (0.01),
+    /// A square corner set through macOS's own corner override is stored as 0.01,
     /// so a small nonzero reading is the truth for that window and must survive the
     /// zero-sample rejection instead of falling back to the default rounded radii.
     func testCornerSampleKeepsUserSelectedSquareRadius() {
-        let square = GlobalWindowCornerPreferences.squareStoredRadius
+        let square = 0.01
         let radii = [
             NSNumber(value: square),
             NSNumber(value: square),

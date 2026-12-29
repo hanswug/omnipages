@@ -14,8 +14,7 @@ enum FloatingPlacement: Equatable {
         case .sizeAndCenterFloating: self = .sizeAndCenter
         case .centerFloating: self = .center
         case .centerFloatingAtBottom: self = .centerBottom
-        case .toggleFloating,
-             .close: return nil
+        case .toggleFloating: return nil
         }
     }
 }

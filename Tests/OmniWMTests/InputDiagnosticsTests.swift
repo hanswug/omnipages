@@ -12,12 +12,7 @@ final class InputDiagnosticsTests: XCTestCase {
     func testInputHealthSnapshotFormatsAndOmitsKeyIdentities() {
         let facts = HotkeyHealthFacts(
             isRunning: true,
-            isHyperTriggerActive: true,
-            hyperTriggerTapInstalled: true,
-            capsLockHyperRemapActive: false,
-            systemHyperTriggerEnabled: true,
-            systemHyperTriggerName: "CapsLock",
-            systemHyperTriggerFailure: nil,
+            keyTapInstalled: true,
             suppressedHotkeyCount: 2,
             registrationFailureCount: 1,
             sideSpecificCount: 0,
@@ -30,17 +25,15 @@ final class InputDiagnosticsTests: XCTestCase {
             secureInput: SecureInputHealthFacts(observed: false, live: true, subscribed: true, notifications: 4),
             liveModifierFlags: NSEvent.ModifierFlags([.command, .shift]).rawValue,
             mouseTapDisableCount: 3,
-            hyperTapDisableCount: 0,
+            keyTapDisableCount: 0,
             lastTapDisable: nil
         )
 
         let text = snapshot.formatted()
-        XCTAssertTrue(text.contains("hyperActive=true"))
-        XCTAssertTrue(text.contains("systemHyperTrigger=CapsLock enabled=true failure=none"))
         XCTAssertTrue(text.contains("bindings=42 sideSpecific=0 registrationFailures=1 suppressedKeys=2"))
         XCTAssertTrue(text.contains("modifierFlags=cmd+shift"))
         XCTAssertTrue(text.contains("secureInput observed=false live=true subscribed=true notifications=4"))
-        XCTAssertTrue(text.contains("tapDisables mouse=3 hyper=0 last=never"))
+        XCTAssertTrue(text.contains("tapDisables mouse=3 keys=0 last=never"))
         XCTAssertFalse(text.lowercased().contains("keycode"), "snapshot must not leak raw key identities")
     }
 
@@ -100,16 +93,8 @@ final class InputDiagnosticsTests: XCTestCase {
         InputTapHealth.recordTapDisabled(mouse: false, byTimeout: false)
         let after = InputTapHealth.counters
         XCTAssertEqual(after.mouseDisableCount, before.mouseDisableCount + 1)
-        XCTAssertEqual(after.hyperDisableCount, before.hyperDisableCount + 1)
+        XCTAssertEqual(after.keyDisableCount, before.keyDisableCount + 1)
         XCTAssertNotNil(after.lastDisable)
-    }
-
-    @MainActor
-    func testHyperDecisionLabels() {
-        XCTAssertEqual(HotkeyCenter.decisionLabel(.suppress), "suppress")
-        XCTAssertEqual(HotkeyCenter.decisionLabel(.passThrough), "passThrough")
-        XCTAssertEqual(HotkeyCenter.decisionLabel(.inject), "inject")
-        XCTAssertEqual(HotkeyCenter.decisionLabel(.toggleCapsLock), "toggleCapsLock")
     }
 
     @MainActor
@@ -156,12 +141,7 @@ final class InputDiagnosticsTests: XCTestCase {
     func testInputHealthSnapshotListsBindings() {
         let facts = HotkeyHealthFacts(
             isRunning: true,
-            isHyperTriggerActive: false,
-            hyperTriggerTapInstalled: false,
-            capsLockHyperRemapActive: false,
-            systemHyperTriggerEnabled: false,
-            systemHyperTriggerName: "None",
-            systemHyperTriggerFailure: nil,
+            keyTapInstalled: false,
             suppressedHotkeyCount: 0,
             registrationFailureCount: 0,
             sideSpecificCount: 1,
@@ -174,7 +154,7 @@ final class InputDiagnosticsTests: XCTestCase {
             secureInput: SecureInputHealthFacts(observed: false, live: false, subscribed: false, notifications: 0),
             liveModifierFlags: 0,
             mouseTapDisableCount: 0,
-            hyperTapDisableCount: 0,
+            keyTapDisableCount: 0,
             lastTapDisable: nil
         )
 

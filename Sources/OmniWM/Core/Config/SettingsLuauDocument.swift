@@ -25,10 +25,6 @@ struct SettingsLuauDocument {
         table.sourceValue
     }
 
-    var modules: SettingsFileVersions {
-        table.modules
-    }
-
     var tables: [[String]: SettingsSourceTable] {
         table.tables
     }
@@ -45,16 +41,16 @@ struct SettingsLuauDocument {
         table.hasFormulas
     }
 
-    static func read(_ source: Data, at entry: URL?) -> SettingsLuauInput {
-        LuauTableDocument.read(source, at: entry, filename: "settings.luau")
+    static func read(_ source: Data) -> SettingsLuauInput {
+        SettingsLuauInput(result: Result { try LuauTableDocument(source) })
     }
 
-    init(_ source: Data, at entry: URL? = nil) throws {
-        try self.init(Self.read(source, at: entry))
+    init(_ source: Data) throws {
+        try self.init(Self.read(source))
     }
 
     init(_ input: SettingsLuauInput) throws {
-        table = try LuauTableDocument(input)
+        table = try input.result.get()
         export = try Self.decode(table.sourceValue, fields: table.fields)
         formulaRows = Self.indexFormulaRows(in: table.sourceValue, paths: table.formulas.keys, export: export)
     }

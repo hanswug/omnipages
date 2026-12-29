@@ -4,11 +4,12 @@
 import CoreGraphics
 import Foundation
 @testable import OmniWM
+import QuartzCore
 import XCTest
 
 @MainActor
 final class NiriScrollVisibilityTests: XCTestCase {
-    private struct Fixture {
+    struct Fixture {
         let engine: NiriLayoutEngine
         let workspaceId: WorkspaceDescriptor.ID
         let tokens: [WindowToken]
@@ -124,7 +125,7 @@ final class NiriScrollVisibilityTests: XCTestCase {
         return Fixture(engine: engine, workspaceId: workspaceId, tokens: tokens, area: area)
     }
 
-    private func hiddenHandles(
+    func hiddenHandles(
         _ fixture: Fixture,
         viewOffsetOverride: CGFloat?,
         settledVisibilityOffset: CGFloat?
@@ -352,53 +353,6 @@ final class NiriScrollVisibilityTests: XCTestCase {
         )
     }
 
-    func testSharedHorizontalEdgeShowsOnlyThePartOnTheSourceDisplay() throws {
-        let screen = CGRect(x: 0, y: 0, width: 900, height: 400)
-        let source = HiddenPlacementMonitorContext(id: .init(displayId: 1), frame: screen, visibleFrame: screen)
-        let area = WorkingAreaContext(workingFrame: screen, viewFrame: screen, scale: 2)
-        let geometry = NiriLayoutGeometry(
-            workingArea: area, gaps: LayoutGaps(horizontal: 0, vertical: 0), orientation: .horizontal
-        )
-        let engine = NiriLayoutEngine()
-        let workspace = WorkspaceDescriptor.ID()
-        let tokens = (1 ... 3).map { WindowToken(pid: 1, windowId: $0) }
-        let columnSpan = screen.width * 2 / 3
-        let peek = (screen.width - columnSpan) / 2
-        for token in tokens { _ = engine.addWindow(token: token, to: workspace, afterSelection: nil) }
-        for column in engine.columns(in: workspace) { column.cachedWidth = columnSpan }
-        var state = ViewportState()
-        state.activeColumnIndex = 1
-        for right in [true, false] {
-            let adjacent = screen.offsetBy(dx: right ? screen.width : -screen.width, dy: screen.height / 4)
-            let neighbor = HiddenPlacementMonitorContext(
-                id: .init(displayId: 2),
-                frame: adjacent,
-                visibleFrame: adjacent
-            )
-            let pictured = right ? tokens[2] : tokens[0]
-            let open = right ? tokens[0] : tokens[2]
-            for settled in [false, true] {
-                var result = LayoutResult(frames: [:], hiddenHandles: [:])
-                engine.calculateLayoutInto(
-                    result: &result, state: state, workspaceId: workspace, geometry: geometry, animationTime: 0,
-                    hiddenPlacementMonitor: source, hiddenPlacementMonitors: [source, neighbor],
-                    viewOffsetOverride: -peek, isSettled: settled, edgePictures: .init(isAvailable: true)
-                )
-                XCTAssertEqual(result.hiddenHandles[pictured], right ? .right : .left)
-                XCTAssertNil(result.hiddenHandles[open])
-                XCTAssertEqual(Set(result.edgeHiddenFrames.keys), [pictured])
-                let frame = try XCTUnwrap(result.edgeHiddenFrames[pictured])
-                let picture = try XCTUnwrap(NiriEdgePictureGeometry(
-                    frame: frame, displayFrame: screen, otherDisplayFrames: [adjacent]
-                ))
-                XCTAssertEqual(picture.panelFrame, CGRect(
-                    x: right ? screen.maxX - peek : screen.minX, y: screen.minY, width: peek, height: screen.height
-                ))
-                XCTAssertTrue(picture.panelFrame.intersection(adjacent).isEmpty)
-            }
-        }
-    }
-
     func testHorizontalNeighborOverflowStaysHiddenWhileOpenEdgesRemainVisible() throws {
         let scenarios: [(neighborX: CGFloat, liveOffset: CGFloat, side: HideSide)] = [
             (1_000, -200, .right),
@@ -464,102 +418,6 @@ final class NiriScrollVisibilityTests: XCTestCase {
                 )
             }
         }
-    }
-
-    func testLayoutDiffReassertsHideOnSettlePass() {
-        let handler = NiriLayoutHandler(controller: nil)
-        let engine = NiriLayoutEngine()
-        let token = WindowToken(pid: 1, windowId: 1)
-        let window = LayoutWindowSnapshot(
-            token: token,
-            constraints: WindowSizeConstraints(minSize: .zero, maxSize: .zero, isFixed: false),
-            hiddenState: HiddenState(
-                proportionalPosition: .zero,
-                referenceMonitorId: nil,
-                reason: .layoutTransient(.left)
-            ),
-            layoutReason: .standard
-        )
-
-        let steady = handler.layoutDiff(
-            windows: [window],
-            frames: [:],
-            hiddenHandles: [token: .left],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: WorkspaceDescriptor.ID(),
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: false
-            )
-        )
-        XCTAssertTrue(steady.visibilityChanges.isEmpty)
-
-        let settle = handler.layoutDiff(
-            windows: [window],
-            frames: [:],
-            hiddenHandles: [token: .left],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: WorkspaceDescriptor.ID(),
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: true
-            )
-        )
-        XCTAssertEqual(settle.visibilityChanges.count, 1)
-        guard case let .hide(hiddenToken, side) = settle.visibilityChanges[0] else {
-            return XCTFail("expected hide re-assertion on settle pass")
-        }
-        XCTAssertEqual(hiddenToken, token)
-        XCTAssertEqual(side, .left)
-    }
-
-    func testLayoutDiffReemitsHideForPendingPark() {
-        let handler = NiriLayoutHandler(controller: nil)
-        let engine = NiriLayoutEngine()
-        let token = WindowToken(pid: 1, windowId: 1)
-        let window = LayoutWindowSnapshot(
-            token: token,
-            constraints: WindowSizeConstraints(minSize: .zero, maxSize: .zero, isFixed: false),
-            hiddenState: HiddenState(
-                proportionalPosition: .zero,
-                referenceMonitorId: nil,
-                reason: .layoutTransient(.left)
-            ),
-            layoutReason: .standard
-        )
-
-        let pending = handler.layoutDiff(
-            windows: [window],
-            frames: [:],
-            hiddenHandles: [token: .left],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: WorkspaceDescriptor.ID(),
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: false,
-                pendingParkWindowIds: [token.windowId]
-            )
-        )
-        XCTAssertEqual(pending.visibilityChanges.count, 1)
-        guard case let .hide(pendingToken, pendingSide) = pending.visibilityChanges[0] else {
-            return XCTFail("expected hide re-emission for pending park")
-        }
-        XCTAssertEqual(pendingToken, token)
-        XCTAssertEqual(pendingSide, .left)
-
-        let confirmed = handler.layoutDiff(
-            windows: [window],
-            frames: [:],
-            hiddenHandles: [token: .left],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: WorkspaceDescriptor.ID(),
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: false,
-                pendingParkWindowIds: [999]
-            )
-        )
-        XCTAssertTrue(confirmed.visibilityChanges.isEmpty)
     }
 
     func testAnimatedFramesNeverLeaveTheMonitorPlane() {
@@ -693,103 +551,5 @@ final class NiriScrollVisibilityTests: XCTestCase {
                 XCTAssertLessThan(frame.minY, fixture.area.viewFrame.minY)
             }
         }
-    }
-
-    func testLayoutDiffWithholdsShowWithoutPlacementFrame() {
-        let handler = NiriLayoutHandler(controller: nil)
-        let engine = NiriLayoutEngine()
-        let token = WindowToken(pid: 1, windowId: 1)
-        let window = LayoutWindowSnapshot(
-            token: token,
-            constraints: WindowSizeConstraints(minSize: .zero, maxSize: .zero, isFixed: false),
-            hiddenState: HiddenState(
-                proportionalPosition: .zero,
-                referenceMonitorId: nil,
-                reason: .layoutTransient(.left)
-            ),
-            layoutReason: .standard
-        )
-
-        let withoutFrame = handler.layoutDiff(
-            windows: [window],
-            frames: [:],
-            hiddenHandles: [:],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: WorkspaceDescriptor.ID(),
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: false
-            )
-        )
-        XCTAssertTrue(withoutFrame.visibilityChanges.isEmpty)
-
-        let withFrame = handler.layoutDiff(
-            windows: [window],
-            frames: [token: CGRect(x: 100, y: 16, width: 500, height: 500)],
-            hiddenHandles: [:],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: WorkspaceDescriptor.ID(),
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: false
-            )
-        )
-        XCTAssertEqual(withFrame.visibilityChanges.count, 1)
-        guard case let .show(shownToken) = withFrame.visibilityChanges[0] else {
-            return XCTFail("expected show once a placement frame exists")
-        }
-        XCTAssertEqual(shownToken, token)
-        XCTAssertEqual(withFrame.frameChanges.count, 1)
-    }
-
-    func testLayoutDiffProjectsEverySuspendedSlotWithExactVisibility() throws {
-        let handler = NiriLayoutHandler(controller: nil)
-        let engine = NiriLayoutEngine()
-        let workspaceId = WorkspaceDescriptor.ID()
-        let visibleToken = WindowToken(pid: 31, windowId: 41)
-        let hiddenToken = WindowToken(pid: 32, windowId: 42)
-        let visibleOriginalToken = WindowToken(pid: 31, windowId: 401)
-        let hiddenOriginalToken = WindowToken(pid: 32, windowId: 402)
-        let visibleFrame = CGRect(x: 100.5, y: 200.5, width: 320, height: 240)
-        let hiddenFrame = CGRect(x: -320, y: 200.5, width: 320, height: 240)
-        let windows = [
-            LayoutWindowSnapshot(
-                token: visibleToken,
-                constraints: .unconstrained,
-                hiddenState: nil,
-                layoutReason: .nativeFullscreen,
-                nativeFullscreenOriginalToken: visibleOriginalToken
-            ),
-            LayoutWindowSnapshot(
-                token: hiddenToken,
-                constraints: .unconstrained,
-                hiddenState: nil,
-                layoutReason: .nativeFullscreen,
-                nativeFullscreenOriginalToken: hiddenOriginalToken
-            )
-        ]
-
-        let diff = handler.layoutDiff(
-            windows: windows,
-            frames: [visibleToken: visibleFrame, hiddenToken: hiddenFrame],
-            hiddenHandles: [hiddenToken: .left],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: workspaceId,
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: false
-            )
-        )
-
-        XCTAssertTrue(diff.frameChanges.isEmpty)
-        XCTAssertEqual(diff.nativeFullscreenSlots.count, 2)
-        let visible = try XCTUnwrap(diff.nativeFullscreenSlots[visibleOriginalToken])
-        XCTAssertEqual(visible.currentToken, visibleToken)
-        XCTAssertEqual(visible.frame, visibleFrame)
-        XCTAssertTrue(visible.visible)
-        let hidden = try XCTUnwrap(diff.nativeFullscreenSlots[hiddenOriginalToken])
-        XCTAssertEqual(hidden.currentToken, hiddenToken)
-        XCTAssertEqual(hidden.frame, hiddenFrame)
-        XCTAssertFalse(hidden.visible)
     }
 }

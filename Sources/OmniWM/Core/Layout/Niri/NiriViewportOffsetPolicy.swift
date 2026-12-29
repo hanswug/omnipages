@@ -30,8 +30,7 @@ extension NiriViewportGeometry {
             index: request.index, position: request.position, span: spanAt(request.index), mode: mode(),
             columnCount: request.count
         )
-        var areas = ViewportFittingAreas(geometry: self)
-        areas.edgePeeks = request.edges.peeks
+        let areas = ViewportFittingAreas(geometry: self)
         let shouldCenter = switch request.centerMode {
         case .always: true
         case .never: false
@@ -53,9 +52,7 @@ extension NiriViewportGeometry {
         {
             offset = (request.position + offset).clamped(to: range) - request.position
         }
-        return areas.offsetShowingEdgePeeks(
-            offset, target: target, spans: (0 ..< request.count).map(spanAt), gap: gap
-        )
+        return offset
     }
 
     @inline(__always)
@@ -132,74 +129,4 @@ extension ViewportState {
     static func visibilityCorrection(from offset: CGFloat, to target: CGFloat, scale: CGFloat) -> CGFloat? {
         abs(target - offset) <= 1 / max(scale, 1) ? nil : target
     }
-}
-
-extension NiriResolvedScrollStrip {
-    func scrollTarget(
-        _ offset: CGFloat, geometry: NiriViewportGeometry, settings: ResolvedNiriSettings,
-        edges: ViewportEdgeRules, reconcile: NiriScrollReconcile
-    ) -> CGFloat? {
-        let span = geometry.stripSpan(count: columns.count, spanAt: { columns[$0].span })
-        let active = columns[activeIndex]
-        let bounds = geometry.edgeOverscroll.bounds(
-            firstSpan: columns[0].span, lastSpan: columns[columns.count - 1].span, totalSpan: span,
-            viewportSpan: geometry.viewportSpan, gap: geometry.gap
-        )
-        let ends = -geometry.gap ... max(-geometry.gap, span - geometry.viewportSpan + geometry.gap)
-        let clampedStart = (active.position + offset).clamped(to: bounds ?? ends)
-        let target = clampedStart - active.position
-        if settings.edgeOverscroll == .disabled, !reconcile.keepsClickedSelectionOffscreen {
-            let visible = visibleOffset(
-                from: clampedStart, in: geometry, centerMode: settings.centerFocusedColumn, edges: edges,
-                centersSingleColumn: settings.alwaysCenterSingleColumn
-            )
-            if ViewportState.visibilityCorrection(from: target, to: visible, scale: geometry.scale) != nil {
-                return nil
-            }
-        }
-        guard reconcile.settlesUnprojectedStrip else { return target }
-        let settle = NiriViewportSettle(
-            activePosition: active.position, viewStart: clampedStart,
-            viewportSpan: geometry.viewportSpan, gap: geometry.gap,
-            centerMode: settings.centerFocusedColumn, keepsStripEndsOnScreen: edges.keepsStripEndsOnScreen,
-            preservesCenteredView: true
-        )
-        let correction = settle.correction(
-            overscrollBounds: bounds,
-            centersStrip: settings.alwaysCenterSingleColumn && (columns.count == 1 || edges.centersFittingStrip
-                && ViewportState.centredStripOffset(
-                    stripSpan: span, viewSpan: geometry.viewportSpan, gap: geometry.gap, scale: geometry.scale
-                ) != nil),
-            stripSpan: { span },
-            adjacentPairOverflows: { false },
-            visibleOffset: { start, mode, usesEdges in
-                visibleOffset(
-                    from: start, in: geometry, centerMode: mode, edges: usesEdges ? edges : .init(),
-                    centersSingleColumn: usesEdges && settings.alwaysCenterSingleColumn
-                )
-            }
-        )
-        return correction == nil ? target : nil
-    }
-
-    private func visibleOffset(
-        from viewStart: CGFloat, in geometry: NiriViewportGeometry, centerMode: CenterFocusedColumn,
-        edges: ViewportEdgeRules, centersSingleColumn: Bool
-    ) -> CGFloat {
-        geometry.visibleOffset(
-            .init(
-                index: activeIndex, count: columns.count, position: columns[activeIndex].position,
-                fromIndex: activeIndex, viewStart: viewStart,
-                centerMode: centersSingleColumn && columns.count == 1 ? .always : centerMode, edges: edges
-            ),
-            mode: activeMode,
-            positionAt: { columns[$0].position },
-            spanAt: { columns[$0].span }
-        )
-    }
-}
-
-struct NiriScrollReconcile {
-    let keepsClickedSelectionOffscreen: Bool
-    let settlesUnprojectedStrip: Bool
 }

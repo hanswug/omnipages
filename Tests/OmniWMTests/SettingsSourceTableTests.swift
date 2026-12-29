@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class SettingsSourceTableTests: XCTestCase {
     func testConstructorRangesIncludeOriginalKeySpellingWrappersAndSeparators() throws {
-        let value = #"("com.example.one") :: string"#
+        let value = #"("com.example.one")"#
         let field = #"["bundleId"] = "# + value
         let row = "{ " + field + " }"
         let listValue = "(" + row + ")"
@@ -46,7 +46,7 @@ final class SettingsSourceTableTests: XCTestCase {
         let sourceOrder = [2, 0, 1]
         let tokens: [String?] = ["0x3", nil, "2"]
         let rows = zip(sourceOrder, tokens).map { index, token in
-            let key = token.map { "[(\($0) :: number)] = " } ?? ""
+            let key = token.map { "[(\($0))] = " } ?? ""
             return key + "{ bundleId = '\(names[index])' }"
         }
         let source = Data(("return { appRules = {" + rows.joined(separator: ";") + "} }").utf8)
@@ -71,7 +71,7 @@ final class SettingsSourceTableTests: XCTestCase {
     }
 
     func testDuplicateAndComputedListIndexesRequireReplacingTheList() throws {
-        for rows in ["[1] = 'first', 'second'", "[math.ceil(1)] = 'first'"] {
+        for rows in ["[1] = 'first', 'second'", "[0 + 1] = 'first'"] {
             let source = Data(("return { workspaceBar = { excludedBundleIDs = {" + rows + "} } }").utf8)
             let document = try SettingsLuauDocument(source)
             let path = ["workspaceBar", "excludedBundleIDs"]

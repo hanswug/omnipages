@@ -64,48 +64,6 @@ final class SingleWindowFitTests: XCTestCase {
         XCTAssertEqual(SingleWindowFit(mode: .custom, width: 0, height: 1080).frame(in: working), working)
         XCTAssertEqual(SingleWindowFit(mode: .custom, width: 1920, height: -1).frame(in: working), working)
     }
-
-    func testSettingsLuauRoundTripsSingleWindowFitKeys() throws {
-        var export = SettingsExport.defaults()
-        export.niri.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
-        export.dwindle.singleWindowFit = SingleWindowFit(mode: .custom, width: 1280, height: 720)
-        export.monitorNiriSettings = [
-            MonitorNiriSettings(
-                monitorName: "Portrait",
-                singleWindowFit: SingleWindowFit(mode: .containerPrimarySpan)
-            )
-        ]
-        export.monitorDwindleSettings = [
-            MonitorDwindleSettings(
-                monitorName: "Landscape",
-                singleWindowFit: SingleWindowFit(mode: .custom, width: 1024, height: 768)
-            )
-        ]
-
-        let data = try SettingsLuauDocument.initialSource(export)
-        let source = String(decoding: data, as: UTF8.self)
-        let decoded = try SettingsLuauFixture.decode(data)
-
-        XCTAssertTrue(source.contains("singleWindowFit"))
-        XCTAssertFalse(source.contains("singleWindowAspectRatio"))
-        XCTAssertEqual(decoded.niri.singleWindowFit.serialized, "container_primary_span")
-        XCTAssertEqual(decoded.dwindle.singleWindowFit.serialized, "1280x720")
-        XCTAssertEqual(decoded.monitorNiriSettings.first?.singleWindowFit?.serialized, "container_primary_span")
-        XCTAssertEqual(decoded.monitorDwindleSettings.first?.singleWindowFit?.serialized, "1024x768")
-    }
-
-    func testUnknownSingleWindowAspectRatioKeysAreRejected() throws {
-        for section in ["niri", "dwindle", "monitorNiriOverrides", "monitorDwindleOverrides"] {
-            let isList = section.hasPrefix("monitor")
-            let row = "{ singleWindowAspectRatio = 'fill', monitorName = 'Display' }"
-            let value = isList ? "{ \(row) }" : "{ singleWindowAspectRatio = 'fill' }"
-            let expected = section + (isList ? "[0]" : "") + ".singleWindowAspectRatio"
-            let source = Data("return { \(section) = \(value) }".utf8)
-            XCTAssertThrowsError(try SettingsLuauDocument(source)) { error in
-                XCTAssertTrue(error.localizedDescription.contains(expected), error.localizedDescription)
-            }
-        }
-    }
 }
 
 final class DwindleSingleWindowFitEngineTests: XCTestCase {

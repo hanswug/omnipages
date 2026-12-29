@@ -4,20 +4,11 @@
 import Foundation
 
 extension SettingsStore {
-    var runtimeStateDirectory: URL {
-        runtimeState.directoryURL
-    }
-
     func loadPersistedWindowRestoreCatalog() -> PersistedWindowRestoreCatalog {
         runtimeState.windowRestoreCatalog ?? .empty
     }
 
     func savePersistedWindowRestoreCatalog(_ catalog: PersistedWindowRestoreCatalog) {
         runtimeState.windowRestoreCatalog = catalog.entries.isEmpty ? nil : catalog
-    }
-
-    var appVolumes: [String: AppVolumeSetting] {
-        get { runtimeState.appVolumes }
-        set { runtimeState.appVolumes = newValue }
     }
 }

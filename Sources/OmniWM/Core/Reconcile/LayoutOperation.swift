@@ -13,7 +13,6 @@ enum LayoutOperation: Equatable {
     case groupMembershipChanged(token: WindowToken)
     case interactiveMoveEnded(token: WindowToken)
     case interactiveResizeEnded(token: WindowToken)
-    case preselectionChanged
     case sizesBalanced
     case splitOrientationToggled
     case splitRatioChanged
@@ -48,8 +47,6 @@ enum LayoutOperation: Equatable {
             "interactive_move_ended token=\(token)"
         case let .interactiveResizeEnded(token):
             "interactive_resize_ended token=\(token)"
-        case .preselectionChanged:
-            "preselection_changed"
         case .sizesBalanced:
             "sizes_balanced"
         case .splitOrientationToggled:

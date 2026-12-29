@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension NiriLayoutEngine {
@@ -67,23 +67,6 @@ extension NiriLayoutEngine {
         return projectedRow(in: targetColumn, targetRowIndex: targetRowIndex)
     }
 
-    func moveSelectionHorizontal(
-        direction: Direction,
-        currentSelection: NiriNode,
-        context: NiriInteractionContext,
-        state: inout ViewportState,
-        targetRowIndex: Int? = nil
-    ) -> NiriNode? {
-        moveSelectionCrossContainer(
-            direction: direction,
-            currentSelection: currentSelection,
-            context: context,
-            state: &state,
-            orientation: .horizontal,
-            targetSiblingIndex: targetRowIndex
-        )
-    }
-
     func moveSelectionCrossContainer(
         direction: Direction,
         currentSelection: NiriNode,
@@ -112,19 +95,6 @@ extension NiriLayoutEngine {
         )
 
         return newSelection
-    }
-
-    func moveSelectionVertical(
-        direction: Direction,
-        currentSelection: NiriNode,
-        in workspaceId: WorkspaceDescriptor.ID? = nil
-    ) -> NiriNode? {
-        moveSelectionWithinContainer(
-            direction: direction,
-            currentSelection: currentSelection,
-            orientation: .horizontal,
-            workspaceId: workspaceId
-        )
     }
 
     func moveSelectionWithinContainer(
@@ -268,7 +238,6 @@ extension NiriLayoutEngine {
         orientation: Monitor.Orientation,
         motion: MotionSnapshot? = nil
     ) {
-        applyEdgePeekCaps(in: workspaceId, workingFrame: workingFrame, gap: gaps)
         for container in columns(in: workspaceId) {
             switch orientation {
             case .horizontal where container.cachedWidth <= 0:

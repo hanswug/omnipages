@@ -324,10 +324,6 @@ final class NiriLayoutHistoryControllerTests: XCTestCase {
         try moveWindow(fixture, 1, to: other)
         let handler = fixture.controller.niriLayoutHandler
 
-        fixture.controller.mouseEventHandler.state.isResizing = true
-        XCTAssertFalse(handler.stepLayoutHistory(.undo))
-        fixture.controller.mouseEventHandler.state.isResizing = false
-
         XCTAssertTrue(fixture.engine.interactiveResizeBegin(
             windowId: fixture.window(0).id,
             edges: .right,

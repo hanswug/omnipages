@@ -92,20 +92,16 @@ final class IPCCaptureContractTests: XCTestCase {
             ruleActions: [],
             workspaceActions: [],
             windowActions: [],
-            windowMarkActions: [],
             windowGatherActions: [],
             dwindleActions: [],
-            shellActions: [],
             subscriptions: []
         )
         let commands = IPCCommandsQueryResult(
             commands: [],
             workspaceActions: [],
             windowActions: [],
-            windowMarkActions: [],
             windowGatherActions: [],
-            dwindleActions: [],
-            shellActions: []
+            dwindleActions: []
         )
         let encoder = IPCWire.makeEncoder()
         let capabilitiesObject = try XCTUnwrap(

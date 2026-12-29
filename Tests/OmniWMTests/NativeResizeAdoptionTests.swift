@@ -1381,7 +1381,6 @@ final class NativeResizeAdoptionTests: NiriInteractionTestCase {
         XCTAssertEqual(fixture.handler.state.nativeResizeStart?.frame, start)
         XCTAssertEqual(fixture.handler.state.nativeResizeStart?.location, press)
         XCTAssertEqual(fixture.handler.state.leftPressModifiers, .maskAlternate)
-        XCTAssertFalse(fixture.handler.state.isMoving)
 
         fixture.handler.receiveAnnotatedNativeMouseDragged(
             at: CGPoint(x: press.x + breakpointGrowth, y: press.y), windowIdUnderPointer: token.windowId
@@ -2077,13 +2076,7 @@ final class NativeResizeAdoptionTests: NiriInteractionTestCase {
             let observed = grown(pending, right: travel)
             fixture.handler.nativeWindowFrameProvider = { _ in observed }
             let press = CGPoint(x: pending.maxX - FrameTolerance.frameWrite, y: pending.midY)
-            XCTAssertEqual(
-                NiriLayoutEngine.fusionDoubleClickZone(
-                    at: press, in: pending, gap: fixture.controller.innerGap(for: fixture.monitor),
-                    bounds: fixture.monitor.visibleFrame
-                ),
-                .edge(.right)
-            )
+            XCTAssertTrue(MouseEventHandler.isNativeResizePress(at: press, in: pending))
 
             try fixture.beginDrag(
                 token, at: press,
@@ -2969,15 +2962,7 @@ final class NativeResizeAdoptionTests: NiriInteractionTestCase {
                             ? CGPoint(x: target.midX, y: target.maxY - FrameTolerance.frameWrite)
                             : start.center
                         if edgePress {
-                            XCTAssertEqual(
-                                NiriLayoutEngine.fusionDoubleClickZone(
-                                    at: press,
-                                    in: target,
-                                    gap: fixture.controller.innerGap(for: fixture.monitor),
-                                    bounds: fixture.monitor.visibleFrame
-                                ),
-                                .edge(.top)
-                            )
+                            XCTAssertTrue(MouseEventHandler.isNativeResizePress(at: press, in: target))
                             if !queuedBeforeMouseDown {
                                 XCTAssertFalse(fixture.handler.receiveTapMouseDown(at: press, modifiers: []))
                             }
@@ -3077,7 +3062,9 @@ final class NativeResizeAdoptionTests: NiriInteractionTestCase {
                             engine.findNode(for: token, in: fixture.workspaceId),
                             in: fixture.workspaceId
                         )
-                        XCTAssertTrue(engine.cycleSplitRatio(forward: false, in: fixture.workspaceId))
+                        XCTAssertTrue(engine.cycleSplitRatio(
+                            forward: false, presets: [0.3, 0.5, 0.7], in: fixture.workspaceId
+                        ))
                     }
                 }
                 let target = try fixture.frame(token)

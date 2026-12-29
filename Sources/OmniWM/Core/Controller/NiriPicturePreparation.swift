@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 
 struct NiriPicturePreparation {
     let isSettled: Bool
@@ -27,18 +27,6 @@ struct NiriPictureCaptureKey: Equatable {
         displayFrame = plan.monitor.frame
         scale = plan.monitor.scale
         self.size = size
-    }
-}
-
-@MainActor
-final class NiriCapturedPicture {
-    let key: NiriPictureCaptureKey
-    var image: CGImage?
-    var task: Task<Void, Never>?
-
-    init(key: NiriPictureCaptureKey, image: CGImage? = nil) {
-        self.key = key
-        self.image = image
     }
 }
 

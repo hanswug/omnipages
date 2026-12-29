@@ -55,8 +55,7 @@ extension WorkspaceNavigationHandler {
         direction: Direction,
         controller: WMController
     ) -> StructuralMutationOutcome {
-        guard controller.workspaceManager.entry(for: handle.id)?.target.hostedMetadata?.role.parent == nil,
-              let targetWorkspace = controller.workspaceManager.activeWorkspaceOrFirst(on: targetMonitor.id),
+        guard let targetWorkspace = controller.workspaceManager.activeWorkspaceOrFirst(on: targetMonitor.id),
               targetWorkspace.id != sourceWorkspaceId
         else { return .unchanged }
 

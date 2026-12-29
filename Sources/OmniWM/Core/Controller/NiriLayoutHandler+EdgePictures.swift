@@ -5,27 +5,10 @@ import AppKit
 import QuartzCore
 
 extension NiriLayoutHandler {
-    func readySharedEdgeTokens(in workspaceId: WorkspaceDescriptor.ID) -> Set<WindowToken>? {
-        guard let controller, controller.settings.niri.showSharedEdgePreviewsUntracked,
-              let monitor = controller.niriEngine?.monitorForWorkspace(workspaceId), monitor.orientation == .horizontal
-        else { return nil }
-        let ready = controller.niriEdgePictures.readyTokens(in: workspaceId, on: monitor)
-        return ready.isEmpty ? nil : ready
-    }
-
     func edgePictureState(for input: WorkspaceRefreshInput, controller: WMController) -> NiriEdgePictureState {
-        guard input.isActiveWorkspace else { return .none }
-        let isPortrait = input.monitor.orientation == .vertical
-        if !isPortrait {
-            guard controller.settings.niri.showSharedEdgePreviewsUntracked,
-                  controller.niriEngine?.edgePicturesAvailable == true,
-                  controller.workspaceManager.monitors.contains(where: {
-                      NiriMonitorPlaneGeometry.sharedHorizontalEdge(of: input.monitor.frame, with: $0.frame) != nil
-                  }) else { return .none }
-        }
-        let available = !isPortrait
-            || (controller.niriEngine?.edgePicturesAvailable ?? ScreenCapturePermissionMonitor.shared.isGranted)
-        let presenter = isPortrait && available ? controller.niriEdgePictures : nil
+        guard input.isActiveWorkspace, input.monitor.orientation == .vertical else { return .none }
+        let available = controller.niriEngine?.edgePicturesAvailable ?? ScreenCapturePermissionMonitor.shared.isGranted
+        let presenter = available ? controller.niriEdgePictures : nil
         var ready: Set<WindowToken> = []
         var parkedAbove: Set<WindowToken> = []
         var parkedBelow: Set<WindowToken> = []
@@ -80,14 +63,12 @@ extension NiriLayoutHandler {
         time: TimeInterval = CACurrentMediaTime()
     ) -> NiriPicturePreparation? {
         guard snapshot.isActiveWorkspace,
+              snapshot.monitor.orientation == .vertical,
               snapshot.edgePictures.isAvailable,
               engine.interactiveResize?.workspaceId != snapshot.workspaceId
         else { return nil }
         let columns = engine.projectedColumns(in: snapshot.workspaceId)
         guard !columns.isEmpty else { return nil }
-        if snapshot.monitor.orientation == .horizontal {
-            return sharedEdgePreparation(columns: columns, engine: engine, snapshot: snapshot, isSettled: isSettled)
-        }
         let activeIndex = engine.projectedActiveColumnIndex(state: state, columns: columns, in: snapshot.workspaceId)
         let geometry = pictureColumnGeometry(
             columns: columns, activeIndex: activeIndex, state: state, snapshot: snapshot, time: time,
@@ -112,34 +93,6 @@ extension NiriLayoutHandler {
             if isMotion { motion.merge(sizes) { _, current in current } }
         }
         return NiriPicturePreparation(isSettled: isSettled, warmCandidates: warm, motionCandidates: motion)
-    }
-
-    private func sharedEdgePreparation(
-        columns: [NiriProjectedColumn], engine: NiriLayoutEngine, snapshot: NiriWorkspaceSnapshot, isSettled: Bool
-    ) -> NiriPicturePreparation {
-        let display = snapshot.monitor.frame
-        let edges = controller?.workspaceManager.monitors.compactMap {
-            NiriMonitorPlaneGeometry.sharedHorizontalEdge(of: display, with: $0.frame)
-        } ?? []
-        let visible = columns.indices.filter { index in
-            let column = columns[index].column
-            guard let frame = column.isParked ? column.edgeHiddenFrame : column.renderedFrame else { return false }
-            return NiriMonitorPlaneGeometry.overlaps(display, frame)
-        }
-        var candidates: Set<Int> = []
-        for edge in edges {
-            guard let index = edge == .minimum ? visible.first : visible.last else { continue }
-            candidates.insert(index)
-            let next = index + (edge == .minimum ? -1 : 1)
-            if columns.indices.contains(next) { candidates.insert(next) }
-        }
-        var sizes: [WindowToken: CGSize] = [:]
-        for index in candidates {
-            sizes.merge(pictureWindowSizes(in: columns[index], engine: engine, snapshot: snapshot)) { _, size in size }
-        }
-        return NiriPicturePreparation(
-            isSettled: isSettled, warmCandidates: isSettled ? sizes : [:], motionCandidates: isSettled ? [:] : sizes
-        )
     }
 
     private func pictureMotionCandidate(
@@ -229,8 +182,7 @@ extension NiriLayoutHandler {
             else { continue }
             let size = CGSize(
                 width: frame.width,
-                height: snapshot.monitor.orientation == .horizontal ? frame.height
-                    : column.column.settledHeight.roundedToPhysicalPixel(scale: snapshot.monitor.scale)
+                height: column.column.settledHeight.roundedToPhysicalPixel(scale: snapshot.monitor.scale)
             )
             if size.hasFinitePositiveDimensions() { sizes[window.token] = size }
         }

@@ -44,7 +44,6 @@ import QuartzCore
     }
 
     var layoutState = LayoutRefreshState()
-    var carriedWindowDrawStamp: CarriedWindowDrawStamp?
     private var layoutBuildMetrics = LayoutBuildMetrics()
     var displayTickMetrics = DisplayTickMetrics()
     var performanceCounters: PerformanceCounters?
@@ -98,13 +97,12 @@ import QuartzCore
     }
 
     func fastFrame(for token: WindowToken, axRef: AXWindowRef?) -> CGRect? {
-        guard let axRef else { return controller?.shellAppWindowManager.frame(for: token) }
+        guard let axRef else { return controller?.settingsWindowManager.frame(for: token) }
         return activeFrameContext?.fastFrame(for: token, axRef: axRef)
             ?? fastFrameProvider(token, axRef)
     }
 
     private(set) lazy var niriHandler = NiriLayoutHandler(controller: controller)
-    lazy var workspaceSwipe = WorkspaceSwipePresentation(refreshController: self)
     private(set) lazy var dwindleHandler = DwindleLayoutHandler(controller: controller)
     private(set) lazy var diffExecutor = LayoutDiffExecutor(refreshController: self)
 
@@ -131,7 +129,6 @@ import QuartzCore
 
     func resetState() {
         retireSteamUpdaterWindow()
-        workspaceSwipe.cancelAll(reason: "reset")
         let discardedScratchpadIndices = revealGroups.indices()
         layoutState.activeRefreshTask?.cancel()
         layoutState.activeRefreshTask = nil
@@ -489,9 +486,6 @@ extension LayoutRefreshController {
                 controller.workspaceManager.applySessionPatch(plan.sessionPatch)
             }
             diffExecutor.execute(plan, controller: controller)
-            if !plan.isAnimationTick {
-                controller.shellAppWindowManager.reconcileAttachedGeometry(in: plan.workspaceId)
-            }
             controller.workspaceManager.setNiriRestorePlacements(plan.niriRestorePlacements)
             controller.workspaceManager.setDwindleRestorePlacements(plan.dwindleRestorePlacements)
         }

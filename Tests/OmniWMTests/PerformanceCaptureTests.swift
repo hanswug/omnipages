@@ -124,7 +124,7 @@ final class PerformanceCaptureTests: XCTestCase {
         XCTAssertEqual(resources.readCount, 2)
 
         let content = try String(contentsOf: artifact.url, encoding: .utf8)
-        XCTAssertTrue(content.contains("== OmniHW Performance Capture =="))
+        XCTAssertTrue(content.contains("== OmniPages Performance Capture =="))
         XCTAssertTrue(content.contains("energy=1.000000J"))
         XCTAssertTrue(content.contains("windows=2"))
         XCTAssertTrue(content.contains("windows=3"))
@@ -408,7 +408,6 @@ final class PerformanceCaptureTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = makeSettingsStore()
         let privateIdentifier = "com.omniwm.private-performance-sentinel"
-        settings.hiddenBar.hiddenBundleIDs = [privateIdentifier]
         let controller = WMController(settings: settings, diagnosticsDirectory: directory)
 
         guard case .started = await controller.toggleTraceCapture(

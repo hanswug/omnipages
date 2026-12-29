@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 struct OffsetTransition: Equatable {
@@ -42,8 +42,6 @@ struct ViewportState: Equatable {
 
     var clickFocusedNodeId: NodeId?
 
-    var explicitlyAlignedNodeId: NodeId?
-
     var fullscreenViewportRestore: NiriFullscreenViewportRestore?
 
     var activatePrevColumnOnRemoval: CGFloat?
@@ -52,11 +50,6 @@ struct ViewportState: Equatable {
 }
 
 extension ViewportState {
-    var hasExplicitAlignment: Bool {
-        guard let explicitlyAlignedNodeId else { return false }
-        return explicitlyAlignedNodeId == selectedNodeId
-    }
-
     var hasPendingOffsetAnimation: Bool {
         switch offsetTransition.kind {
         case .spring,

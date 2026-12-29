@@ -48,11 +48,7 @@ extension WorkspaceNavigationHandler {
         targetWorkspaceId: WorkspaceDescriptor.ID,
         monitor: Monitor?,
         startScrollAnimation: Bool,
-        affectedWorkspaces: Set<WorkspaceDescriptor.ID> = [],
-        placementSubmitted: LayoutRefreshController.PostLayoutAction? = nil,
-        placementInvalidated: LayoutRefreshController.PostLayoutAction? = nil,
-        tracePreview: WorkspacePostLayoutTrace.Preview? = nil,
-        keyboardFlight: ObjectIdentifier? = nil
+        affectedWorkspaces: Set<WorkspaceDescriptor.ID> = []
     ) {
         guard let controller else { return }
         let handoff = resolveWorkspaceTransitionFocusHandoff(for: targetWorkspaceId)
@@ -73,7 +69,6 @@ extension WorkspaceNavigationHandler {
             }
         }
         let invalidated: LayoutRefreshController.PostLayoutAction = { [weak controller] in
-            placementInvalidated?()
             guard let controller,
                   controller.intentLedger.newestFocusIntentId() == newestFocusIntentId,
                   controller.workspaceManager.isSeqEpochCurrent(focusEpochSeq, domains: .focus)
@@ -82,52 +77,26 @@ extension WorkspaceNavigationHandler {
             handoffAction()
         }
         let invalidatedAction = traceWorkspaceInvalidation(
-            consume invalidated, destination: targetWorkspaceId, target: handoff.focusToken,
-            preview: tracePreview, hasPlacementCallback: placementInvalidated != nil
-        )
-        let keyboardFocusTarget = RefreshPostLayoutAction.KeyboardFocusTarget(
-            workspaceId: targetWorkspaceId, token: handoff.focusToken, monitorId: monitor?.id,
-            flight: startScrollAnimation || placementSubmitted == nil ? nil : keyboardFlight,
-            focusIntent: newestFocusIntentId
+            consume invalidated, destination: targetWorkspaceId, target: handoff.focusToken
         )
         controller.layoutRefreshController.commitWorkspaceTransition(
             affectedWorkspaces: affectedWorkspaces,
             reason: .workspaceTransition,
-            postLayout: workspacePlacementAction(
-                handoffAction,
-                placementSubmitted,
-                keyboardFocusTarget: keyboardFocusTarget
-            ),
-            postLayoutInvalidated: invalidatedAction,
-            keyboardFocusTarget: keyboardFocusTarget
+            postLayout: handoffAction,
+            postLayoutInvalidated: invalidatedAction
         )
     }
 
     private func traceWorkspaceInvalidation(
         _ action: consuming @escaping LayoutRefreshController.PostLayoutAction,
-        destination: WorkspaceDescriptor.ID, target: WindowToken?, preview: WorkspacePostLayoutTrace.Preview?,
-        hasPlacementCallback: Bool
+        destination: WorkspaceDescriptor.ID, target: WindowToken?
     ) -> LayoutRefreshController.PostLayoutAction {
         let generation = FrameEffectTraceContext.captureSessionGeneration
         guard generation != 0 else { return consume action }
         return WorkspacePostLayoutTrace.observeInvalidation(
             consume action,
-            transition: .init(
-                destination: destination, target: target, preview: preview, hasPlacementCallback: hasPlacementCallback
-            ),
+            transition: .init(destination: destination, target: target),
             generation: generation
         )
-    }
-
-    private func workspacePlacementAction(
-        _ handoff: @escaping LayoutRefreshController.PostLayoutAction,
-        _ placementSubmitted: LayoutRefreshController.PostLayoutAction?,
-        keyboardFocusTarget: RefreshPostLayoutAction.KeyboardFocusTarget?
-    ) -> LayoutRefreshController.PostLayoutAction? {
-        if keyboardFocusTarget != nil { return placementSubmitted }
-        return {
-            handoff()
-            placementSubmitted?()
-        }
     }
 }

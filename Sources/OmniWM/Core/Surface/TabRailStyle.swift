@@ -3,15 +3,6 @@
 
 import CoreGraphics
 
-enum TabBarMetrics {
-    static let height: CGFloat = 28
-    static let windowGap: CGFloat = 4
-    static let reservedHeight = height + windowGap
-    static let iconSize: CGFloat = 16
-    static let minimumTitledTabWidth: CGFloat = 120
-    static let cornerRadius: CGFloat = 8
-}
-
 enum TabRailStyle: Equatable {
     case compact
     case appIcons

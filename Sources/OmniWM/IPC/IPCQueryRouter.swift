@@ -41,20 +41,6 @@ final class IPCQueryRouter {
         )
     }
 
-    func shellWidgetsResult() -> IPCShellWidgetsQueryResult {
-        let report = controller.workspaceBarManager.shellHost?.widgetReport ?? .empty
-        return IPCShellWidgetsQueryResult(
-            profile: report.profile,
-            widgets: report.widgets.map {
-                IPCShellWidget(
-                    name: $0.name, source: $0.source, state: $0.state.rawValue,
-                    error: $0.error, placements: $0.placements
-                )
-            },
-            problems: report.problems
-        )
-    }
-
     func workspaceBarResult() -> IPCWorkspaceBarQueryResult {
         let monitors = controller.workspaceManager.monitors.map { monitor in
             let resolved = controller.settings.workspaceBar.resolved(for: monitor)
@@ -162,7 +148,7 @@ final class IPCQueryRouter {
         if let axRef = entry.axRef {
             frame = AXWindowService.framePreferFast(axRef)
         } else {
-            frame = controller.shellAppWindowManager.frame(for: entry.token)
+            frame = controller.settingsWindowManager.frame(for: entry.token)
         }
         let hosted = entry.target.hostedMetadata
         let snapshot = IPCFocusedWindowSnapshot(
@@ -238,10 +224,8 @@ final class IPCQueryRouter {
             commands: IPCAutomationManifest.commandDescriptors,
             workspaceActions: IPCAutomationManifest.workspaceActionDescriptors,
             windowActions: IPCAutomationManifest.windowActionDescriptors,
-            windowMarkActions: IPCAutomationManifest.windowMarkActionDescriptors,
             windowGatherActions: IPCAutomationManifest.windowGatherActionDescriptors,
-            dwindleActions: IPCAutomationManifest.dwindleActionDescriptors,
-            shellActions: IPCAutomationManifest.shellActionDescriptors
+            dwindleActions: IPCAutomationManifest.dwindleActionDescriptors
         )
     }
 
@@ -261,10 +245,8 @@ final class IPCQueryRouter {
             ruleActions: IPCAutomationManifest.ruleActionDescriptors,
             workspaceActions: IPCAutomationManifest.workspaceActionDescriptors,
             windowActions: IPCAutomationManifest.windowActionDescriptors,
-            windowMarkActions: IPCAutomationManifest.windowMarkActionDescriptors,
             windowGatherActions: IPCAutomationManifest.windowGatherActionDescriptors,
             dwindleActions: IPCAutomationManifest.dwindleActionDescriptors,
-            shellActions: IPCAutomationManifest.shellActionDescriptors,
             subscriptions: IPCAutomationManifest.subscriptionDescriptors
         )
     }
@@ -400,7 +382,7 @@ extension IPCQueryRouter {
             menuBarHeight: IPCQuerySelection.include("menu-bar-height", in: fields)
                 ? Double(max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)) : nil,
             barFrames: IPCQuerySelection.include("bar-frames", in: fields)
-                ? controller.workspaceBarManager.visibleBarFrames(on: monitor.id).map(IPCRect.init) : nil,
+                ? controller.bar.visibleBarFrames(on: monitor.id).map(IPCRect.init) : nil,
             reservedInsets: IPCQuerySelection.include("reserved-insets", in: fields)
                 ? controller.workspaceBarReservedInsets(for: monitor).ipcInsets : nil
         )
@@ -430,11 +412,6 @@ extension IPCQueryRouter {
 
     private func workspaceNumber(from rawName: String) -> Int? {
         WorkspaceIDPolicy.workspaceNumber(from: rawName)
-    }
-
-    private func appRef(name: String?, bundleId: String?) -> IPCAppRef? {
-        guard let name else { return nil }
-        return IPCAppRef(name: name, bundleId: bundleId)
     }
 
     private func ipcDisplayOrientation(from orientation: Monitor.Orientation) -> IPCDisplayOrientation {

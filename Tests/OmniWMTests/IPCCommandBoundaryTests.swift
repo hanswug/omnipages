@@ -53,12 +53,11 @@ final class IPCCommandBoundaryTests: XCTestCase {
     func testPayloadCommandsKeepMissingNullAndIncorrectArgumentPaths() throws {
         let payloads: [(name: String, firstField: String)] = [
             ("focus", "direction"), ("switch-workspace", "workspaceNumber"),
-            ("switch-workspace-slot", "slotNumber"), ("focus-column", "columnIndex"),
-            ("scratchpad-assign", "scratchpadIndex"), ("focus-window-in-column", "windowIndex"),
+            ("switch-workspace-slot", "slotNumber"),
+            ("scratchpad-assign", "scratchpadIndex"),
             ("move-to-workspace-on-monitor", "workspaceNumber"), ("set-workspace-layout", "layout"),
-            ("open-command-palette-mode", "mode"),
             ("resize", "axis"), ("resize-focused", "operation"), ("set-container-primary-span", "change"),
-            ("app-open", "appId"), ("app-new-window", "appId"),
+
             ("set-focus-feedback", "mode"), ("set-workspace-padding", "paddingPosition"), (
                 "set-new-window-where",
                 "place"
@@ -95,10 +94,6 @@ final class IPCCommandBoundaryTests: XCTestCase {
         try assertFailure(
             #"{"name":"focus","arguments":{"direction":"unknown"}}"#,
             kind: "dataCorrupted", path: ["arguments", "direction"]
-        )
-        try assertFailure(
-            #"{"name":"focus-column","arguments":{"columnIndex":"1"}}"#,
-            kind: "typeMismatch", subject: "Int", path: ["arguments", "columnIndex"]
         )
         try assertFailure(
             #"{"name":"resize","arguments":{"axis":"horizontal"}}"#,
@@ -158,21 +153,15 @@ final class IPCCommandBoundaryTests: XCTestCase {
 
     private func argument(_ kind: IPCCommandArgumentKind) -> IPCCommandArgumentValue {
         switch kind {
-        case .appID:
-            .appID("example")
         case .direction:
             .direction(.left)
         case .workspaceNumber,
-             .columnIndex,
-             .windowIndex,
              .scratchpadIndex,
              .visibleContainerCount,
              .paddingPosition:
             .integer(1)
         case .layout:
             .layout(.niri)
-        case .paletteMode:
-            .paletteMode(.commands)
         case .resizeAxis:
             .resizeAxis(.horizontal)
         case .resizeOperation:

@@ -6,8 +6,6 @@ extension SettingsStore {
         var export = SettingsExport(
             hotkeysEnabled: hotkeysEnabled,
             focus: focus.export(),
-            mouseWarp: pointer.export(),
-            routing: monitors.export(),
             monitorRanking: monitors.ranking,
             gaps: gaps.export(),
             niri: niri.export(),
@@ -15,12 +13,9 @@ extension SettingsStore {
             defaultLayoutType: workspaces.defaultLayoutType,
             borders: borders.export(),
             overview: overview.export(),
-            keyboardModes: keyboardModes.export(),
             hotkeyBindings: hotkeyBindings,
-            systemHyperTrigger: systemHyperTrigger,
             hyperKeyModifiers: hyperKeyModifiers,
             workspaceBar: workspaceBar.export(),
-            island: island.export(),
             scratchpads: scratchpadsExport(),
             monitorBarSettings: workspaceBar.monitorOverrides,
             appRules: appRules,
@@ -35,19 +30,16 @@ extension SettingsStore {
             gestures: gestures.export(),
             statusBar: statusBar.export(),
             statusMenu: statusMenu.export(),
-            hiddenBar: hiddenBar.export(),
             animationsEnabled: animationsEnabled,
             animationSpeed: animationSpeed,
-            slideWorkspaceSwitches: slideWorkspaceSwitches,
             hud: hud,
             showSecureInputExplanation: showSecureInputExplanation,
-            commandPalette: commandPalette.export(),
-            quakeTerminal: quakeTerminal.export(),
-            shellPermissions: shellPermissions.export()
+            commandPalette: commandPalette.export()
         )
         workspaces.exportBehavior(into: &export)
         exportAppearance(into: &export)
         export.centerFloatingWindow = centerFloatingWindow
+        export.sizing = sizing.export()
         return export
     }
 
@@ -62,19 +54,14 @@ extension SettingsStore {
         gestures.apply(export.gestures)
         statusBar.apply(export.statusBar)
         statusMenu.apply(export.statusMenu)
-        hiddenBar.apply(export.hiddenBar)
         animationsEnabled = export.animationsEnabled
         animationSpeed = export.animationSpeed
-        slideWorkspaceSwitches = export.slideWorkspaceSwitches
         hud = export.hud
         showSecureInputExplanation = export.showSecureInputExplanation
         commandPalette.apply(export.commandPalette)
 
-        quakeTerminal.apply(export.quakeTerminal, baseline: SettingsStore.defaultExport.quakeTerminal)
-
         tabRailAppIcons = export.tabRailAppIcons
         tabRailMode = export.tabRailMode
         tabRailPosition = export.tabRailPosition
-        shellPermissions.apply(export.shellPermissions)
     }
 }

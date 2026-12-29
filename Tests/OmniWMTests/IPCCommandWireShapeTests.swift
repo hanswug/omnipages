@@ -34,21 +34,15 @@ final class IPCCommandWireShapeTests: XCTestCase {
 
     private func argument(_ kind: IPCCommandArgumentKind) -> IPCCommandArgumentValue {
         switch kind {
-        case .appID:
-            .appID("example")
         case .direction:
             .direction(.left)
         case .workspaceNumber,
-             .columnIndex,
-             .windowIndex,
              .scratchpadIndex,
              .visibleContainerCount,
              .paddingPosition:
             .integer(2)
         case .layout:
             .layout(.niri)
-        case .paletteMode:
-            .paletteMode(.commands)
         case .resizeAxis:
             .resizeAxis(.horizontal)
         case .resizeOperation:
@@ -69,31 +63,15 @@ final class IPCCommandWireShapeTests: XCTestCase {
     private static let commandFixtures = [
         #"{"arguments":{"direction":"left"},"name":"focus"}"#,
         #"{"name":"focus-previous"}"#,
-        #"{"name":"focus-down-or-left"}"#,
-        #"{"name":"focus-up-or-right"}"#,
-        #"{"arguments":{"windowIndex":2},"name":"focus-window-in-column"}"#,
-        #"{"name":"focus-window-top"}"#,
-        #"{"name":"focus-window-bottom"}"#,
-        #"{"name":"focus-window-down-or-top"}"#,
-        #"{"name":"focus-window-up-or-bottom"}"#,
         #"{"name":"focus-window-or-workspace-down"}"#,
         #"{"name":"focus-window-or-workspace-up"}"#,
-        #"{"arguments":{"columnIndex":2},"name":"focus-column"}"#,
         #"{"name":"focus-column-first"}"#,
         #"{"name":"focus-column-last"}"#,
-        #"{"name":"center-visible-columns"}"#,
-        #"{"name":"align-column-left"}"#,
-        #"{"name":"align-column-center"}"#,
-        #"{"name":"align-column-right"}"#,
         #"{"arguments":{"direction":"left"},"name":"move"}"#,
-        #"{"name":"move-window-down"}"#,
-        #"{"name":"move-window-up"}"#,
         #"{"name":"move-window-down-or-to-workspace-down"}"#,
         #"{"name":"move-window-up-or-to-workspace-up"}"#,
         #"{"name":"consume-or-expel-window-left"}"#,
         #"{"name":"consume-or-expel-window-right"}"#,
-        #"{"name":"consume-window-into-column"}"#,
-        #"{"name":"expel-window-from-column"}"#,
         #"{"arguments":{"workspaceNumber":2},"name":"switch-workspace"}"#,
         #"{"name":"switch-workspace-next"}"#,
         #"{"name":"switch-workspace-previous"}"#,
@@ -112,7 +90,6 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"arguments":{"direction":"left"},"name":"move-column"}"#,
         #"{"name":"move-column-to-first"}"#,
         #"{"name":"move-column-to-last"}"#,
-        #"{"arguments":{"columnIndex":2},"name":"move-column-to-index"}"#,
         #"{"arguments":{"workspaceNumber":2},"name":"move-column-to-workspace"}"#,
         #"{"name":"move-column-to-workspace-up"}"#,
         #"{"name":"move-column-to-workspace-down"}"#,
@@ -138,10 +115,7 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"arguments":{"axis":"horizontal","operation":"grow"},"name":"resize"}"#,
         #"{"arguments":{"operation":"grow"},"name":"resize-focused"}"#,
         #"{"arguments":{"direction":"left"},"name":"resize-direction"}"#,
-        #"{"arguments":{"direction":"left"},"name":"preselect"}"#,
-        #"{"name":"preselect-clear"}"#,
         #"{"name":"open-command-palette"}"#,
-        #"{"arguments":{"mode":"commands"},"name":"open-command-palette-mode"}"#,
         #"{"name":"raise-all-floating-windows"}"#,
         #"{"name":"toggle-floating-focus"}"#,
         #"{"name":"rescue-offscreen-windows"}"#,
@@ -161,29 +135,13 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"name":"toggle-fullscreen"}"#,
         #"{"name":"toggle-native-fullscreen"}"#,
         #"{"name":"toggle-overview"}"#,
-        #"{"name":"toggle-system-stats"}"#,
-        #"{"name":"toggle-quake-terminal"}"#,
         #"{"name":"toggle-workspace-bar"}"#,
-        #"{"name":"hidden-bar-panel"}"#,
-        #"{"name":"volume-up"}"#,
-        #"{"name":"volume-down"}"#,
-        #"{"name":"volume-mute"}"#,
-        #"{"name":"media-play-pause"}"#,
-        #"{"name":"media-next"}"#,
-        #"{"name":"media-previous"}"#,
-        #"{"name":"toggle-shortcut-pause"}"#,
-        #"{"name":"begin-prefix"}"#,
-        #"{"name":"toggle-window-mode"}"#,
-        #"{"name":"exit-keyboard-mode"}"#,
         #"{"name":"toggle-focused-window-floating"}"#,
-        #"{"name":"close-focused-window"}"#,
         #"{"name":"size-and-center-floating-window"}"#,
         #"{"name":"center-floating-window"}"#,
         #"{"name":"center-floating-window-at-bottom"}"#,
         #"{"arguments":{"scratchpadIndex":2},"name":"scratchpad-assign"}"#,
         #"{"arguments":{"scratchpadIndex":2},"name":"scratchpad-toggle"}"#,
-        #"{"name":"open-settings"}"#,
-        #"{"arguments":{"appId":"example"},"name":"app-open"}"#,
-        #"{"arguments":{"appId":"example"},"name":"app-new-window"}"#
+        #"{"name":"open-settings"}"#
     ]
 }

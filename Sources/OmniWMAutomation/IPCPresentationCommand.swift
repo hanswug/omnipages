@@ -3,8 +3,5 @@
 
 public enum IPCPresentationCommand: String, CaseIterable, Hashable, Sendable {
     case overview = "toggle-overview"
-    case systemStats = "toggle-system-stats"
-    case quakeTerminal = "toggle-quake-terminal"
     case workspaceBar = "toggle-workspace-bar"
-    case hiddenBar = "hidden-bar-panel"
 }

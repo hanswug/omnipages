@@ -231,32 +231,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
         XCTAssertFalse(fixture.handler.livePointer.samples.isEmpty)
     }
 
-    func testStripPolicySettingsReachTheEngine() throws {
-        let fixture = try makeFixture(pid: 938_091)
-        let settings = fixture.controller.settings
-        settings.quakeTerminal.enabled = false
-        fixture.controller.applyPersistedSettings(settings, startServices: false)
-        XCTAssertEqual(fixture.engine.policies, NiriStripPolicies(fitsVisibleContainerCount: false).lockedForPages())
-
-        settings.niri.fitToVisibleContainerCount = false
-        settings.niri.opensNewWindowsAtAppWidth = true
-        settings.niri.keepSizeOnUnstack = true
-        settings.niri.keepSizesOnDisplayMove = true
-        settings.niri.keepStripEndsOnScreen = true
-        fixture.controller.applyPersistedSettings(settings, startServices: false)
-        XCTAssertEqual(fixture.engine.policies, NiriStripPolicies(
-            fitsVisibleContainerCount: false,
-            opensNewWindowsAtAppWidth: true,
-            keepsSizeOnUnstack: true,
-            keepsSizesOnDisplayMove: true,
-            keepsStripEndsOnScreen: true
-        ).lockedForPages())
-
-        settings.niri.keepStripEndsOnScreen = false
-        fixture.controller.applyNiriStripPolicies()
-        XCTAssertFalse(fixture.engine.policies.keepsStripEndsOnScreen)
-    }
-
     func testDwindleTitleBarDragsReorderWithoutStartingNiriMovement() throws {
         let fixture = try makeFixture(pid: 938_050, windowCount: 3, layout: .dwindle)
         XCTAssertEqual(fixture.manager.activeLayoutKind(for: fixture.workspaceId), .dwindle)
@@ -781,7 +755,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
 
     func testWithCenterFocusedColumnAlwaysAClickStillScrollsOnRelease() async throws {
         let fixture = try makeFixture(pid: 938_502, windowCount: 5)
-        fixture.controller.settings.focus.clickFocusWithoutScrolling = true
         centreColumns(.always, in: fixture)
         let target = fixture.tokens[3]
         try scroll(fixture, so: target, isHalfOffTheRightEdge: ())
@@ -1919,13 +1892,18 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
         let watch = watchOverflows(fixture)
         try stackDrop(fixture.tokens[1], onto: fixture.tokens[2], in: fixture)
         try appTakes(40, more: fixture.tokens[1], in: fixture, watch)
-        fixture.handler.state.isResizing = true
+        XCTAssertTrue(fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.workspaceId) {
+            fixture.engine.interactiveResizeBegin(
+                windowId: fixture.engine.findNode(for: fixture.tokens[1], in: fixture.workspaceId)!.id,
+                edges: .right, startLocation: .zero, in: fixture.workspaceId, orientation: .horizontal
+            )
+        })
         checkOverflows(fixture)
         XCTAssertFalse(fixture.controller.niriLayoutHandler.overflowReports.isEmpty)
 
         let joined = try XCTUnwrap(fixture.engine.findNode(for: fixture.tokens[1], in: fixture.workspaceId))
         joined.height = .auto(weight: 3)
-        fixture.handler.state.isResizing = false
+        fixture.engine.clearInteractiveResize()
         checkOverflows(fixture)
 
         XCTAssertEqual(try column(holding: fixture.tokens[2], in: fixture).windowNodes.count, 2)
@@ -2613,7 +2591,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
             )
         }
         controller.enableNiriLayout()
-        controller.updateNiriConfig(edgePeekShare: controller.edgePeekShare)
         let engine = try XCTUnwrap(controller.niriEngine)
         engine.liveHoverDelay = hoverDelay
         var previous: NiriWindow?
@@ -2675,7 +2652,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
         }
         engine.cancelAnimations(in: workspaceId)
         controller.enableNiriLayout()
-        controller.updateNiriConfig(edgePeekShare: controller.edgePeekShare)
         let niri = try XCTUnwrap(controller.niriEngine)
         var previous: NiriWindow?
         for token in tokens {
@@ -2964,10 +2940,10 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
     }
 
     func testModifiedBodyPressesDoNotStartManagedMovesOnEitherStripAxis() throws {
-        let presses: [(pid: pid_t, portrait: Bool, modifier: CGEventFlags, moves: Bool)] = [
-            (938_073, false, .maskAlternate, false),
-            (938_074, true, .maskAlternate, false),
-            (938_075, true, .maskCommand, false)
+        let presses: [(pid: pid_t, portrait: Bool, modifier: CGEventFlags)] = [
+            (938_073, false, .maskAlternate),
+            (938_074, true, .maskAlternate),
+            (938_075, true, .maskCommand)
         ]
         for press in presses {
             let fixture = try makeFixture(pid: press.pid, portrait: press.portrait)
@@ -2981,10 +2957,8 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
                 windowIdUnderPointer: token.windowId
             ))
 
-            XCTAssertEqual(fixture.handler.state.isMoving, press.moves, "\(press)")
-            XCTAssertEqual(fixture.engine.interactiveMove != nil, press.moves, "\(press)")
-            XCTAssertEqual(fixture.handler.tapInputs.capturedInteractionButton != nil, press.moves, "\(press)")
-            XCTAssertEqual(fixture.handler.state.nativeTitleBarDrag?.token, press.moves ? nil : token, "\(press)")
+            XCTAssertNil(fixture.handler.tapInputs.capturedInteractionButton, "\(press)")
+            XCTAssertEqual(fixture.handler.state.nativeTitleBarDrag?.token, token, "\(press)")
             fixture.handler.cancelActiveMouseInteraction()
         }
     }
@@ -3008,7 +2982,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
             fixture.drag(to: CGPoint(x: grab.x + 5, y: grab.y))
             try fixture.macOSMoves(token, to: start.offsetBy(dx: 30, dy: 0))
 
-            XCTAssertFalse(fixture.handler.state.isMoving, "\(modifier)")
             XCTAssertTrue(fixture.handler.isLiveColumnDragActive, "\(modifier)")
             fixture.handler.cancelActiveMouseInteraction()
         }

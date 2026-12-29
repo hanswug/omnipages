@@ -16,11 +16,11 @@ struct StatusMenuSettingsTab: View {
                     .disabled(!settings.statusMenu.showControls)
                     .settingsField(.statusMenuShowControlHelp)
                     .id("Show Control Help")
-                Toggle("Show OmniHW Items", isOn: Bindable(settings.statusMenu).showMenuItems)
+                Toggle("Show OmniPages Items", isOn: Bindable(settings.statusMenu).showMenuItems)
                     .settingsField(.statusMenuShowMenuItems)
-                    .id("Show OmniHW Items")
+                    .id("Show OmniPages Items")
                 SettingsCaption(
-                    "Show Controls is the master switch for the controls grid. OmniHW Items are Settings, App Rules, updates, and the Advanced, Diagnostics, and Help pages; Quit always stays available."
+                    "Show Controls is the master switch for the controls grid. OmniPages Items are Settings, App Rules, updates, and the Advanced, Diagnostics, and Help pages; Quit always stays available."
                 )
             }
             Section("Controls") {
@@ -36,7 +36,7 @@ struct StatusMenuSettingsTab: View {
                     "Turn off a control to remove its tile from the status menu. The underlying feature keeps its current state."
                 )
             }
-            Section("OmniHW Items") {
+            Section("OmniPages Items") {
                 ForEach(StatusMenuItem.allCases) { item in
                     Toggle(isOn: menuItemVisibilityBinding(for: item)) {
                         Label(item.title, systemImage: item.icon)
@@ -46,7 +46,7 @@ struct StatusMenuSettingsTab: View {
                     .id("Show \(item.title)")
                 }
                 SettingsCaption(
-                    "Hide individual OmniHW items from the status menu. Turn off Show OmniHW Items to hide the whole group at once."
+                    "Hide individual OmniPages items from the status menu. Turn off Show OmniPages Items to hide the whole group at once."
                 )
             }
         }

@@ -67,25 +67,6 @@ final class DwindleGroupCommandContractTests: XCTestCase {
             )
             assertSearchTerms(["group", "tab", "cycle"], in: spec)
         }
-
-        let wrappingCases: [(HotkeyCommand, String, IPCCommandName)] = [
-            (.focusNavigation(.windowDownOrTop), "focusWindowDownOrTop", .focus(.windowDownOrTop)),
-            (.focusNavigation(.windowUpOrBottom), "focusWindowUpOrBottom", .focus(.windowUpOrBottom))
-        ]
-
-        for (command, id, ipcName) in wrappingCases {
-            let spec = try XCTUnwrap(ActionCatalog.spec(for: command))
-            let descriptor = try XCTUnwrap(spec.ipcDescriptor)
-
-            XCTAssertEqual(spec.id, id)
-            XCTAssertEqual(spec.layoutCompatibility, .shared)
-            XCTAssertEqual(spec.visibility, .advanced)
-            XCTAssertEqual(spec.defaultBinding, .unassigned)
-            XCTAssertEqual(spec.ipcCommandName, ipcName)
-            XCTAssertEqual(descriptor.layoutCompatibility, .shared)
-            XCTAssertTrue(descriptor.summary.localizedCaseInsensitiveContains("wrapping"))
-            assertSearchTerms(["wrap", "group", "tab", "cycle"], in: spec)
-        }
     }
 
     func testMoveActionsExposeDwindleJoinAndExtractBehavior() throws {
@@ -107,28 +88,6 @@ final class DwindleGroupCommandContractTests: XCTestCase {
                 KeyBinding(keyCode: keyCode, modifiers: UInt32(optionKey | shiftKey))
             )
             assertSearchTerms(["group", "tab", "join", "extract"], in: spec)
-        }
-    }
-
-    func testWindowReorderActionsAreSharedAdvancedActions() throws {
-        let cases: [(HotkeyCommand, String, String, IPCCommandName)] = [
-            (.windowMovement(.down), "moveWindowDown", "Move Window to Next Position", .windowMovement(.down)),
-            (.windowMovement(.up), "moveWindowUp", "Move Window to Previous Position", .windowMovement(.up))
-        ]
-
-        for (command, id, title, ipcName) in cases {
-            let spec = try XCTUnwrap(ActionCatalog.spec(for: command))
-            let descriptor = try XCTUnwrap(spec.ipcDescriptor)
-
-            XCTAssertEqual(spec.id, id)
-            XCTAssertEqual(spec.title, title)
-            XCTAssertEqual(spec.layoutCompatibility, .shared)
-            XCTAssertEqual(spec.visibility, .advanced)
-            XCTAssertEqual(spec.defaultBinding, .unassigned)
-            XCTAssertEqual(spec.ipcCommandName, ipcName)
-            XCTAssertEqual(descriptor.layoutCompatibility, .shared)
-            XCTAssertTrue(descriptor.summary.localizedCaseInsensitiveContains("reorder"))
-            assertSearchTerms(["reorder", "group", "tab", "column"], in: spec)
         }
     }
 
@@ -188,9 +147,7 @@ final class DwindleGroupCommandContractTests: XCTestCase {
     func testReusedIPCRequestsRetainCanonicalWireShapes() throws {
         let requests: [IPCCommandRequest] = [
             .init(.focus(.spatial(direction: .down))),
-            .init(.focus(.windowDownOrTop)),
             .init(.windowMovement(.spatial(direction: .left))),
-            .init(.windowMovement(.up)),
             .init(.column(.move(direction: .down)))
         ]
 

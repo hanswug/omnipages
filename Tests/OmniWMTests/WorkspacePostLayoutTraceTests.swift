@@ -13,17 +13,16 @@ final class WorkspacePostLayoutTraceTests: XCTestCase {
         let destination = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
         let planned = manager.worldSeq
         let checked: InvalidationDomain = [.workspace, .focus]
-        let preview = WorkspacePostLayoutTrace.Preview(serial: 2, route: .keyboardPreview)
         let target = WindowToken(pid: getpid(), windowId: 901)
         beginCapture()
         defer { endCapture() }
         var callbacks: [String] = []
         let invalidated = WorkspacePostLayoutTrace.observeInvalidation(
             {
-                callbacks.append("placement-invalidated")
+                callbacks.append("transition-invalidated")
                 WorkspacePostLayoutTrace.recordFallback()
             },
-            transition: .init(destination: destination, target: target, preview: preview, hasPlacementCallback: true),
+            transition: .init(destination: destination, target: target),
             generation: generation
         )
         let action = RefreshPostLayoutAction(
@@ -47,7 +46,7 @@ final class WorkspacePostLayoutTraceTests: XCTestCase {
         manager.noteInvalidation(workspaceId: destination, domains: .focus)
         let focusMark = manager.worldSeq
         forwarded.runIfCurrent(using: manager)
-        XCTAssertEqual(callbacks, ["submitted", "placement-invalidated"])
+        XCTAssertEqual(callbacks, ["submitted", "transition-invalidated"])
 
         let rows = traceRows()
         let failure = try XCTUnwrap(rows.first { $0["kind"] == "gate-rejected" })
@@ -59,7 +58,7 @@ final class WorkspacePostLayoutTraceTests: XCTestCase {
         )
         assertCallback(
             callback, matches: failure, fallback: fallback,
-            transition: .init(destination: destination, target: target, preview: preview, hasPlacementCallback: true)
+            transition: .init(destination: destination, target: target)
         )
     }
 
@@ -68,12 +67,10 @@ final class WorkspacePostLayoutTraceTests: XCTestCase {
         transition: WorkspacePostLayoutTrace.Transition
     ) {
         XCTAssertEqual(failure["capture_gen"], String(generation))
-        XCTAssertEqual(callback["callback"], "placement-invalidated")
+        XCTAssertEqual(callback["callback"], "transition-invalidated")
         XCTAssertEqual(failure["gate_id"], callback["gate_id"])
         XCTAssertEqual(callback["gate_id"], fallback["gate_id"])
         XCTAssertEqual(callback["destination"], transition.destination.uuidString)
-        XCTAssertEqual(callback["flight_serial"], transition.preview.map { String($0.serial) })
-        XCTAssertEqual(callback["route"], transition.preview?.route.rawValue)
         XCTAssertEqual(callback["target"], transition.target.map { "\($0.pid):\($0.windowId)" })
     }
 

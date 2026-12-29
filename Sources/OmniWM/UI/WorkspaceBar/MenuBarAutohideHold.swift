@@ -16,11 +16,6 @@ struct MenuBarHideHold: Codable, Equatable {
     }
 }
 
-enum MenuBarAccessOwner {
-    case hiddenBar
-    case notifications
-}
-
 @MainActor
 final class MenuBarAutohideHold {
     struct System {
@@ -58,9 +53,6 @@ final class MenuBarAutohideHold {
     private let system: System
     private let runtimeState: RuntimeStateStore
     private var request: Bool?
-    private var deferredRequest: Bool?
-    private var menuAccess: Set<MenuBarAccessOwner> = []
-    private var restorePending = false
 
     init(system: System = .live, runtimeState: RuntimeStateStore) {
         self.system = system
@@ -75,62 +67,7 @@ final class MenuBarAutohideHold {
     }
 
     func update(hiding: Bool) {
-        if !menuAccess.isEmpty {
-            deferredRequest = hiding
-            return
-        }
-        if restorePending {
-            deferredRequest = hiding
-            restorePending = !restoreAfterMenuAccess()
-            return
-        }
         apply(hiding: hiding)
-    }
-
-    @discardableResult
-    func setMenuAccess(_ active: Bool, for owner: MenuBarAccessOwner = .hiddenBar) -> Bool {
-        guard menuAccess.contains(owner) != active else { return true }
-        if active {
-            guard menuAccess.isEmpty else {
-                menuAccess.insert(owner)
-                return true
-            }
-            let current = system.preference()
-            let previousHold = currentHold(matching: current)
-            var hold = previousHold ?? MenuBarHideHold(previous: current)
-            hold.temporarilyVisible = true
-            saveHold(hold)
-            guard system.apply(false) else {
-                Log.hiddenBar.error("Failed to reveal the macOS menu bar for menu access")
-                if system.preference() == false {
-                    restoreAfterMenuAccess()
-                } else {
-                    saveHold(previousHold)
-                }
-                return false
-            }
-            menuAccess.insert(owner)
-            restorePending = false
-            return true
-        }
-        menuAccess.remove(owner)
-        guard menuAccess.isEmpty else { return true }
-        restorePending = !restoreAfterMenuAccess()
-        return !restorePending
-    }
-
-    @discardableResult
-    private func restoreAfterMenuAccess() -> Bool {
-        let hiding = deferredRequest ?? request ?? false
-        let policyChanged = deferredRequest != nil && deferredRequest != request
-        deferredRequest = nil
-        if currentHold(matching: system.preference()) == nil {
-            saveHold(nil)
-            if !policyChanged { return restoreCurrentPreference() }
-        }
-        request = nil
-        if let applied = apply(hiding: hiding) { return applied }
-        return restoreCurrentPreference()
     }
 
     private func currentHold(matching preference: Bool?) -> MenuBarHideHold? {
@@ -146,7 +83,7 @@ final class MenuBarAutohideHold {
     @discardableResult
     private func restoreCurrentPreference() -> Bool {
         guard system.apply(system.preference()) else {
-            Log.hiddenBar.error("Failed to restore the macOS menu bar setting")
+            Log.diagnostics.error("Failed to restore the macOS menu bar setting")
             return false
         }
         return true
@@ -165,7 +102,7 @@ final class MenuBarAutohideHold {
             nextHold.temporarilyVisible = nil
             saveHold(nextHold)
             guard system.apply(true) else {
-                Log.shell.error("Failed to hide the macOS menu bar")
+                Log.diagnostics.error("Failed to hide the macOS menu bar")
                 if system.preference() != true {
                     saveHold(hold)
                 }
@@ -175,7 +112,7 @@ final class MenuBarAutohideHold {
             return true
         } else if let hold {
             guard system.apply(hold.previous) else {
-                Log.shell.error("Failed to restore the macOS menu bar")
+                Log.diagnostics.error("Failed to restore the macOS menu bar")
                 return false
             }
             saveHold(nil)
@@ -185,23 +122,9 @@ final class MenuBarAutohideHold {
     }
 }
 
-extension WorkspaceBarManager {
+extension MenuBarAutohideHold {
     static func hidesMenuBar(_ resolved: ResolvedBarSettings) -> Bool {
         resolved.fullWidth && resolved.position == .overlappingMenuBar
-    }
-
-    static func coversAppMenus(_ resolved: ResolvedBarSettings, menuBarHidden: Bool) -> Bool {
-        menuBarHidden || resolved.notchMode == .fillLeftOfNotch
-    }
-
-    func anyBarRequestsMenuBarAutohide(
-        _ bars: [DesiredBarSurface], controller: WMController, settings: SettingsStore
-    ) -> Bool {
-        bars.contains { bar in
-            let resolved = settings.workspaceBar.resolved(for: bar.monitor)
-            return controller.isWorkspaceBarEnabled(on: bar.monitor, resolved: resolved)
-                && Self.hidesMenuBar(resolved)
-        }
     }
 }
 

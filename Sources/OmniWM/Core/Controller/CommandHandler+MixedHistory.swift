@@ -19,7 +19,6 @@ extension CommandHandler {
             switch action {
             case .moveToFirst,
                  .moveToLast,
-                 .moveToIndex,
                  .toggleTabbed: .ownWorkspace
             case .moveToWorkspace,
                  .moveToWorkspaceUp,
@@ -37,6 +36,8 @@ extension CommandHandler {
             }
         case let .sizing(action):
             action != .undo && action != .redo ? .ownWorkspace : nil
+        case .dwindle(.resizeAlongAxis):
+            .ownWorkspace
         default:
             nil
         }

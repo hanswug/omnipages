@@ -91,7 +91,6 @@ final class MouseEventHandler {
         clearNativeTitleBarDrag()
         state.nativeResizeCorrectionsByWindowId.removeAll()
         cancelActiveMouseInteraction()
-        releaseEdgeResizeHold()
         tapInputs.capturedInteractionButton = nil
         tapInputs.capturedOtherMouseButton = nil
         tearDownEventTaps()
@@ -183,9 +182,7 @@ final class MouseEventHandler {
     }
 
     func resetForMultitouchSourceReplacement() {
-        controller?.layoutRefreshController.workspaceSwipe.cancelAll(reason: "source-replaced")
         resetGestureState()
-        state.workspaceSwipeTracker.reset()
         clearGestureLatches()
         tapInputs.suppressTrackpadMomentumScroll = false
         state.contactSessions = MultitouchContactSessions()
@@ -246,10 +243,6 @@ final class MouseEventHandler {
         return state.contactSessions.contains(contact)
     }
 
-    func recordMouseWarpSample() {
-        performanceCounters?.mouseWarpSamples &+= 1
-    }
-
     func recordDroppedTrackpadScroll() {
         performanceCounters?.droppedTrackpadScrollEvents &+= 1
     }
@@ -289,7 +282,6 @@ final class MouseEventHandler {
         let otherButtonMask = resolvedOtherButtonMask
         let capturesNativeResizeBaseline = controller != nil
         let scrollFlags = controller?.settings.gestures.scrollModifierKey.cgEventFlag ?? []
-        let rightResizeModifier = controller?.settings.gestures.mouseResizeModifier.cgEventFlags ?? []
         let minFingers: Int
         if let controller, controller.settings.effectiveTrackpadGesturesEnabled {
             let minCount = trackpadGestureConfig?.minimumFingerCount ?? 3
@@ -304,7 +296,6 @@ final class MouseEventHandler {
 
         inputTapThread.updateFilterSnapshot { snapshot in
             snapshot.activeCapture = capturedButton
-            snapshot.rightResizeModifier = rightResizeModifier
             snapshot.claimedOtherButtonMask = otherButtonMask
             snapshot.capturesNativeResizeBaseline = capturesNativeResizeBaseline
             snapshot.scrollModifier = scrollFlags
@@ -319,7 +310,6 @@ final class MouseEventHandler {
         var buttonMask: UInt32 = 0
         if controller.settings.overview.enabled,
            let overviewButton = controller.settings.overview.mouseButton,
-           controller.settings.systemHyperTrigger.mouseButtonNumber != overviewButton,
            MouseButtonBinding.supportedButtons.contains(overviewButton)
         {
             buttonMask |= UInt32(1) << overviewButton

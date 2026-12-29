@@ -75,7 +75,6 @@ extension LayoutRefreshController {
             assignment: assignment,
             admittedMode: admittedMode
         )
-        var resolvedMonitorId: Monitor.ID?
         let placement = if let initialPlacement, refreshedEntry == nil,
                            initialPlacement.workspaceId == assignment.workspaceId,
                            let createContext = window.decision.createPlacementContext,
@@ -84,18 +83,17 @@ extension LayoutRefreshController {
         {
             controller.initialPlacement(
                 for: window.identity.token, metadata: metadata,
-                context: InitialPlacementContext(initialPlacement.rung, captured: createContext),
-                resolvedMonitorId: &resolvedMonitorId
+                context: InitialPlacementContext(initialPlacement.rung, captured: createContext)
             )
         } else {
-            Optional<InitialWindowPlacement>.none
+            Optional<NiriInitialPlacement>.none
         }
         return FullRescanAdmission(
             assignment: assignment,
             refreshedEntry: refreshedEntry,
             admittedMode: admittedMode,
             managedReplacementMetadata: metadata,
-            initialPlacement: placement, resolvedMonitorId: resolvedMonitorId
+            initialPlacement: placement
         )
     }
 
@@ -186,7 +184,7 @@ extension LayoutRefreshController {
                     && window.candidate.windowServerInfo?.isOrderedIn != false,
                 isMinimized: isMinimized,
                 managedReplacementMetadata: managedReplacementMetadata,
-                initialPlacement: admission.initialPlacement, resolvedMonitorId: admission.resolvedMonitorId
+                initialPlacement: admission.initialPlacement
             )
         }
     }

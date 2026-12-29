@@ -78,7 +78,7 @@ final class HostedWindowEffectTests: XCTestCase {
             diff: diff
         )
         XCTAssertFalse(LayoutDiffExecutor.isFrameOnly(diff))
-        XCTAssertTrue(controller.shellAppWindowManager.setHidden(true, for: token))
+        XCTAssertTrue(controller.settingsWindowManager.setHidden(true, for: token))
         var application = LayoutVisibilityApplication(
             plan: plan, monitor: monitor, controller: controller,
             refreshController: controller.layoutRefreshController
@@ -103,12 +103,12 @@ final class HostedWindowEffectTests: XCTestCase {
             width: initialFrame.width * 2, height: initialFrame.height * 2
         ))
 
-        XCTAssertTrue(controller.shellAppWindowManager.setFrame(sizeTarget, for: token, components: .size))
+        XCTAssertTrue(controller.settingsWindowManager.setFrame(sizeTarget, for: token, components: .size))
         XCTAssertEqual(window.frame.size, sizeTarget.size)
         XCTAssertEqual(window.frame.minX, initialFrame.minX)
         XCTAssertEqual(window.frame.maxY, initialFrame.maxY)
         let positionTarget = initialFrame.offsetBy(dx: initialFrame.width, dy: initialFrame.height)
-        XCTAssertTrue(controller.shellAppWindowManager.setFrame(positionTarget, for: token, components: .position))
+        XCTAssertTrue(controller.settingsWindowManager.setFrame(positionTarget, for: token, components: .position))
         XCTAssertEqual(window.frame.size, sizeTarget.size)
         XCTAssertEqual(window.frame.minX, positionTarget.minX)
         XCTAssertEqual(window.frame.maxY, positionTarget.maxY)
@@ -165,7 +165,7 @@ final class HostedWindowEffectTests: XCTestCase {
         let entry = try XCTUnwrap(controller.workspaceManager.entry(for: token))
         let handle = try XCTUnwrap(controller.workspaceManager.handle(for: token))
         var nativeActivations = 0
-        controller.shellAppWindowManager.activateApplication = { nativeActivations += 1 }
+        controller.settingsWindowManager.activateApplication = { nativeActivations += 1 }
 
         XCTAssertTrue(controller.performWindowFronting(entry))
         XCTAssertEqual(window.ordering, [.key])
@@ -178,8 +178,8 @@ final class HostedWindowEffectTests: XCTestCase {
         XCTAssertEqual(window.closeRequests, [handle].count)
         window.close()
         XCTAssertNil(controller.workspaceManager.entry(for: token))
-        XCTAssertNil(controller.shellAppWindowManager.frame(for: token))
-        XCTAssertFalse(controller.shellAppWindowManager.close(token))
+        XCTAssertNil(controller.settingsWindowManager.frame(for: token))
+        XCTAssertFalse(controller.settingsWindowManager.close(token))
         XCTAssertTrue(operations.isEmpty)
     }
 
@@ -225,7 +225,7 @@ final class HostedWindowEffectTests: XCTestCase {
         to workspace: WorkspaceDescriptor.ID,
         controller: WMController
     ) throws -> WindowToken {
-        try XCTUnwrap(controller.shellAppWindowManager.admit(
+        try XCTUnwrap(controller.settingsWindowManager.register(
             window,
             metadata: HostedWindowMetadata(appId: "effect-test", title: "Effect Test", minimumSize: initialFrame.size),
             to: workspace

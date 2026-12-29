@@ -27,15 +27,9 @@ extension AXEventHandler {
         AXWindowService.invalidateCachedTitle(windowId: windowId)
         controller.surfaceReconciler.noteInvalidation(surfaceScope)
         if let title = windowServerTitle ?? windowTitleProvider(windowId) {
-            let changed = controller.workspaceManager.updateManagedReplacementTitle(
+            _ = controller.workspaceManager.updateManagedReplacementTitle(
                 title, for: token, barsOnly: surfaceScope == .bars
             )
-            func publish(_ observer: ConfigScriptEventObservers) {
-                observer.titleChanged(title, for: token, metadataChanged: changed, controller: controller)
-            }
-            if let client = ConfigScriptEventObservers.borrowRegistration(&scriptWindowTitleObserver, publish) {
-                publish(client)
-            }
         }
         let appInfo = controller.appInfoCache.hasCachedInfo(for: token.pid)
             ? controller.appInfoCache.info(for: token.pid) : nil
@@ -65,7 +59,7 @@ extension AXEventHandler {
               !controller.axManager.hasLedgerFrameWrite(for: token.windowId)
         else { return .full }
         let refresh = controller.layoutRefreshController
-        guard !refresh.isRefreshQueued, !refresh.workspaceSwipe.hasPresentation,
+        guard !refresh.isRefreshQueued,
               !refresh.hasPendingRevealTransaction(for: token.windowId)
         else { return .full }
         return .bars

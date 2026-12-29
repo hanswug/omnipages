@@ -7,9 +7,7 @@ import XCTest
 
 final class CLICompletionTemplateTests: XCTestCase {
     func testRegistrationsHaveValidShellSyntax() throws {
-        for (shell, executable) in [
-            (CLIShell.bash, "/bin/bash"), (.zsh, "/bin/zsh"), (.fish, try CLICompletionTestSupport.fishExecutable())
-        ] {
+        for (shell, executable) in [(CLIShell.bash, "/bin/bash"), (.zsh, "/bin/zsh")] {
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -21,8 +19,6 @@ final class CLICompletionTemplateTests: XCTestCase {
 
     func testShellCompletionProtocolsReachNativeSelection() throws {
         let cases: [(words: [String], expected: [String])] = [
-            (["window", "mark", ""], CLICompletionCatalog.windowMarkActionNames),
-            (["window", "mark", "list", ""], CLICompletionCatalog.windowMarkListFlags),
             (["window", "gather", ""], [CLICompletionCatalog.windowGatherReachFlag]),
             (["window", "gather", "--from", "mo"], ["monitor"]),
             (["window", "gather", "--from", "all", "ow_a", ""], []),
@@ -34,9 +30,9 @@ final class CLICompletionTemplateTests: XCTestCase {
             ),
             (["watch", "focus", "--exec", "nu", "--format", ""], [])
         ]
-        for shell in [CLIShell.zsh, .bash, .fish] {
+        for shell in [CLIShell.zsh, .bash] {
             for fixture in cases {
-                let words = ["omniwmctl"] + fixture.words
+                let words = ["omnipagesctl"] + fixture.words
                 let output = try CLICompletionTestSupport.complete(shell: shell, words: words)
                 XCTAssertEqual(Set(output), Set(fixture.expected), "\(shell): \(words)")
             }
@@ -44,24 +40,24 @@ final class CLICompletionTemplateTests: XCTestCase {
     }
 
     func testBashCursorAndQuotedTokensReachTheSameNativeSlots() throws {
-        let prefix = "omniwmctl workspace move-to-monitor 'Design Space' "
+        let prefix = "omnipagesctl workspace move-to-monitor 'Design Space' "
         let line = prefix + "right --force"
         let words = try CLICompletionInput.words(
             arguments: ["bash"],
             environment: ["COMP_LINE": line, "COMP_POINT": String(prefix.utf8.count)]
         )
-        XCTAssertEqual(words, ["omniwmctl", "workspace", "move-to-monitor", "Design Space", ""])
+        XCTAssertEqual(words, ["omnipagesctl", "workspace", "move-to-monitor", "Design Space", ""])
         XCTAssertEqual(
             Set(CLICompletionSelector.suggestions(words: words)),
             Set(CLICompletionCatalog.workspaceMoveDirections + CLICompletionCatalog.workspaceMoveOptionalFlags)
         )
         XCTAssertEqual(
-            CLICompletionInput.bashWords("echo ignored; omniwmctl command resize horizontal "),
-            ["omniwmctl", "command", "resize", "horizontal", ""]
+            CLICompletionInput.bashWords("echo ignored; omnipagesctl command resize horizontal "),
+            ["omnipagesctl", "command", "resize", "horizontal", ""]
         )
         XCTAssertEqual(
-            CLICompletionInput.bashWords(#"omniwmctl workspace rename "a\b" '' "#),
-            ["omniwmctl", "workspace", "rename", #"a\b"#, "", ""]
+            CLICompletionInput.bashWords(#"omnipagesctl workspace rename "a\b" '' "#),
+            ["omnipagesctl", "workspace", "rename", #"a\b"#, "", ""]
         )
     }
 
@@ -79,9 +75,9 @@ final class CLICompletionTemplateTests: XCTestCase {
             },
             sleep: { _ in XCTFail("Completion selection must not wait for IPC") }
         )
-        let words = ["omniwmctl", "query", "windows", "--fields", "id,ti"]
+        let words = ["omnipagesctl", "query", "windows", "--fields", "id,ti"]
         let result = await CLIRuntime.run(
-            arguments: ["omniwmctl", "__complete", "zsh", String(words.count)] + words,
+            arguments: ["omnipagesctl", "__complete", "zsh", String(words.count)] + words,
             environment: environment
         )
         XCTAssertEqual(result, CLIExitCode.success.rawValue)

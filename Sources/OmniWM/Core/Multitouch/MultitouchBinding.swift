@@ -117,11 +117,6 @@ final class MultitouchBinding {
         return symbolNames.map { ($0, dlsym(lib, $0) != nil) }
     }
 
-    func deviceCount() -> Int {
-        guard let array = createListFunc()?.takeRetainedValue() else { return -1 }
-        return CFArrayGetCount(array)
-    }
-
     func enumerateDevices() -> Enumeration {
         guard let array = createListFunc()?.takeRetainedValue() else {
             return Enumeration(list: nil, devices: [], outcome: .unavailable)
@@ -224,7 +219,7 @@ final class MultitouchBinding {
     }
 
     private static func logUnavailable(_ reason: String) {
-        let message = "OmniHW: trackpad gestures unavailable — MultitouchSupport \(reason)\n"
+        let message = "OmniPages: trackpad gestures unavailable — MultitouchSupport \(reason)\n"
         try? FileHandle.standardError.write(contentsOf: Data(message.utf8))
     }
 }

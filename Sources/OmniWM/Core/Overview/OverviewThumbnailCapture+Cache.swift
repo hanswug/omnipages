@@ -5,19 +5,7 @@ import IOSurface
 
 extension OverviewThumbnailCapture {
     var pinsAllRetainedPreviews: Bool {
-        isPresenting && !usesStrictCoverage
-    }
-
-    var budgetUsage: PreviewCaptureCoordinator.BudgetUsage {
-        coordinator.budgetUsage
-    }
-
-    func reserveSnapshot(bytes: Int) -> PreviewCaptureCoordinator.Reservation? {
-        coordinator.reserve(bytes: bytes, prioritizingPresentation: true)
-    }
-
-    func pinPresentation(_ frames: [OverviewPreviewFrame]) -> PreviewCaptureCoordinator.Presentation? {
-        coordinator.pinPresentation(frames)
+        isPresenting
     }
 
     func preview(for handle: WindowHandle) -> OverviewPreviewFrame? {
@@ -33,17 +21,6 @@ extension OverviewThumbnailCapture {
             return touch(cached, for: request.handle)
         }
         return adoptSharedPreview(for: request.handle, satisfying: request)
-    }
-
-    func discardInsufficientPreviews(for requests: some Sequence<OverviewPreviewRequest>) {
-        for request in requests {
-            guard request.token == request.handle.token, let cached = previewCache[request.handle],
-                  cached.token != request.token || !cached.frame.covers(request)
-            else { continue }
-            let reason: OverviewFrameTrace.PreviewReason = cached.token == request.token
-                ? .insufficientPixels : .tokenChanged
-            removeCachedPreview(for: request.handle, reason: reason)
-        }
     }
 
     private func touch(_ cached: CachedPreview, for handle: WindowHandle) -> OverviewPreviewFrame {
@@ -76,14 +53,11 @@ extension OverviewThumbnailCapture {
     ) {
         for (key, request) in requests {
             if let cached = previewCache[request.handle], cached.token == request.token {
-                if usesStrictCoverage, droppingSatisfied(request.handle), cached.frame.covers(request) {
-                    requests.removeValue(forKey: key)
-                }
                 continue
             }
             guard let frame = adoptSharedPreview(
                 for: request.handle,
-                satisfying: adoptsProvisionalPreviews && !usesStrictCoverage ? nil : request
+                satisfying: adoptsProvisionalPreviews ? nil : request
             ) else { continue }
             onPreview(request.handle, frame)
             if droppingSatisfied(request.handle), frame.covers(request) { requests.removeValue(forKey: key) }
@@ -116,7 +90,7 @@ extension OverviewThumbnailCapture {
     }
 
     func releaseCache(reason: CacheReleaseReason = .explicitRelease) {
-        guard !isPresenting || usesStrictCoverage && reason == .memoryPressure else { return }
+        guard !isPresenting else { return }
         let handles = Array(previewCache.keys)
         if traceRecorder.isActive {
             for cached in previewCache.values {

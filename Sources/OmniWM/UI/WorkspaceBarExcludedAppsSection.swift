@@ -35,10 +35,9 @@ struct WorkspaceBarExcludedAppsSection: View {
     }
 
     var body: some View {
-        Section("Excluded Apps — All Monitors") {
-            SettingsCaption("Shared by all styles")
+        Section("Excluded Apps — All Displays") {
             SettingsCaption(
-                "Excluded apps stay running and fully managed by OmniHW. Only their workspace-bar representation is removed on every monitor."
+                "Excluded apps stay running and fully managed by OmniPages. Only their workspace-bar representation is removed on every monitor."
             )
 
             if candidates.isEmpty {
@@ -62,6 +61,7 @@ struct WorkspaceBarExcludedAppsSection: View {
             }
             .settingsField(.workspaceBarExcludedBundleIDs)
         }
+        .id("Excluded Apps")
     }
 
     private var canAddBundleID: Bool {

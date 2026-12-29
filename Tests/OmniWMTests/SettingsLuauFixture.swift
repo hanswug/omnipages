@@ -11,7 +11,7 @@ enum SettingsLuauFixture {
     }
 
     static func fields(in data: Data) throws -> [String: SettingsLuauValue] {
-        try record(LuauTableDocument(SettingsLuauDocument.read(data, at: nil)).sourceValue)
+        try record(LuauTableDocument(data).sourceValue)
     }
 
     private static func record(_ value: SettingsLuauValue) throws -> [String: SettingsLuauValue] {

@@ -77,7 +77,6 @@ struct DwindleLayoutReplay: ~Copyable {
         if node.firstChild() !== first || node.secondChild() !== second {
             restoreHistoryChildren(of: node, first: first, second: second)
         }
-        node.edgeExpansion = saved.expansion
         node.cachedContentFrame = nil
         node.clearAnimations()
         return node
@@ -105,7 +104,6 @@ struct DwindleLayoutReplay: ~Copyable {
             restoreHistoryChildren(of: node)
         }
         if node.tile !== tile { node.kind = .leaf(tile: tile) }
-        node.edgeExpansion = nil
         node.cachedContentFrame = nil
         node.clearAnimations()
         return node
@@ -210,7 +208,6 @@ extension DwindleLayoutEngine {
             state.selectedNodeId = state.tileCount > 0 ? state.root.descendToFirstLeaf().id : nil
         }
         state.preselection = snapshot.preselection
-        validateHistoryExpansions(state.root, in: workspaceId)
     }
 
     private func installHistoryRoot(_ restored: DwindleNode?, in state: DwindleWorkspaceState) {
@@ -218,30 +215,7 @@ extension DwindleLayoutEngine {
         let root = state.root
         restoreHistoryChildren(of: root, first: restored?.firstChild(), second: restored?.secondChild())
         root.kind = restored?.kind ?? .leaf(tile: nil)
-        root.edgeExpansion = nil
         root.cachedContentFrame = nil
         root.clearAnimations()
-    }
-
-    private func validateHistoryExpansions(_ node: DwindleNode, in workspaceId: WorkspaceDescriptor.ID) {
-        if let saved = node.edgeExpansion, !historyExpansion(saved, isValidFor: node, in: workspaceId) {
-            node.edgeExpansion = nil
-        }
-        for child in node.children { validateHistoryExpansions(child, in: workspaceId) }
-    }
-
-    private func historyExpansion(
-        _ saved: DwindleEdgeExpansion,
-        isValidFor node: DwindleNode,
-        in workspaceId: WorkspaceDescriptor.ID
-    ) -> Bool {
-        guard let orientation = node.splitOrientation,
-              let root = root(for: workspaceId), let leaf = findNodeById(saved.leafId, in: root),
-              let match = controllingSplit(
-                  from: leaf, orientation: orientation,
-                  wantFirstChild: saved.edge == .right || saved.edge == .top, workspaceId: workspaceId
-              )
-        else { return false }
-        return match.split === node && match.child.id == saved.childId && node.splitRatio == saved.expandedRatio
     }
 }

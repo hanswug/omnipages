@@ -211,30 +211,6 @@ final class WorkspaceSlotNavigationTests: XCTestCase {
         XCTAssertEqual(fixture.manager.activeWorkspace(on: fixture.monitorA.id)?.id, fixture.workspace3)
     }
 
-    func testScriptBindsMonitorLocalSlotAndWorkspaceIDIndependently() async throws {
-        let fixture = try makeFixture()
-        defer { fixture.controller.layoutRefreshController.resetState() }
-        let workspaceNumber = try XCTUnwrap(fixture.manager.descriptor(for: fixture.workspace2)?.name)
-        let source = """
-        local wm = omniwm
-        wm.keymap.set("Control+Option+S", wm.cmd.switchWorkspace("slot", "\(workspaceNumber)"))
-        wm.keymap.set("Control+Option+W", wm.cmd.switchWorkspace("\(workspaceNumber)"))
-        """
-        let result = try await ConfigScriptLoader().evaluate(
-            Data(source.utf8), hyperMask: fixture.controller.settings.hyperKeyModifiers.carbonMask
-        )
-        let commands = result.bindings.map(\.command)
-        let number = try XCTUnwrap(Int(workspaceNumber))
-        XCTAssertEqual(commands, [.workspace(.switchSlot(number)), .workspace(.switchTo(number - 1))])
-        let slot = try XCTUnwrap(commands.first)
-        let named = try XCTUnwrap(commands.last)
-        XCTAssertEqual(fixture.controller.commandHandler.performCommand(slot), .executed)
-        XCTAssertEqual(fixture.controller.activeWorkspace()?.id, fixture.workspace3)
-        XCTAssertEqual(fixture.controller.commandHandler.performCommand(named), .executed)
-        XCTAssertEqual(fixture.controller.activeWorkspace()?.id, fixture.workspace2)
-        XCTAssertEqual(fixture.manager.activeWorkspace(on: fixture.monitorA.id)?.id, fixture.workspace3)
-    }
-
     func testRouterDistinguishesInvalidAbsentAndUnchangedSlots() throws {
         let fixture = try makeFixture()
         defer { fixture.controller.layoutRefreshController.resetState() }
@@ -270,10 +246,6 @@ final class WorkspaceSlotNavigationTests: XCTestCase {
     private func warpPointerToMonitorB(in fixture: Fixture) throws -> WarpScenario {
         let controller = fixture.controller
         let manager = fixture.manager
-        controller.settings.pointer.enabled = true
-        controller.settings.pointer.margin = 2
-        controller.settings.pointer.constrainToArrangement = false
-        controller.settings.monitors.routingMode = .macOS
         controller.setFocusFollowsMouse(false)
         controller.setMoveMouseToFocusedWindow(false)
 
@@ -282,21 +254,8 @@ final class WorkspaceSlotNavigationTests: XCTestCase {
         controller.layoutRefreshController.resetState()
         let visibleWorkspaces = manager.activeVisibleWorkspaceMap()
 
-        let warpHandler = controller.mouseWarpHandler
-        var warpCalls = 0
-        warpHandler.activeDisplayBounds = { _ in .infinite }
-        warpHandler.warpCursor = { _ in
-            warpCalls += 1
-            return .success
-        }
-        warpHandler.postMouseMovedEvent = { _ in }
+        XCTAssertTrue(manager.setInteractionMonitor(fixture.monitorB.id))
 
-        controller.mouseEventHandler.dispatchMouseMoved(at: CGPoint(
-            x: fixture.monitorA.frame.maxX - 1,
-            y: fixture.monitorA.frame.midY
-        ))
-
-        XCTAssertEqual(warpCalls, 1)
         XCTAssertEqual(manager.interactionMonitorId, fixture.monitorB.id)
         XCTAssertEqual(controller.activeWorkspace()?.id, fixture.workspace2)
         XCTAssertEqual(manager.nativeManagedFocusToken, terminal)
@@ -304,7 +263,6 @@ final class WorkspaceSlotNavigationTests: XCTestCase {
     }
 
     private func resetWarpState(in fixture: Fixture) {
-        fixture.controller.mouseWarpHandler.resetTransientState()
         fixture.controller.layoutRefreshController.resetState()
     }
 

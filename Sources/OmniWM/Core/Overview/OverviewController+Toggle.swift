@@ -7,11 +7,7 @@ extension OverviewController {
         case .closed:
             open()
         case .opening:
-            if isInteractiveTransitionActive, transitionProgress < 0.5 {
-                commitOpen()
-            } else {
-                input.dismissToSelection(animated: true)
-            }
+            input.dismissToSelection(animated: true)
         case .open:
             input.dismissToSelection(animated: true)
         case .closing:

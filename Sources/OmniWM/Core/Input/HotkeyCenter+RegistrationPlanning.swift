@@ -10,18 +10,12 @@ extension HotkeyCenter {
     func hotkeyHealthFacts() -> HotkeyHealthFacts {
         HotkeyHealthFacts(
             isRunning: isRunning,
-            isHyperTriggerActive: hyperTrigger.isActive,
-            hyperTriggerTapInstalled: hyperTriggerTap != nil,
-            capsLockHyperRemapActive: capsLockHyperRemapActive,
-            systemHyperTriggerEnabled: configuration.systemHyperTrigger.isEnabled,
-            systemHyperTriggerName: configuration.systemHyperTrigger.humanReadableString,
-            systemHyperTriggerFailure: systemHyperTriggerFailure.map { "\($0)" },
+            keyTapInstalled: keyTap != nil,
             suppressedHotkeyCount: heldTapKeys.suppressedCount,
             registrationFailureCount: registrationFailures.count,
             sideSpecificCount: sideSpecificDispatch.count,
             bindingCount: configuration.bindings.count,
-            bindings: Self.bindingFacts(for: configuration.bindings),
-            keyboardMode: keyboardModeInput.kind.rawValue
+            bindings: Self.bindingFacts(for: configuration.bindings)
         )
     }
 
@@ -38,15 +32,6 @@ extension HotkeyCenter {
     private nonisolated static func registeredRoute(for trigger: HotkeyTrigger) -> String {
         if trigger.mouseButtonBinding != nil { return "mouse" }
         return trigger.chordBinding?.sidedModifiers.isEmpty == false ? "sided" : "carbon"
-    }
-
-    static func decisionLabel(_ decision: HyperTriggerStateMachine.Decision) -> String {
-        switch decision {
-        case .suppress: "suppress"
-        case .passThrough: "passThrough"
-        case .inject: "inject"
-        case .toggleCapsLock: "toggleCapsLock"
-        }
     }
 
     nonisolated static func inputMonitoringAccessGranted() -> Bool {

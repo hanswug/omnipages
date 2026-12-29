@@ -26,17 +26,17 @@ enum AppCLIInstallError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case let .bundledCLIMissing(url):
-            return "Bundled omniwmctl was not found at \(url.path). Reinstall OmniHW to restore the CLI."
+            return "Bundled omnipagesctl was not found at \(url.path). Reinstall OmniPages to restore the CLI."
         case let .conflictingInstall(url):
-            return "Another file already exists at \(url.path). Move or remove it before installing OmniHW's CLI link."
+            return "Another file already exists at \(url.path). Move or remove it before installing OmniPages's CLI link."
         case let .cannotRemoveNonManagedInstall(url):
-            return "OmniHW will only remove the CLI link it created. The existing file at \(url.path) is managed elsewhere."
+            return "OmniPages will only remove the CLI link it created. The existing file at \(url.path) is managed elsewhere."
         }
     }
 }
 
 final class AppCLIManager {
-    static let executableName = "omnihwctl"
+    static let executableName = "omnipagesctl"
 
     private let fileManager: FileManager
     private let environmentProvider: () -> [String: String]

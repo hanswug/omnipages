@@ -19,25 +19,25 @@ final class DwindleResizeCommandContractTests: XCTestCase {
             ExpectedAction(
                 id: "resizeGrow.horizontal",
                 command: .dwindle(.resizeAlongAxis(.horizontal, true)),
-                title: "Grow Horizontally",
+                title: "Wider",
                 ipcCommandName: .dwindle(.resize)
             ),
             ExpectedAction(
                 id: "resizeGrow.vertical",
                 command: .dwindle(.resizeAlongAxis(.vertical, true)),
-                title: "Grow Vertically",
+                title: "Taller",
                 ipcCommandName: .dwindle(.resize)
             ),
             ExpectedAction(
                 id: "resizeShrink.horizontal",
                 command: .dwindle(.resizeAlongAxis(.horizontal, false)),
-                title: "Shrink Horizontally",
+                title: "Narrower",
                 ipcCommandName: .dwindle(.resize)
             ),
             ExpectedAction(
                 id: "resizeShrink.vertical",
                 command: .dwindle(.resizeAlongAxis(.vertical, false)),
-                title: "Shrink Vertically",
+                title: "Shorter",
                 ipcCommandName: .dwindle(.resize)
             ),
             ExpectedAction(
@@ -62,7 +62,8 @@ final class DwindleResizeCommandContractTests: XCTestCase {
             XCTAssertEqual(spec.title, action.title)
             XCTAssertEqual(spec.category, .layout)
             XCTAssertEqual(spec.visibility, .advanced)
-            XCTAssertEqual(spec.layoutCompatibility, .dwindle)
+            let sharedWithColumns = action.id.hasPrefix("resizeGrow") || action.id.hasPrefix("resizeShrink")
+            XCTAssertEqual(spec.layoutCompatibility, sharedWithColumns ? .shared : .dwindle)
             XCTAssertEqual(spec.defaultBinding, .unassigned)
             XCTAssertNil(plan.failures[action.command])
             XCTAssertFalse(plan.registrations.contains { $0.command == action.command })

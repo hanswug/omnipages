@@ -85,7 +85,6 @@ final class NiriPageWholePointTests: XCTestCase {
         settings.gaps.fullscreenUsesOuterGaps = true
         settings.niri.edgeGaps = false
         settings.niri.visibleContainerCount = 2
-        settings.niri.shrinkToFit = true
         let monitor = Monitor(
             id: .init(displayId: displayId), displayId: displayId,
             frame: monitorFrame, visibleFrame: monitorFrame, hasNotch: false, name: "Whole"
@@ -102,9 +101,8 @@ final class NiriPageWholePointTests: XCTestCase {
         controller.workspaceManager.applySettings()
         controller.niriLayoutHandler.enableNiriLayout()
         controller.syncMonitorsToNiriEngine()
-        controller.updateNiriConfig(
-            visibleContainerCount: 2, defaultContainerPrimarySpan: .some(nil), shrinkToFit: true
-        )
+        controller.updateNiriConfig(visibleContainerCount: 2, defaultContainerPrimarySpan: .some(nil))
+        controller.niriLayoutHandler.applyPagesLockDefaults()
         return controller
     }
 }

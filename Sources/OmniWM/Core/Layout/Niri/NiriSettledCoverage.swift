@@ -10,23 +10,6 @@ enum NiriMonitorPlaneGeometry {
         return !overlap.isEmpty
     }
 
-    static func sharedHorizontalEdge(of source: CGRect, with other: CGRect) -> AxisHideEdge? {
-        guard min(source.maxY, other.maxY) > max(source.minY, other.minY) else { return nil }
-        if source.minX == other.maxX { return .minimum }
-        if source.maxX == other.minX { return .maximum }
-        return nil
-    }
-
-    static func sharedHorizontalOverflowEdge(
-        _ frame: CGRect, source: HiddenPlacementMonitorContext, monitors: [HiddenPlacementMonitorContext]
-    ) -> AxisHideEdge? {
-        guard !source.frame.contains(frame), overlaps(frame, source.frame) else { return nil }
-        for monitor in monitors where monitor.id != source.id && overlaps(frame, monitor.frame) {
-            if let edge = sharedHorizontalEdge(of: source.frame, with: monitor.frame) { return edge }
-        }
-        return nil
-    }
-
     static func clampedFrame(
         _ frame: CGRect,
         screenClampRect: CGRect,
@@ -172,7 +155,6 @@ struct NiriSettledCoverageEvaluator {
         let orientation: Monitor.Orientation
         let scale: CGFloat
         var edgePicturesAvailable = true
-        var readySharedEdgeColumns: Set<Int> = []
 
         fileprivate func renderedContainerRect(
             position: CGFloat,
@@ -209,17 +191,8 @@ struct NiriSettledCoverageEvaluator {
         fileprivate func visibleContainerRect(
             _ renderedRect: CGRect,
             within revealFrame: CGRect,
-            isActive: Bool,
-            hasSharedEdgePicture: Bool = false
+            isActive: Bool
         ) -> CGRect? {
-            if orientation == .horizontal, hasSharedEdgePicture,
-               NiriMonitorPlaneGeometry.sharedHorizontalOverflowEdge(
-                   renderedRect, source: sourceMonitor, monitors: monitors
-               ) != nil
-            {
-                let visible = renderedRect.intersection(sourceMonitor.frame).intersection(workingFrame)
-                return visible.isEmpty ? nil : visible
-            }
             if orientation == .vertical, !edgePicturesAvailable, !isActive,
                renderedRect.maxY > sourceMonitor.frame.maxY,
                monitors.contains(where: { $0.id != sourceMonitor.id })
@@ -342,8 +315,7 @@ struct NiriSettledCoverageEvaluator {
             )
 
             if let visibleRect = input.visibleContainerRect(
-                renderedRect, within: revealFrame, isActive: index == input.activeIndex,
-                hasSharedEdgePicture: input.readySharedEdgeColumns.contains(index)
+                renderedRect, within: revealFrame, isActive: index == input.activeIndex
             ) {
                 let start = primaryOrigin(of: visibleRect, orientation: input.orientation)
                 let end = primaryMaximum(of: visibleRect, orientation: input.orientation)

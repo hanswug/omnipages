@@ -16,38 +16,24 @@ final class LayoutSectionsSettingsExportTests: XCTestCase {
             "fullscreenUsesOuterGaps": .boolean(false),
             "outer": .record(["left": .integer(0), "right": .integer(0), "top": .integer(0), "bottom": .integer(0)])
         ]))
-        let visibleContainerCount = SettingsLuauValue.integer(Int64(PagesLock.minimumVisibleContainerCount))
+        let visibleContainerCount = SettingsLuauValue.integer(2)
         XCTAssertEqual(tree["niri"], .record([
             "visibleContainerCount": visibleContainerCount,
             "infiniteLoop": .boolean(false),
-            "centerFocusedColumn": .string("never"),
-            "alwaysCenterSingleColumn": .boolean(false),
-            "singleWindowFit": .string("fill"),
-            "containerPrimarySpanPresets": .list([.number(1.0 / 3), .number(0.5), .number(2.0 / 3)]),
             "defaultContainerPrimarySpan": .number(0.5),
             "edgeGaps": .boolean(true),
-            "resizeStepPercent": .integer(5),
-            "moveWindowStacksIntoColumn": .boolean(true),
-            "allowOverscroll": .boolean(false),
-            "overscrollVisibleStripPercent": .integer(5),
-            "shrinkToFit": .boolean(false),
-            "edgePeekPercent": SettingsLuauFixture.number(BuiltInSettingsDefaults.niriEdgePeekPercent),
-            "fitToVisibleContainerCount": .boolean(true),
-            "keepExistingWindowWidth": .boolean(false),
-            "keepSizeOnUnstack": .boolean(false),
-            "keepSizesOnDisplayMove": .boolean(false),
-            "keepSizesOnSettingsChange": .boolean(false),
-            "keepStripEndsOnScreen": .boolean(false),
-            "showSharedEdgePreviews": .boolean(false)
+            "moveWindowStacksIntoColumn": .boolean(true)
         ]))
         XCTAssertEqual(tree["dwindle"], .record([
             "smartSplit": .boolean(false),
             "defaultSplitRatio": .integer(1),
             "splitWidthMultiplier": .integer(1),
-            "singleWindowFit": .string("fill"),
             "useGlobalGaps": .boolean(true),
-            "moveToRootStable": .boolean(true),
-            "resizeStepPercent": .integer(Int64(BuiltInSettingsDefaults.dwindleResizeStepPercent))
+            "moveToRootStable": .boolean(true)
+        ]))
+        XCTAssertEqual(tree["sizing"], .record([
+            "presets": .list([.number(0.25), .number(1.0 / 3), .number(0.5), .number(2.0 / 3), .number(0.75)]),
+            "stepPercent": .integer(5)
         ]))
         XCTAssertEqual(try SettingsLuauFixture.decode(data), defaults)
     }
@@ -56,13 +42,10 @@ final class LayoutSectionsSettingsExportTests: XCTestCase {
         let sections = [
             "gaps": ["size", "fullscreenUsesOuterGaps"],
             "gaps.outer": ["left", "right", "top", "bottom"],
-            "niri": [
-                "visibleContainerCount", "infiniteLoop", "centerFocusedColumn",
-                "alwaysCenterSingleColumn", "singleWindowFit"
-            ],
+            "niri": ["visibleContainerCount", "infiniteLoop"],
             "dwindle": [
                 "smartSplit", "defaultSplitRatio", "splitWidthMultiplier",
-                "singleWindowFit", "useGlobalGaps", "moveToRootStable"
+                "useGlobalGaps", "moveToRootStable"
             ]
         ]
         for (section, keys) in sections {
@@ -72,117 +55,65 @@ final class LayoutSectionsSettingsExportTests: XCTestCase {
 
     func testOptionalNiriSizingFieldsStayAbsentWithoutCodecDefaults() throws {
         var export = SettingsExport.defaults()
-        export.niri.containerPrimarySpanPresets = nil
         export.niri.defaultContainerPrimarySpan = nil
         let data = try SettingsLuauDocument.initialSource(export)
         let tree = try SettingsLuauFixture.fields(in: data)
         let niriNode = try XCTUnwrap(tree["niri"])
         guard case let .record(niri) = niriNode else { return XCTFail("Expected niri table") }
 
-        XCTAssertNil(niri["containerPrimarySpanPresets"])
         XCTAssertNil(niri["defaultContainerPrimarySpan"])
         XCTAssertEqual(try SettingsLuauFixture.decode(data), SettingsExport.defaults())
     }
 
-    @MainActor
-    func testResizeIncrementDefaultsWhenOmittedAndClampsInSettings() throws {
+    func testTheSizingTableDefaultsWhenOmitted() throws {
+        var export = SettingsExport.defaults()
+        export.sizing = .init(presets: nil, stepPercent: nil)
+        let document = try SettingsLuauDocument(SettingsLuauDocument.initialSource(export))
+        XCTAssertNil(document.sourceValue["sizing"]?["presets"])
+
         let source = String(decoding: try SettingsLuauDocument.initialSource(.defaults()), as: UTF8.self)
-        let omitted = try removing(key: "resizeStepPercent", from: "niri", in: source)
-        let decoded = try SettingsLuauFixture.decode(Data(omitted.utf8))
-        XCTAssertEqual(decoded.niri.resizeStepPercent, SettingsExport.Niri.defaults().resizeStepPercent)
-        let settings = NiriSettings()
-        XCTAssertEqual(settings.resizeStepPercent, 5)
-        settings.resizeStepPercent = 17
-        settings.apply(decoded.niri, baseline: .defaults())
-        XCTAssertEqual(settings.resizeStepPercent, 5)
-
-        var savedValues: [Int] = []
-        settings.onChange = { savedValues.append(settings.resizeStepPercent) }
-        for (input, expected) in [(0, 1), (-7, 1), (101, 100), (1, 1), (100, 100), (7, 7)] {
-            settings.resizeStepPercent = input
-            XCTAssertEqual(settings.resizeStepPercent, expected)
-            XCTAssertEqual(savedValues.last, expected)
-        }
-        XCTAssertEqual(savedValues.count, 6)
-        settings.onChange = nil
-
-        var exported = SettingsExport.Niri.defaults()
-        exported.resizeStepPercent = -1
-        settings.apply(exported, baseline: .defaults())
-        XCTAssertEqual(settings.resizeStepPercent, 1)
+        let omitted = try removing(key: "stepPercent", from: "sizing", in: source)
+        XCTAssertEqual(
+            try SettingsLuauFixture.decode(Data(omitted.utf8)).sizing.stepPercent,
+            BuiltInSettingsDefaults.resizeStepPercent
+        )
     }
 
     @MainActor
-    func testDwindleResizeIncrementDefaultsWhenOmittedAndClampsInSettings() throws {
-        var omitted = SettingsExport.defaults()
-        omitted.dwindle.resizeStepPercent = nil
-        let document = try SettingsLuauDocument(SettingsLuauDocument.initialSource(omitted))
-        let standard = BuiltInSettingsDefaults.dwindleResizeStepPercent
-        XCTAssertNil(document.sourceValue["dwindle"]?["resizeStepPercent"])
-        XCTAssertEqual(document.export.dwindle.resizeStepPercent, standard)
-
-        let settings = DwindlePreferences(gaps: GapSettings())
-        let custom = 12
-        settings.resizeStepPercent = custom
-        settings.apply(omitted.dwindle)
-        XCTAssertEqual(settings.resizeStepPercent, standard)
-        XCTAssertEqual(settings.resizeStepRatio, CGFloat(standard) * DwindleSettings.physicalRatios.upperBound / 100)
+    func testSharedSizesDefaultWhenOmittedAndClampInSettings() throws {
+        let settings = SizingSettings()
+        XCTAssertEqual(settings.presets, [0.25, 1.0 / 3, 0.5, 2.0 / 3, 0.75])
+        XCTAssertEqual(settings.stepPercent, 5)
+        settings.stepPercent = 17
+        settings.presets = [0.4, 0.6]
+        settings.apply(.init(presets: nil, stepPercent: nil))
+        XCTAssertEqual(settings.stepPercent, 5)
+        XCTAssertEqual(settings.presets, SizingSettings.defaultPresets)
 
         var savedValues: [Int] = []
-        settings.onChange = { savedValues.append(settings.resizeStepPercent) }
-        let range = DwindlePreferences.resizeStepPercentRange
-        let lower = range.lowerBound
-        let upper = range.upperBound
-        let cases = [
-            (lower - 1, lower), (-custom, lower), (upper + 1, upper),
-            (lower, lower), (upper, upper), (custom, custom)
-        ]
+        settings.onChange = { savedValues.append(settings.stepPercent) }
+        let cases = [(0, 1), (-7, 1), (101, 100), (1, 1), (100, 100), (7, 7)]
         for (input, expected) in cases {
-            settings.resizeStepPercent = input
-            XCTAssertEqual(settings.resizeStepPercent, expected)
-            XCTAssertEqual(savedValues.last, expected)
+            settings.stepPercent = input
+            XCTAssertEqual(settings.stepPercent, expected)
         }
-        settings.onChange = nil
         XCTAssertEqual(savedValues, cases.map(\.1))
+        XCTAssertEqual(settings.dwindleStepRatio, 7 * DwindleSettings.physicalRatios.upperBound / 100)
+        settings.onChange = nil
 
-        var exported = SettingsExport.Dwindle.defaults()
-        exported.resizeStepPercent = -lower
-        settings.apply(exported)
-        XCTAssertEqual(settings.resizeStepPercent, lower)
-    }
-
-    @MainActor
-    func testDwindleIncrementRoundTripsAndResetsIndependentlyOfNiri() throws {
-        let settings = DwindlePreferences(gaps: GapSettings())
-        var model = SettingsExport.defaults()
-        model.ipcEnabled = true
-        let initial = try SettingsLuauDocument(SettingsLuauDocument.initialSource(model))
-        let standard = BuiltInSettingsDefaults.dwindleResizeStepPercent
-        XCTAssertEqual(initial.export.dwindle.resizeStepPercent, standard)
-        XCTAssertEqual(initial.export.niri.resizeStepPercent, BuiltInSettingsDefaults.niriResizeStepPercent)
-
-        let percent = 12
-        settings.resizeStepPercent = percent
-        model.dwindle = settings.export()
-        let custom = try SettingsLuauDocument(initial.edit(from: initial.export, to: model).source)
-        XCTAssertEqual(custom.export.dwindle.resizeStepPercent, percent)
-        XCTAssertEqual(custom.export.niri, initial.export.niri)
-        XCTAssertTrue(custom.export.ipcEnabled)
-
-        settings.resizeStepPercent = standard
-        model.dwindle = settings.export()
-        let reset = try SettingsLuauDocument(custom.edit(from: custom.export, to: model).source)
-        XCTAssertEqual(reset.export.dwindle.resizeStepPercent, standard)
-        XCTAssertTrue(reset.export.ipcEnabled)
-        XCTAssertEqual(reset.export, initial.export)
+        settings.apply(.init(presets: [0.5], stepPercent: -1))
+        XCTAssertEqual(settings.presets, SizingSettings.defaultPresets)
+        XCTAssertEqual(settings.stepPercent, 1)
+        settings.apply(.init(presets: [0, 2], stepPercent: 3))
+        XCTAssertEqual(settings.presets, [0.05, 1])
     }
 
     @MainActor
     func testResizeIncrementRoundTripPreservesShortcutAssignments() throws {
-        let settings = NiriSettings()
-        settings.resizeStepPercent = 7
+        let settings = SizingSettings()
+        settings.stepPercent = 7
         var export = SettingsExport.defaults()
-        export.niri = settings.export()
+        export.sizing = settings.export()
         let ids = ["ContainerPrimary", "WindowPrimary", "WindowSecondary"].flatMap { span in
             ["shrink", "grow"].map { "resize\(span)Span.\($0)" }
         }
@@ -195,53 +126,11 @@ final class LayoutSectionsSettingsExportTests: XCTestCase {
         }
 
         let decoded = try SettingsLuauFixture.decode(SettingsLuauDocument.initialSource(export))
-        let restored = NiriSettings()
-        restored.apply(decoded.niri, baseline: .defaults())
-        XCTAssertEqual(restored.resizeStepPercent, 7)
+        let restored = SizingSettings()
+        restored.apply(decoded.sizing)
+        XCTAssertEqual(restored.stepPercent, 7)
         XCTAssertEqual(decoded.hotkeyBindings, export.hotkeyBindings)
         XCTAssertEqual(decoded.hotkeyBindings.filter { ids.contains($0.id) }.count, 6)
-    }
-
-    @MainActor
-    func testStripControlsDefaultOffRoundTripAndLoadWhenOmitted() throws {
-        let controls: [(
-            key: String,
-            export: WritableKeyPath<SettingsExport.Niri, Bool?>,
-            setting: ReferenceWritableKeyPath<NiriSettings, Bool>
-        )] = [
-            ("keepExistingWindowWidth", \.keepExistingWindowWidth, \.keepExistingWindowWidth),
-            ("keepSizeOnUnstack", \.keepSizeOnUnstack, \.keepSizeOnUnstack),
-            ("keepSizesOnDisplayMove", \.keepSizesOnDisplayMove, \.keepSizesOnDisplayMove),
-            ("keepSizesOnSettingsChange", \.keepSizesOnSettingsChange, \.keepSizesOnSettingsChange),
-            ("keepStripEndsOnScreen", \.keepStripEndsOnScreen, \.keepStripEndsOnScreen),
-            ("showSharedEdgePreviews", \.showSharedEdgePreviews, \.showSharedEdgePreviews)
-        ]
-        let source = String(decoding: try SettingsLuauDocument.initialSource(.defaults()), as: UTF8.self)
-        for control in controls {
-            XCTAssertEqual(SettingsExport.defaults().niri[keyPath: control.export], false, control.key)
-            XCTAssertFalse(NiriSettings()[keyPath: control.setting], control.key)
-
-            var export = SettingsExport.defaults()
-            export.niri[keyPath: control.export] = true
-            let encoded = try SettingsLuauDocument.initialSource(export)
-            XCTAssertTrue(String(decoding: encoded, as: UTF8.self).contains("\(control.key) = true"), control.key)
-            XCTAssertEqual(try SettingsLuauFixture.decode(encoded), export, control.key)
-            XCTAssertNoThrow(try SettingsLuauFixture.decode(encoded), control.key)
-            let settings = NiriSettings()
-            settings.apply(export.niri, baseline: .defaults())
-            XCTAssertTrue(settings[keyPath: control.setting], control.key)
-            XCTAssertEqual(settings.export()[keyPath: control.export], true, control.key)
-
-            let omitted = try removing(key: control.key, from: "niri", in: source)
-            let result = try SettingsLuauDocument(Data(omitted.utf8))
-            XCTAssertEqual(
-                result.export.niri[keyPath: control.export],
-                SettingsExport.Niri.defaults()[keyPath: control.export],
-                control.key
-            )
-            settings.apply(result.export.niri, baseline: .defaults())
-            XCTAssertFalse(settings[keyPath: control.setting], control.key)
-        }
     }
 
     @MainActor
@@ -278,30 +167,6 @@ final class LayoutSectionsSettingsExportTests: XCTestCase {
 
         let tooWide = try loaded("defaultContainerPrimarySpan = 1.5,\n")
         XCTAssertEqual(tooWide.defaultContainerPrimarySpan, NiriSettings.validatedDefaultContainerPrimarySpan(1.5))
-    }
-
-    @MainActor
-    func testPeripheralVisionDefaultsToOffRoundTripsAndIsClampedFromZeroToTen() throws {
-        XCTAssertEqual(BuiltInSettingsDefaults.niriEdgePeekPercent, 0)
-        XCTAssertEqual(SettingsExport.defaults().niri.edgePeekPercent, BuiltInSettingsDefaults.niriEdgePeekPercent)
-        XCTAssertEqual(NiriSettings().edgePeekPercent, BuiltInSettingsDefaults.niriEdgePeekPercent)
-        var export = SettingsExport.defaults()
-        export.niri.edgePeekPercent = 5
-        let encoded = try SettingsLuauDocument.initialSource(export)
-        XCTAssertTrue(String(decoding: encoded, as: UTF8.self).contains("edgePeekPercent = 5"))
-        XCTAssertEqual(try SettingsLuauFixture.decode(encoded), export)
-
-        let source = String(decoding: try SettingsLuauDocument.initialSource(.defaults()), as: UTF8.self)
-        let omitted = try removing(key: "edgePeekPercent", from: "niri", in: source)
-        let decoded = try SettingsLuauDocument(Data(omitted.utf8)).export
-        XCTAssertEqual(decoded.niri.edgePeekPercent, BuiltInSettingsDefaults.niriEdgePeekPercent)
-        let settings = NiriSettings()
-        settings.apply(decoded.niri, baseline: .defaults())
-        XCTAssertEqual(settings.edgePeekPercent, BuiltInSettingsDefaults.niriEdgePeekPercent)
-        settings.edgePeekPercent = 40
-        XCTAssertEqual(settings.edgePeekPercent, 10)
-        settings.edgePeekPercent = -1
-        XCTAssertEqual(settings.edgePeekPercent, 0)
     }
 
     @MainActor

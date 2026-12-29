@@ -10,7 +10,6 @@ import XCTest
 final class NiriSingleWindowRemovalTests: XCTestCase {
     func testRemovalIntoSingleWindowFitResetsViewportAndSlidesSurvivorToFillFrame() throws {
         let controller = makeController()
-        controller.settings.niri.singleWindowFit = .fullScreen
         let workspaceId = try XCTUnwrap(controller.workspaceManager.workspaceId(for: "1", createIfMissing: true))
         _ = controller.workspaceManager.focusWorkspace(named: "1")
         controller.niriLayoutHandler.enableNiriLayout()

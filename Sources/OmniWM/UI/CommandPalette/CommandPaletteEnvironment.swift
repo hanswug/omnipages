@@ -10,9 +10,7 @@ import Observation
 struct CommandPaletteEnvironment {
     var frontmostApplication: () -> NSRunningApplication? = { NSWorkspace.shared.frontmostApplication }
     var runningApplication: (pid_t) -> NSRunningApplication? = { NSRunningApplication(processIdentifier: $0) }
-    var ownBundleIdentifier: () -> String? = { Bundle.main.bundleIdentifier }
     var ownProcessIdentifier: () -> pid_t = { NSRunningApplication.current.processIdentifier }
-    var presentationShortcuts: (WMController) -> PresentationShortcuts = { $0.presentationShortcuts() }
     var applicationActivationNotifications: NotificationCenter = NSWorkspace.shared.notificationCenter
     var performCommand: (WMController, HotkeyCommand) -> ExternalCommandResult = { controller, command in
         controller.commandHandler.performCommand(command)
@@ -29,9 +27,6 @@ struct CommandPaletteEnvironment {
     }
 
     var restoreCommandFocus: ((CommandPaletteFocusTarget) -> Bool)?
-    var isAccessibilityTrusted: () -> Bool = {
-        AccessibilityAccess.isGranted
-    }
 
     var isLockScreenActive: (WMController) -> Bool = { controller in
         controller.isLockScreenActive

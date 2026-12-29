@@ -357,23 +357,6 @@ final class NiriPageFillTests: XCTestCase {
         XCTAssertEqual(try fixture.leadingEdge(ofColumn: 0), pageStart, accuracy: fixture.pixel)
     }
 
-    func testCentringCommandsLeaveTheViewOnItsPage() throws {
-        let visibleCount = 3
-        let fixture = try makeFixture(visibleCount: visibleCount, windowCount: 5)
-        let before = try fixture.frames()
-
-        for alignment in [ColumnAlignment.left, .center, .right] {
-            _ = fixture.controller.niriLayoutHandler.alignColumn(alignment)
-            try fixture.settle()
-            XCTAssertEqual(try fixture.frames(), before, "\(alignment)")
-        }
-
-        fixture.controller.niriLayoutHandler.centerVisibleColumns()
-        try fixture.settle()
-        XCTAssertEqual(try fixture.frames(), before)
-        XCTAssertEqual(try fixture.shownColumns(), Array(0 ..< visibleCount))
-    }
-
     func testALoneColumnSetNarrowerPullsTheNextColumnInAndThePageFills() throws {
         let fixture = try makeFixture(visibleCount: 3, windowCount: 3, minimumFraction: 0.3)
         try fixture.focusColumn(0)
@@ -453,7 +436,7 @@ final class NiriPageFillTests: XCTestCase {
     func testACycleStepsThroughEveryPresetOnItsPageAndWraps() throws {
         let fixture = try makeFixture(visibleCount: 3, windowCount: 3)
         try fixture.focusColumn(1)
-        let presets = fixture.controller.settings.niri.containerPrimarySpanPresets.sorted()
+        let presets = fixture.controller.settings.sizing.presets.sorted()
         let shown = try fixture.width(ofColumn: 1)
         let start = try XCTUnwrap(presets.firstIndex { try! fixture.proportionalSpan($0) > shown + fixture.pixel })
         var previous = shown
@@ -472,7 +455,7 @@ final class NiriPageFillTests: XCTestCase {
     func testACycleContinuesFromItsPresetAfterARecut() throws {
         let fixture = try makeFixture(visibleCount: 3, windowCount: 2)
         try fixture.focusColumn(1)
-        let presets = fixture.controller.settings.niri.containerPrimarySpanPresets.sorted()
+        let presets = fixture.controller.settings.sizing.presets.sorted()
         XCTAssertTrue(fixture.controller.niriLayoutHandler.cycleContainerPrimarySpan(forward: true))
         try fixture.settle()
         let first = try fixture.width(ofColumn: 1)
@@ -601,8 +584,6 @@ final class NiriPageFillTests: XCTestCase {
         settings.workspaceBar.enabled = false
         settings.gaps.size = Double(gap)
         settings.niri.visibleContainerCount = visibleCount
-        settings.niri.fitToVisibleContainerCount = true
-        settings.niri.shrinkToFit = true
         settings.niri.defaultContainerPrimarySpan = defaultSpan
         let frame = portrait ? CGRect(x: 0, y: 0, width: monitorFrame.height, height: monitorFrame.width) : monitorFrame
         let monitor = Monitor(

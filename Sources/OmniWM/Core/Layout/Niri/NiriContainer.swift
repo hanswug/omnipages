@@ -51,8 +51,6 @@ class NiriContainer: NiriNode {
     var growsTowardLeadingEdge = false
     var centreCycle: ColumnCentreCycle?
     var spanBeforeFull: ColumnSpanBeforeFull?
-    var edgePeekCap: CGFloat?
-    var stripEndPeekRoom: StripEndPeekRoom?
 
     var height: ProportionalSize = .default
 
@@ -134,13 +132,6 @@ class NiriContainer: NiriNode {
         }
         if result < bounds.min { result = bounds.min }
         result = packedWithinMaximum(result)
-        if let edgePeekCap {
-            let stripEndCap = stripEndPeekRoom?.cappedSpan(result) ?? edgePeekCap
-            let capped = max(min(edgePeekCap, stripEndCap), bounds.min)
-            if capped < result {
-                result = min(result, packedWithinMaximum(capped))
-            }
-        }
         return result
     }
 

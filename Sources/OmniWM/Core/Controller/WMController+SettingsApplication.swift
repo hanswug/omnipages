@@ -6,10 +6,6 @@ import Foundation
 import OmniWMIPC
 
 extension WMController {
-    var isHiddenBarHidingAvailable: Bool {
-        hiddenBarController.isHidingAvailable
-    }
-
     func observeConfirmedSettingsEdits() {
         settings.onConfirmedSettingsEdit = { [weak self] in
             guard let self else { return }
@@ -18,14 +14,12 @@ extension WMController {
     }
 
     func applyPersistedSettings(_ settings: SettingsStore, startServices: Bool = true) {
-        workspaceBarManager.updateShellPermissions(settings, reloadingManagedPolicy: true)
         setAnimationsEnabled(settings.animationsEnabled, persist: false)
         setAnimationSpeed(settings.animationSpeed, persist: false)
         applyCurrentAppearance()
 
         updateAppRules()
         updateHotkeyBindings(settings.hotkeyBindings)
-        updateKeyboardModeSettings()
         setHotkeysEnabled(settings.hotkeysEnabled)
 
         setGapSize(settings.gaps.size, publishChange: false)
@@ -47,12 +41,10 @@ extension WMController {
         setMoveMouseToFocusedWindow(settings.focus.moveMouseToFocusedWindow)
 
         setWorkspaceBarEnabled(settings.workspaceBar.enabled)
-        setQuakeTerminalEnabled(settings.quakeTerminal.enabled)
 
-        reloadQuakeTerminalAppearance()
         updateWorkspaceBarSettings()
-        updateHiddenBarSettings()
-        _ = syncMouseWarpPolicy()
+        stopPointerEdgeBarrier()
+        mouseEventHandler.reconcileMouseMoveSubscription()
 
         if startServices {
             setEnabled(true)
@@ -140,7 +132,7 @@ extension WMController {
 
     func applyCurrentAppearance() {
         borderUsesDarkAppearance = Self.effectiveAppearanceUsesDarkAqua
-        workspaceBarManager.updateAppearance()
+        bar.updateAppearance()
         surfaceReconciler.noteWorldChanged()
     }
 
@@ -167,9 +159,7 @@ extension WMController {
 
     func refreshEffectiveAppearance(dark: Bool) {
         refreshBorderAppearance(dark: dark)
-        workspaceBarManager.refreshShellAppearance()
-        statusBarController?.updateMenuBarAppearance()
-        noteConfigScriptAppearance(dark: dark)
+        bar.updateAppearance()
     }
 
     private func refreshBorderAppearance(dark: Bool) {
@@ -185,18 +175,12 @@ extension WMController {
         }
     }
 
-    var edgePeekShare: CGFloat? {
-        guard settings.niri.edgePeekPercent > 0 else { return nil }
-        return CGFloat(settings.niri.edgePeekPercent / 100)
-    }
-
     var niriStripPolicies: NiriStripPolicies {
         NiriStripPolicies(
-            fitsVisibleContainerCount: settings.niri.fitToVisibleContainerCount,
-            opensNewWindowsAtAppWidth: settings.niri.opensNewWindowsAtAppWidth,
-            keepsSizeOnUnstack: settings.niri.keepSizeOnUnstack,
-            keepsSizesOnDisplayMove: settings.niri.keepSizesOnDisplayMove,
-            keepsStripEndsOnScreen: settings.niri.keepStripEndsOnScreen
+            fitsVisibleContainerCount: true,
+            keepsSizeOnUnstack: false,
+            keepsSizesOnDisplayMove: false,
+            keepsStripEndsOnScreen: false
         )
     }
 
@@ -211,29 +195,20 @@ extension WMController {
     }
 
     func noteVisibleContainersChanged() {
-        guard visibleContainersDemanded else { return }
         surfaceReconciler.noteBordersAndBarsChanged()
     }
 
     private func applyPersistedLayoutSettings(_ settings: SettingsStore) {
         if niriEngine == nil {
-            enableNiriLayout(
-                centerFocusedColumn: settings.niri.centerFocusedColumn,
-                alwaysCenterSingleColumn: settings.niri.alwaysCenterSingleColumn
-            )
+            enableNiriLayout()
         }
         updateNiriConfig(
             visibleContainerCount: settings.niri.visibleContainerCount,
             infiniteLoop: settings.niri.infiniteLoop,
-            centerFocusedColumn: settings.niri.centerFocusedColumn,
-            alwaysCenterSingleColumn: settings.niri.alwaysCenterSingleColumn,
-            singleWindowFit: settings.niri.singleWindowFit,
-            edgeOverscroll: settings.niri.edgeOverscroll,
-            containerPrimarySpanPresets: settings.niri.containerPrimarySpanPresets,
-            defaultContainerPrimarySpan: settings.niri.defaultContainerPrimarySpan,
-            shrinkToFit: settings.niri.shrinkToFit,
-            edgePeekShare: edgePeekShare
+            sizePresets: settings.sizing.presets,
+            defaultContainerPrimarySpan: settings.niri.defaultContainerPrimarySpan
         )
+        niriLayoutHandler.applyPagesLockDefaults()
         applyNiriStripPolicies()
 
         if dwindleEngine == nil {
@@ -242,8 +217,7 @@ extension WMController {
         updateDwindleConfig(
             smartSplit: settings.dwindle.smartSplit,
             defaultSplitRatio: settings.dwindle.defaultSplitRatio,
-            splitWidthMultiplier: settings.dwindle.splitWidthMultiplier,
-            singleWindowFit: settings.dwindle.singleWindowFit
+            splitWidthMultiplier: settings.dwindle.splitWidthMultiplier
         )
     }
 }

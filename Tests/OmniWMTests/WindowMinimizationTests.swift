@@ -335,7 +335,7 @@ final class WindowMinimizationTests: XCTestCase {
         for focusedFirst in 0 ..< count {
             for minimized in 0 ..< count {
                 try checkMinimizeAndRestore(
-                    count: count, focusedFirst: focusedFirst, minimized: minimized, keepsStripEnds: false
+                    count: count, focusedFirst: focusedFirst, minimized: minimized
                 )
             }
         }
@@ -519,18 +519,16 @@ final class WindowMinimizationTests: XCTestCase {
     private func checkMinimizeAndRestore(
         count: Int,
         focusedFirst: Int,
-        minimized: Int,
-        keepsStripEnds: Bool
+        minimized: Int
     ) throws {
-        let label = "count \(count) focused first \(focusedFirst) minimized \(minimized) strip ends \(keepsStripEnds)"
+        let label = "count \(count) focused first \(focusedFirst) minimized \(minimized)"
         let controller = WindowAdmissionTestSupport.controller()
-        controller.settings.niri.keepStripEndsOnScreen = keepsStripEnds
         controller.motionPolicy.animationsEnabled = true
         let workspaceId = try XCTUnwrap(controller.workspaceManager.workspaceId(for: "1", createIfMissing: true))
         _ = controller.workspaceManager.focusWorkspace(named: "1")
         controller.niriLayoutHandler.enableNiriLayout()
         controller.applyNiriStripPolicies()
-        XCTAssertEqual(try XCTUnwrap(controller.niriEngine).policies.keepsStripEndsOnScreen, keepsStripEnds, label)
+        XCTAssertFalse(try XCTUnwrap(controller.niriEngine).policies.keepsStripEndsOnScreen, label)
         for index in 0 ..< count {
             let token = WindowToken(pid: 688_060, windowId: 688_900 + index)
             _ = WindowAdmissionTestSupport.track(token, in: workspaceId, controller: controller)

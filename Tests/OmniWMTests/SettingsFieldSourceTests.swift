@@ -29,8 +29,8 @@ final class SettingsFieldSourceTests: XCTestCase {
         local width = 8 -- é 🌓
         local settings: OmniWMSettings = {
             gaps = { size = 4, outer = { left = width / 2 } },
-            niri = { containerPrimarySpanPresets = { 0.25, 1 / width } },
-            workspaceBar = { iconOverrides = { ["com.sample.App"] = string.lower("X") } },
+            sizing = { presets = { 0.25, 1 / width } },
+            workspaceBar = { iconOverrides = { ["com.sample.App"] = "x" .. "y" } },
         }
         return settings
         """
@@ -38,8 +38,8 @@ final class SettingsFieldSourceTests: XCTestCase {
         sources.document = try SettingsLuauDocument(Data(source.utf8))
         for (paths, expression) in [
             ([["gaps", "outer"], ["gaps", "outer", "left"]], "width / 2"),
-            ([["niri", "containerPrimarySpanPresets"]], "1 / width"),
-            ([["workspaceBar", "iconOverrides", "com.sample.App"]], #"string.lower("X")"#)
+            ([["sizing", "presets"]], "1 / width"),
+            ([["workspaceBar", "iconOverrides", "com.sample.App"]], #""x" .. "y""#)
         ] {
             let sites = sources.sites(for: paths)
             XCTAssertEqual(sites.count, 1)
@@ -62,42 +62,6 @@ final class SettingsFieldSourceTests: XCTestCase {
         XCTAssertEqual(sites.count, 1)
         let site = try XCTUnwrap(sites.first)
         XCTAssertEqual((code as NSString).substring(with: site.selection(in: Data(code.utf8))), "outer")
-        let conditional = "if true then return { gaps = {} } else return {} end"
-        sources.document = try SettingsLuauDocument(Data(conditional.utf8))
-        let expressions = sources.sites(for: [["gaps", "size"]]).map {
-            (conditional as NSString).substring(with: $0.selection(in: Data(conditional.utf8)))
-        }
-        XCTAssertEqual(expressions, ["{ gaps = {} }", "{}"])
-    }
-
-    func testHostControlFindsOnlyItsOwnPermissionExpression() throws {
-        let source = """
-        return { shellPermissions = { widgets = {
-            { role = "component", name = "Weather", source = "local",
-              allowed = { "first.example", string.upper("other.example") }, denied = {} },
-        } } }
-        """
-        let sources = SettingsFieldSources()
-        let document = try SettingsLuauDocument(Data(source.utf8))
-        sources.document = document
-        let row = try XCTUnwrap(document.export.shellPermissions.widgets.indices.first)
-        let leaves = ["allowed", "denied"]
-        XCTAssertTrue(sources.sites(
-            for: [.shellPermissionsWidgets],
-            member: .index(row),
-            leaves: leaves,
-            element: "first.example"
-        ).isEmpty)
-        let site = try XCTUnwrap(sources.sites(
-            for: [.shellPermissionsWidgets],
-            member: .index(row),
-            leaves: leaves,
-            element: "other.example"
-        ).first)
-        XCTAssertEqual(
-            (source as NSString).substring(with: site.selection(in: document.source)),
-            #"string.upper("other.example")"#
-        )
     }
 
     func testSameValueReloadUpdatesTheMarkAndItsLine() throws {

@@ -73,7 +73,7 @@ extension DwindleLayoutEngine {
             guard ratio.isFinite, DwindleSettings.physicalRatios.contains(CGFloat(ratio)) else { return nil }
             snapshot.nodes.append(DwindleLayoutSnapshot.Node(
                 id: id, orientation: orientation, ratio: CGFloat(ratio), firstChild: nil, secondChild: nil,
-                tileId: nil, members: 0 ..< 0, active: nil, expansion: nil
+                tileId: nil, members: 0 ..< 0, active: nil
             ))
             guard let first = appendReplacementNode(request, state: state, at: &next, to: &snapshot) else { return nil }
             snapshot.nodes[slot].firstChild = first
@@ -96,7 +96,7 @@ extension DwindleLayoutEngine {
             } ?? UUID()
             snapshot.nodes.append(DwindleLayoutSnapshot.Node(
                 id: id, orientation: nil, ratio: 1, firstChild: nil, secondChild: nil, tileId: tileId,
-                members: members, active: request.members[members.lowerBound + active], expansion: nil
+                members: members, active: request.members[members.lowerBound + active]
             ))
         }
         return slot

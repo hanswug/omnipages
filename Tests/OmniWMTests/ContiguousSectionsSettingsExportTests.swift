@@ -12,11 +12,9 @@ final class ContiguousSectionsSettingsExportTests: XCTestCase {
             "borders.color": ["red", "green", "blue", "alpha"],
             "gestures": [
                 "scrollEnabled", "scrollSensitivity", "scrollModifierKey",
-                "fingerCount", "invertDirection", "trackpadScrollStyle",
-                "workspaceSwipeEnabled", "workspaceSwipeFingerCount", "workspaceSwipeAxis"
+                "fingerCount", "invertDirection", "trackpadScrollStyle"
             ],
-            "statusBar": ["showWorkspaceName", "showAppNames", "useWorkspaceId"],
-            "hiddenBar": ["enabled", "hiddenBundleIDs", "rehideIntervalSeconds"]
+            "statusBar": ["showWorkspaceName", "showAppNames", "useWorkspaceId"]
         ]
         for (section, keys) in sections {
             try SettingsLuauFixture.assertRequiredFields(keys, in: section)

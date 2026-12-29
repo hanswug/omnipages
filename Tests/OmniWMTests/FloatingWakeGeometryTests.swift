@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class FloatingWakeGeometryTests: XCTestCase {
     func testEarlyGeometryOnBothSidesOfWakePreservesTheExternalAnchor() throws {
-        let fixture = try NiriWorkspaceScrollFixture(windowCount: 1)
+        let fixture = try NiriViewportFixture(windowCount: 1)
         defer { fixture.stop() }
         let manager = fixture.manager
         let external = fixture.monitor
@@ -48,7 +48,7 @@ final class FloatingWakeGeometryTests: XCTestCase {
     }
 
     func testObservationWaitsForTheCommittedBoundsWhenDisplayIDIsUnchanged() throws {
-        let fixture = try NiriWorkspaceScrollFixture(windowCount: 1)
+        let fixture = try NiriViewportFixture(windowCount: 1)
         defer { fixture.stop() }
         let display = fixture.monitor
         let frame = insetFrame(on: display)
@@ -78,7 +78,7 @@ final class FloatingWakeGeometryTests: XCTestCase {
         return frame.insetBy(dx: frame.width / 8, dy: frame.height / 8)
     }
 
-    private func trackFloatingWindow(on fixture: NiriWorkspaceScrollFixture, frame: CGRect) -> WindowToken {
+    private func trackFloatingWindow(on fixture: NiriViewportFixture, frame: CGRect) -> WindowToken {
         let pid: pid_t = 95_302
         let token = WindowToken(pid: pid, windowId: Int(pid))
         _ = fixture.manager.addWindow(
@@ -90,7 +90,7 @@ final class FloatingWakeGeometryTests: XCTestCase {
     }
 
     private func observe(
-        _ frame: CGRect, from monitor: Monitor, token: WindowToken, fixture: NiriWorkspaceScrollFixture
+        _ frame: CGRect, from monitor: Monitor, token: WindowToken, fixture: NiriViewportFixture
     ) throws {
         fixture.controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(
             entry: try XCTUnwrap(fixture.manager.entry(for: token)),
@@ -100,7 +100,7 @@ final class FloatingWakeGeometryTests: XCTestCase {
     }
 
     private func frameWrites(
-        for token: WindowToken, on monitor: Monitor, fixture: NiriWorkspaceScrollFixture
+        for token: WindowToken, on monitor: Monitor, fixture: NiriViewportFixture
     ) -> [CGRect] {
         let refresh = fixture.controller.layoutRefreshController
         var plan = EffectPlan(workspacePlans: [WorkspaceLayoutPlan(

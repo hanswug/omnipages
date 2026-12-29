@@ -3,29 +3,6 @@
 
 import Foundation
 
-struct KeyboardFocusTarget {
-    let token: WindowToken
-    let axRef: AXWindowRef
-    let workspaceId: WorkspaceDescriptor.ID?
-    let isManaged: Bool
-
-    var pid: pid_t {
-        token.pid
-    }
-
-    var windowId: Int {
-        token.windowId
-    }
-}
-
-extension KeyboardFocusTarget: Equatable {
-    static func == (lhs: KeyboardFocusTarget, rhs: KeyboardFocusTarget) -> Bool {
-        lhs.token == rhs.token
-            && lhs.workspaceId == rhs.workspaceId
-            && lhs.isManaged == rhs.isManaged
-    }
-}
-
 enum ManagedFocusOrigin: Equatable {
     case keyboardOrProgrammatic
     case primaryNavigation

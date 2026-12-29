@@ -96,7 +96,6 @@ final class TabRailTopLayoutTests: XCTestCase {
             XCTAssertEqual(controller.layoutRefreshController.layoutState.activeRefresh?.reason, .layoutConfigChanged)
         }
 
-        settings.quakeTerminal.enabled = false
         for (position, expectedWidth) in steps {
             var exported = settings.toExport()
             exported.tabRailPosition = position

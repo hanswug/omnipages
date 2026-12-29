@@ -329,39 +329,6 @@ final class DwindleLayoutHistoryTests: XCTestCase {
         XCTAssertTrue(fixture.engine.isWindowFullscreen(fixture.first, in: fixture.workspace))
     }
 
-    func testHistoryRestoresTheEdgeExpansionReturnIntent() throws {
-        for orientation in [DwindleOrientation.horizontal, .vertical] {
-            let fixture = try Fixture(orientation: orientation)
-            let horizontal = orientation == .horizontal
-            let extent = horizontal ? fixture.screen.width : fixture.screen.height
-            let minimum = extent / 64 - fixture.engine.settings.innerGap / 2
-            fixture.engine.updateWindowConstraints(for: fixture.second, constraints: WindowSizeConstraints(
-                minSize: CGSize(width: horizontal ? minimum : 1, height: horizontal ? 1 : minimum),
-                maxSize: .zero, isFixed: false
-            ))
-            let before = fixture.engine.layoutSnapshot(in: fixture.workspace)
-            XCTAssertTrue(fixture.engine.toggleEdgeExpansion(
-                for: fixture.first,
-                edge: horizontal ? .right : .top,
-                in: fixture.workspace
-            ))
-            fixture.engine.recordLayoutChange(in: fixture.workspace, since: before)
-            XCTAssertNotNil(fixture.engine.stepLayoutHistory(.undo, in: fixture.workspace))
-            try fixture.assertFrames(ratio: 1)
-            XCTAssertNil(fixture.engine.root(for: fixture.workspace)?.edgeExpansion)
-            XCTAssertNotNil(fixture.engine.stepLayoutHistory(.redo, in: fixture.workspace))
-            XCTAssertEqual(fixture.engine.root(for: fixture.workspace)?.splitRatio, 63 / 32)
-            _ = fixture.engine.calculateLayout(for: fixture.workspace, screen: fixture.screen)
-            XCTAssertTrue(fixture.engine.toggleEdgeExpansion(
-                for: fixture.first,
-                edge: horizontal ? .right : .top,
-                in: fixture.workspace
-            ))
-            try fixture.assertFrames(ratio: 1)
-            XCTAssertNil(fixture.engine.root(for: fixture.workspace)?.edgeExpansion)
-        }
-    }
-
     func testActiveInteractionsRefuseHistoryWithoutConsumingAndWorkspacesStayIsolated() throws {
         let fixture = try Fixture(orientation: .horizontal)
         fixture.recordRatioChange(by: 1 / 4)

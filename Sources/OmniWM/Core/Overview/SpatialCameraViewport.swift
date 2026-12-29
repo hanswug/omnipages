@@ -53,8 +53,6 @@ struct SpatialCameraViewport: Sendable {
     let config: SpatialCameraConfig
     private(set) var current: SpatialCameraTransform
     private(set) var isTracking = false
-    private var initialTouchSpan: CGFloat?
-    private var initialScale: CGFloat = 1.0
     private static let minimumGestureScale: CGFloat = 0.01
     private static let maximumGestureScale: CGFloat = 100
     private var gestureScale: CGFloat = 1.0
@@ -68,7 +66,6 @@ struct SpatialCameraViewport: Sendable {
         isTracking = true
         rebaseAnchor(to: anchor)
         gestureScale = current.scale
-        initialTouchSpan = nil
     }
 
     mutating func updateMagnify(delta: CGFloat, anchor: CGPoint? = nil) {
@@ -84,21 +81,8 @@ struct SpatialCameraViewport: Sendable {
         current.translation.y += delta.y
     }
 
-    mutating func updateTouchSpan(distance: CGFloat, center: CGPoint) {
-        guard isTracking else { return }
-        rebaseAnchor(to: center)
-        guard let baseline = initialTouchSpan, baseline > 0 else {
-            initialTouchSpan = distance
-            initialScale = gestureScale
-            return
-        }
-        guard distance.isFinite else { return }
-        setGestureScale(initialScale * distance / baseline)
-    }
-
     mutating func endGesture(velocity: CGFloat = 0) -> SpatialCameraSettlement {
         isTracking = false
-        initialTouchSpan = nil
         let target: SpatialCameraSettlement
         if velocity > config.velocityThreshold {
             target = .focusedWindow
@@ -114,7 +98,6 @@ struct SpatialCameraViewport: Sendable {
 
     mutating func settle(at settlement: SpatialCameraSettlement) {
         isTracking = false
-        initialTouchSpan = nil
         switch settlement {
         case .focusedWindow:
             current.scale = config.maxScale

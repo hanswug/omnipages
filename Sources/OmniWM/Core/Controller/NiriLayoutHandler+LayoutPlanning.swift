@@ -95,12 +95,11 @@ extension NiriLayoutHandler {
             removalSeed: removalSeed,
             gap: gap,
             niriWorkingFrame: controller.niriWorkingFrame(
-                refreshInput.monitor.workingFrame, roomGapLimits: refreshInput.monitor.roomGapLimits, gap: gap
+                refreshInput.monitor.workingFrame, gap: gap
             ),
             fullscreenLayoutFrame: controller.niriFullscreenLayoutFrame(
                 refreshInput.monitor.fullscreenLayoutFrame,
                 workingFrame: refreshInput.monitor.workingFrame,
-                roomGapLimits: refreshInput.monitor.roomGapLimits,
                 area: (wsId, monitor),
                 gap: gap
             ),
@@ -120,8 +119,7 @@ extension NiriLayoutHandler {
         monitor: Monitor,
         animationTime: TimeInterval?,
         settlesAnimation: Bool,
-        edgeTuck: NiriEdgeTuck? = nil,
-        isInteractiveMove: Bool = false
+        edgeTuck: NiriEdgeTuck? = nil
     ) -> WorkspaceLayoutPlan {
         let sampledAnimationTime = settlesAnimation ? nil : animationTime
         let isSettled = settlesAnimation || (animationTime == nil && onDemandIsIdle(snapshot, engine: engine))
@@ -139,13 +137,12 @@ extension NiriLayoutHandler {
                 engine: engine,
                 workspaceId: snapshot.workspaceId,
                 canRestoreHiddenWorkspaceWindows: snapshot.isActiveWorkspace,
-                reassertHidden: (animationTime == nil || settlesAnimation) && !isInteractiveMove,
+                reassertHidden: (animationTime == nil || settlesAnimation),
                 excludedTokens: snapshot.excludedTokens,
                 pendingParkWindowIds: controller?.axManager.pendingParks(includingMoved: animationTime == nil) ?? [],
                 settledContext: isSettled ? (snapshot.monitor, snapshot.viewportState) : nil
             )
         )
-        diff.showsSharedEdgePreviews = snapshot.showsSharedEdgePreviews
         diff.edgeHiddenFrames = edgeHiddenFrames(engine: engine, snapshot: snapshot)
         if shouldPreparePictures(snapshot: snapshot, animationTime: sampledAnimationTime) {
             diff.picturePreparation = picturePreparation(
@@ -158,8 +155,7 @@ extension NiriLayoutHandler {
         if animationTime != nil {
             diff.tabRailGeometryCommands = niriTabRailGeometryCommands(
                 engine: engine, workspaceId: snapshot.workspaceId, monitor: snapshot.monitor,
-                mode: controller?.settings.tabRailModeUntracked ?? .reserved,
-                showsSharedEdgePreviews: snapshot.showsSharedEdgePreviews
+                mode: controller?.settings.tabRailModeUntracked ?? .reserved
             )
         }
 
@@ -172,7 +168,6 @@ extension NiriLayoutHandler {
             diff: diff,
             isAnimationTick: sampledAnimationTime != nil,
             isInteractiveResize: isInteractiveResize,
-            isInteractiveMove: isInteractiveMove,
             isActiveWorkspace: snapshot.isActiveWorkspace
         )
     }

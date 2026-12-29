@@ -14,20 +14,6 @@ extension CommandHandler {
                 frontmostAppPidProvider: frontmostAppPidProvider,
                 frontmostFocusedWindowTokenProvider: frontmostFocusedWindowTokenProvider
             ))
-        case .downOrLeft:
-            controller.niriLayoutHandler.focusDownOrLeftInNiri()
-        case .upOrRight:
-            controller.niriLayoutHandler.focusUpOrRightInNiri()
-        case let .windowInColumn(index):
-            controller.niriLayoutHandler.focusWindowInColumnInNiri(index: index)
-        case .windowTop:
-            controller.niriLayoutHandler.focusWindowTopInNiri()
-        case .windowBottom:
-            controller.niriLayoutHandler.focusWindowBottomInNiri()
-        case .windowDownOrTop:
-            focusWindowWrapping(direction: .down)
-        case .windowUpOrBottom:
-            focusWindowWrapping(direction: .up)
         case .windowOrWorkspaceDown:
             controller.niriLayoutHandler.focusWindowOrWorkspaceInNiri(direction: .down)
         case .windowOrWorkspaceUp:
@@ -36,22 +22,11 @@ extension CommandHandler {
             controller.niriLayoutHandler.focusColumnFirstInNiri()
         case .columnLast:
             controller.niriLayoutHandler.focusColumnLastInNiri()
-        case let .column(index):
-            controller.niriLayoutHandler.focusColumnInNiri(index: index)
-        case let .alignColumn(alignment):
-            return controller.niriLayoutHandler.alignColumn(alignment) ? .executed : .noChange
-        case .centerVisibleColumns:
-            controller.niriLayoutHandler.centerVisibleColumns()
         }
         return .executed
     }
 
     func perform(_ action: WorkspaceAction, source: Source, controller: WMController) -> ExternalCommandResult {
-        if detachesWindow(action), let token = controller.focusedManagedTokenForCommand(),
-           controller.workspaceManager.entry(for: token)?.target.hostedMetadata?.role.parent != nil
-        {
-            return .attachedWindow
-        }
         let navigation = controller.workspaceNavigationHandler
         switch action {
         case let .moveToMonitor(direction):
@@ -137,31 +112,6 @@ extension CommandHandler {
         return workspaceManager.activeWorkspaceOrFirst(on: monitorId)?.id == origin.id ? .noChange : .executed
     }
 
-    private func detachesWindow(_ action: WorkspaceAction) -> Bool {
-        switch action {
-        case .moveToMonitor,
-             .moveTo,
-             .moveToOnMonitor,
-             .moveUp,
-             .moveDown,
-             .moveToSlot:
-            true
-        case .switchTo,
-             .switchAnywhere,
-             .setLayout,
-             .switchSlot,
-             .next,
-             .previous,
-             .moveWorkspaceToMonitor,
-             .swapWithMonitor,
-             .backAndForth,
-             .toggleLayout,
-             .padding,
-             .newWindows:
-            false
-        }
-    }
-
     private func moveActiveWorkspace(
         toMonitor direction: Direction, on monitorId: Monitor.ID?, controller: WMController
     ) {
@@ -175,10 +125,6 @@ extension CommandHandler {
         widening changeStart: inout NiriLayoutChangeStart?
     ) -> ExternalCommandResult {
         switch action {
-        case .down:
-            moveWindowWithinContainer(direction: .down)
-        case .up:
-            moveWindowWithinContainer(direction: .up)
         case .downOrToWorkspaceDown:
             controller.niriLayoutHandler.moveWindowOrToAdjacentWorkspace(direction: .down, widening: &changeStart)
         case .upOrToWorkspaceUp:
@@ -187,10 +133,6 @@ extension CommandHandler {
             return controller.niriLayoutHandler.consumeOrExpelWindow(direction: .left) ? .executed : .noChange
         case .consumeOrExpelRight:
             return controller.niriLayoutHandler.consumeOrExpelWindow(direction: .right) ? .executed : .noChange
-        case .consumeIntoColumn:
-            return controller.niriLayoutHandler.consumeWindowIntoColumn() ? .executed : .noChange
-        case .expelFromColumn:
-            return controller.niriLayoutHandler.expelWindowFromColumn() ? .executed : .noChange
         }
         return .executed
     }
@@ -207,8 +149,6 @@ extension CommandHandler {
             controller.niriLayoutHandler.moveColumnToFirst()
         case .moveToLast:
             controller.niriLayoutHandler.moveColumnToLast()
-        case let .moveToIndex(index):
-            controller.niriLayoutHandler.moveColumn(toOneBasedIndex: index)
         case .toggleTabbed:
             toggleColumnTabbedInNiri()
         }
@@ -226,11 +166,6 @@ extension CommandHandler {
     }
 
     func perform(_ action: IPCFullscreenCommand, controller: WMController) -> ExternalCommandResult {
-        if let token = controller.focusedManagedTokenForCommand(),
-           controller.workspaceManager.entry(for: token)?.target.hostedMetadata?.role.parent != nil
-        {
-            return .attachedWindow
-        }
         switch action {
         case .managed:
             toggleFullscreen()
@@ -247,13 +182,13 @@ extension CommandHandler {
         case .cycleSizeBackward:
             layoutHandler(as: LayoutSizable.self)?.cycleSize(forward: false)
         case .cycleWindowPrimarySpanForward:
-            controller.niriLayoutHandler.cycleWindowPrimarySpan(forward: true)
+            return cycleSpan(.horizontal, forward: true)
         case .cycleWindowPrimarySpanBackward:
-            controller.niriLayoutHandler.cycleWindowPrimarySpan(forward: false)
+            return cycleSpan(.horizontal, forward: false)
         case .cycleWindowSecondarySpanForward:
-            controller.niriLayoutHandler.cycleWindowSecondarySpan(forward: true)
+            return cycleSpan(.vertical, forward: true)
         case .cycleWindowSecondarySpanBackward:
-            controller.niriLayoutHandler.cycleWindowSecondarySpan(forward: false)
+            return cycleSpan(.vertical, forward: false)
         case .toggleContainerFullPrimarySpan:
             controller.niriLayoutHandler.toggleContainerFullPrimarySpan()
         case .expandContainerToAvailablePrimarySpan:
@@ -262,15 +197,15 @@ extension CommandHandler {
             controller.niriLayoutHandler.resetWindowSecondarySpan()
         case let .resizeContainerPrimarySpan(grow):
             controller.niriLayoutHandler.setContainerPrimarySpan(
-                niriResizeChange(grow: grow, controller: controller)
+                controller.settings.sizing.change(grow: grow)
             )
         case let .resizeWindowPrimarySpan(grow):
             controller.niriLayoutHandler.setWindowPrimarySpan(
-                niriResizeChange(grow: grow, controller: controller)
+                controller.settings.sizing.change(grow: grow)
             )
         case let .resizeWindowSecondarySpan(grow):
             controller.niriLayoutHandler.setWindowSecondarySpan(
-                niriResizeChange(grow: grow, controller: controller)
+                controller.settings.sizing.change(grow: grow)
             )
         case let .setContainerPrimarySpan(change):
             controller.niriLayoutHandler.setContainerPrimarySpan(change)
@@ -300,8 +235,8 @@ extension CommandHandler {
         }
     }
 
-    private func niriResizeChange(grow: Bool, controller: WMController) -> NiriSizeChange {
-        .adjustProportion(CGFloat(controller.settings.niri.resizeStepPercent) * (grow ? 1 : -1))
+    private func cycleSpan(_ axis: DwindleOrientation, forward: Bool) -> ExternalCommandResult {
+        layoutHandler(as: LayoutSizable.self)?.cycleSpan(axis, forward: forward) == true ? .executed : .noChange
     }
 
     func perform(_ action: DwindleAction, controller: WMController) -> ExternalCommandResult {
@@ -313,15 +248,11 @@ extension CommandHandler {
         case .swapSplit:
             controller.dwindleLayoutHandler.swapSplitInDwindle()
         case let .resizeAlongAxis(orientation, grow):
-            controller.dwindleLayoutHandler.resizeAlongAxisInDwindle(orientation: orientation, grow: grow)
+            layoutHandler(as: LayoutSizable.self)?.stepSpan(orientation, grow: grow) == true
         case let .resizeFocusedWindow(grow):
             controller.dwindleLayoutHandler.resizeFocusedWindowInDwindle(grow: grow)
         case let .resizeInDirection(direction):
             controller.dwindleLayoutHandler.resizeInDirectionInDwindle(direction: direction)
-        case let .preselect(direction):
-            controller.dwindleLayoutHandler.preselectInDwindle(direction: direction)
-        case .preselectClear:
-            controller.dwindleLayoutHandler.clearPreselectInDwindle()
         }
         return changed ? .executed : .noChange
     }
@@ -337,37 +268,13 @@ extension CommandHandler {
         }
     }
 
-    func perform(_ action: IPCMediaCommand, controller: WMController) {
-        switch action {
-        case .volumeUp:
-            ShellAudio.perform(.change(percent: ShellVolumeCommand.step), appVolumes: controller.appVolumeMixer)
-        case .volumeDown:
-            ShellAudio.perform(.change(percent: -ShellVolumeCommand.step), appVolumes: controller.appVolumeMixer)
-        case .volumeMute:
-            ShellAudio.perform(.toggleMute, appVolumes: controller.appVolumeMixer)
-        case .playPause:
-            controller.mediaController.perform(.toggle)
-        case .next:
-            controller.mediaController.perform(.next)
-        case .previous:
-            controller.mediaController.perform(.previous)
-        }
-    }
-
     func perform(_ action: IPCPresentationCommand, controller: WMController) -> ExternalCommandResult {
         switch action {
         case .workspaceBar:
             controller.toggleWorkspaceBarVisibility()
-        case .hiddenBar:
-            controller.toggleHiddenBarPanel()
-        case .quakeTerminal:
-            guard controller.settings.quakeTerminal.enabled else { return .ignoredDisabled }
-            controller.toggleQuakeTerminal()
         case .overview:
             guard controller.settings.overview.enabled else { return .ignoredDisabled }
             controller.toggleOverview()
-        case .systemStats:
-            controller.toggleSystemStats()
         }
         return .executed
     }

@@ -60,31 +60,23 @@ final class NiriStructuralOrderTests: XCTestCase {
     }
 
     func testConsumeAndExpelRaiseOnlySelectedTile() throws {
-        for directional in [true, false] {
-            let order = Order()
-            let controller = try makeController(order)
-            order.above = [order.neighbor]
-            let handler = controller.niriLayoutHandler
-            let consumed = directional ? handler.consumeOrExpelWindow(direction: .right) : handler
-                .consumeWindowIntoColumn()
-            XCTAssertTrue(consumed)
-            XCTAssertEqual(order.raises, [order.selected])
-            let job = try XCTUnwrap(order.jobs.first)
-            XCTAssertNil(controller.intentLedger.completeDeferredRetryRaise(job: job))
-            let expelled = directional ? handler.consumeOrExpelWindow(direction: .left) : handler
-                .expelWindowFromColumn()
-            XCTAssertTrue(expelled)
-            XCTAssertEqual(order.raises, [order.selected, order.selected])
-            XCTAssertNil(controller.intentLedger.activeManagedRequest)
-        }
+        let order = Order()
+        let controller = try makeController(order)
+        order.above = [order.neighbor]
+        let handler = controller.niriLayoutHandler
+        XCTAssertTrue(handler.consumeOrExpelWindow(direction: .right))
+        XCTAssertEqual(order.raises, [order.selected])
+        let job = try XCTUnwrap(order.jobs.first)
+        XCTAssertNil(controller.intentLedger.completeDeferredRetryRaise(job: job))
+        XCTAssertTrue(handler.consumeOrExpelWindow(direction: .left))
+        XCTAssertEqual(order.raises, [order.selected, order.selected])
+        XCTAssertNil(controller.intentLedger.activeManagedRequest)
     }
 
     func testNoRaiseAboveFloatingWindowOrForTopmostTileOrUnknownOrder() throws {
         let order = Order()
         let controller = try makeController(order)
         let handler = controller.niriLayoutHandler
-        XCTAssertFalse(handler.expelWindowFromColumn())
-        XCTAssertTrue(order.visits.isEmpty)
         handler.moveColumn(direction: .right)
         XCTAssertEqual(order.visits, [order.selected.windowId])
         let workspace = try XCTUnwrap(controller.activeWorkspace()?.id)
@@ -118,7 +110,6 @@ final class NiriStructuralOrderTests: XCTestCase {
         )
         controller.axEventHandler.frontmostApplicationPIDProvider = { order.selected.pid }
         controller.settings.animationsEnabled = true
-        controller.settings.niri.shrinkToFit = false
         controller.layoutRefreshController.displayLinkActivationForTests = { _ in true }
         controller.layoutRefreshController.layoutState.hasCompletedInitialRefresh = true
         let manager = controller.workspaceManager

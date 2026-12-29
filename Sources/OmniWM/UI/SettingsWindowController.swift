@@ -10,7 +10,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     private let presenter: HostedWindowPresenter
     private let navigation = SettingsNavigationModel()
-    private let windowCornerPreferences = GlobalWindowCornerPreferences()
 
     init(presenter: HostedWindowPresenter = HostedWindowPresenter()) {
         self.presenter = presenter
@@ -25,37 +24,31 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         controller: WMController,
         section: SettingsSection? = nil,
         anchor: String? = nil,
-        presentMonitorSetup: Bool = false,
+        itemID: String? = nil,
         appRuleDraft: AppRuleDraft? = nil
     ) {
-        windowCornerPreferences.refresh()
-        controller.workspaceBarManager.updateShellPermissions(settings, reloadingManagedPolicy: true)
-        if presentMonitorSetup {
-            navigation.requestMonitorSetupPresentation()
-        } else if let section {
-            navigation.request(SettingsRoute(section: section, anchor: anchor))
+        if let section {
+            navigation.request(SettingsRoute(section: section, anchor: anchor, itemID: itemID))
         }
         if let appRuleDraft { navigation.presentRuleDraft(appRuleDraft) }
 
         if let window = presenter.window,
-           controller.shellAppWindowManager.showSettingsWindow(window, shouldClose: closeGuard(for: window))
+           controller.settingsWindowManager.show(window, shouldClose: closeGuard(for: window))
         {
             return
         }
 
         presenter.present(
-            title: "OmniHW Settings",
+            title: "OmniPages Settings",
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             contentSize: NSSize(width: 1040, height: 792),
             minSize: NSSize(width: 760, height: 560),
             configure: { [weak self] window in
                 window.delegate = self
-                controller.workspaceBarManager.shellConfiguration.formulaConfirmation = settings.formulaConfirmation
                 settings.formulaConfirmation.canPresent = { [weak window] in
                     guard let window else { return false }
                     return window.isKeyWindow || window.attachedSheet?.isKeyWindow == true
                 }
-                self?.navigation.closeWindow = { [weak window] in window?.close() }
             },
             onWillClose: { [weak self] in
                 settings.formulaConfirmation.canPresent = nil
@@ -64,13 +57,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             },
             onPresented: { [weak self] window in
                 guard let self else { return }
-                controller.shellAppWindowManager.showSettingsWindow(window, shouldClose: closeGuard(for: window))
+                controller.settingsWindowManager.show(window, shouldClose: closeGuard(for: window))
             },
             content: {
                 SettingsView(
                     settings: settings,
                     controller: controller,
-                    windowCornerPreferences: windowCornerPreferences,
                     navigation: navigation
                 )
             }
@@ -85,7 +77,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if navigation.leaveGuard?(nil) == true { return false }
         guard navigation.ruleEditorState.isDirty else { return true }
         let alert = NSAlert()
         alert.messageText = "Discard unsaved changes?"

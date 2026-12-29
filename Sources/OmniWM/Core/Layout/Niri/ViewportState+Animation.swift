@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension ViewportState {
@@ -36,7 +36,6 @@ extension ViewportState {
 
     mutating func reset() {
         preservesGestureOffset = false
-        explicitlyAlignedNodeId = nil
         activeColumnIndex = 0
         jumpOffset(to: 0.0)
         selectedNodeId = nil

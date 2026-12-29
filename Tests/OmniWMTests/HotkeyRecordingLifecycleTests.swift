@@ -11,7 +11,7 @@ final class HotkeyRecordingLifecycleTests: XCTestCase {
     func testScrollingRecordingRowOffscreenCancelsRecording() async throws {
         let bindings = HotkeyBindingRegistry.defaults()
         let binding = try XCTUnwrap(bindings.first)
-        let state = RecordingState(target: .chord(binding.id))
+        let state = RecordingState(actionId: binding.id)
         let focused = expectation(description: "Native recorder receives keyboard focus")
         let cancelled = expectation(description: "Offscreen recording is cancelled")
         let window = RecordingWindow(
@@ -23,7 +23,7 @@ final class HotkeyRecordingLifecycleTests: XCTestCase {
         defer { window.orderOut(nil) }
         window.onRecorderFocused = { focused.fulfill() }
         let host = NSHostingView(rootView: RecordingFixture(state: state, bindings: bindings) {
-            state.target = nil
+            state.actionId = nil
             cancelled.fulfill()
         })
         window.contentView = host
@@ -33,7 +33,7 @@ final class HotkeyRecordingLifecycleTests: XCTestCase {
         let recorder = try XCTUnwrap(window.firstResponder as? KeyRecorderNSView)
         let scroll = try XCTUnwrap(recorder.enclosingScrollView)
         let document = try XCTUnwrap(scroll.documentView)
-        XCTAssertEqual(state.target, .chord(binding.id))
+        XCTAssertEqual(state.actionId, binding.id)
         scroll.contentView.scroll(to: CGPoint(
             x: 0,
             y: max(0, document.bounds.height - scroll.contentView.bounds.height)
@@ -42,7 +42,7 @@ final class HotkeyRecordingLifecycleTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
         await fulfillment(of: [cancelled], timeout: failureBound)
 
-        XCTAssertNil(state.target)
+        XCTAssertNil(state.actionId)
         XCTAssertFalse(window.firstResponder === recorder)
     }
 }
@@ -50,10 +50,10 @@ final class HotkeyRecordingLifecycleTests: XCTestCase {
 @MainActor
 @Observable
 private final class RecordingState {
-    var target: HotkeyRecordingTarget?
+    var actionId: String?
 
-    init(target: HotkeyRecordingTarget?) {
-        self.target = target
+    init(actionId: String?) {
+        self.actionId = actionId
     }
 }
 
@@ -68,20 +68,15 @@ private struct RecordingFixture: View {
                 ForEach(bindings) { binding in
                     HotkeyBindingRow(
                         binding: binding,
-                        recordingTarget: $state.target,
+                        recordingActionId: $state.actionId,
                         failureReason: nil,
-                        modeKeyFailure: nil,
-                        showsModeKey: false,
                         pausedDuringSecureInput: false,
-                        isHyperActive: { false },
-                        onStartChordRecording: { state.target = .chord($0) },
+                        onStartChordRecording: { state.actionId = $0 },
                         onChordCaptured: { _, _ in },
                         onCancelRecording: onCancel,
                         onClearBinding: { _ in },
                         onResetBindings: { _ in },
-                        onSetSide: { _, _ in },
-                        onModeKeyCaptured: { _, _ in },
-                        onClearModeKey: { _ in }
+                        onSetSide: { _, _ in }
                     )
                 }
             }

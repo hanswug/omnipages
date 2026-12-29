@@ -606,7 +606,6 @@ final class MultitouchLifecycleTests: XCTestCase {
         let harness = makeHarness([FakeMultitouchBackend.enumeration([deviceA])])
         let controller = WindowAdmissionTestSupport.controller(prefix: "MultitouchMetricsDisable")
         controller.settings.gestures.scrollEnabled = true
-        controller.settings.gestures.workspaceSwipeEnabled = false
         controller.hasStartedServices = true
         let handler = controller.mouseEventHandler
 
@@ -641,7 +640,6 @@ final class MultitouchLifecycleTests: XCTestCase {
         ])
         let controller = WindowAdmissionTestSupport.controller(prefix: "MultitouchDisableRecovery")
         controller.settings.gestures.scrollEnabled = true
-        controller.settings.gestures.workspaceSwipeEnabled = false
         controller.hasStartedServices = true
         let handler = controller.mouseEventHandler
         var replacementCreations = 0
@@ -962,9 +960,6 @@ final class MultitouchLifecycleTests: XCTestCase {
         let gestures = controller.settings.gestures
         gestures.scrollEnabled = true
         gestures.fingerCount = .three
-        gestures.workspaceSwipeEnabled = false
-        gestures.windowMoveEnabled = false
-        gestures.windowResizeEnabled = false
         let handler = controller.mouseEventHandler
         XCTAssertTrue(handler.installMultitouchSource(harness.source))
         try await runNext(harness)

@@ -38,7 +38,6 @@ final class TabBarIntegrationTests: NiriInteractionTestCase {
         let controller = WindowAdmissionTestSupport.controller(prefix: "TabBarIntegrationTests")
         controller.settings.borders.focusFeedback = .off
         controller.settings.workspaceBar.enabled = false
-        controller.settings.island.enabled = false
         controller.motionPolicy.animationsEnabled = false
         let monitor = Monitor(
             id: .init(displayId: 20_031), displayId: 20_031, frame: workingFrame, visibleFrame: workingFrame,

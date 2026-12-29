@@ -354,7 +354,7 @@ extension BorderGradientDirection {
     }
 }
 
-private struct BorderColorOverrideRow: View {
+struct BorderColorOverrideRow: View {
     let title: String
     @Binding var color: SettingsColor?
     let initialColor: SettingsColor

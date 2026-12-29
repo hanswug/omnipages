@@ -8,13 +8,13 @@ struct CommandPaletteSettingsTab: View {
 
     var body: some View {
         Form {
-            Section("Opening") {
-                Toggle("Show Results on Open", isOn: Bindable(settings.commandPalette).openExpanded)
-                    .settingsField(.commandPaletteOpenExpanded)
+            Section("Favorites") {
                 SettingsCaption(
-                    "The palette opens with its results showing, so you can pick one with the arrow keys without typing first."
+                    "Pin a command with ⌘D or from its right-click menu. Pinned commands come first, "
+                        + "in the order you pinned them."
                 )
             }
+            .id("Favorites")
         }
         .formStyle(.grouped)
     }

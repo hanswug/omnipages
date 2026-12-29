@@ -21,7 +21,7 @@ final class HostedWindowObservationTests: XCTestCase {
         let request = try XCTUnwrap(controller.focusWindow(token))
         XCTAssertEqual(controller.intentLedger.activeManagedRequest?.requestId, request.requestId)
 
-        controller.shellAppWindowManager.windowDidBecomeKey(notification(window))
+        controller.settingsWindowManager.windowDidBecomeKey(notification(window))
 
         XCTAssertEqual(controller.workspaceManager.nativeManagedFocusToken, token)
         XCTAssertNil(controller.intentLedger.activeManagedRequest)
@@ -43,15 +43,15 @@ final class HostedWindowObservationTests: XCTestCase {
         let request = try XCTUnwrap(controller.focusWindow(currentToken))
         previous.reportsKey = false
 
-        controller.shellAppWindowManager.windowDidBecomeKey(notification(previous))
+        controller.settingsWindowManager.windowDidBecomeKey(notification(previous))
         XCTAssertEqual(controller.intentLedger.activeManagedRequest?.requestId, request.requestId)
         XCTAssertNotEqual(controller.workspaceManager.nativeManagedFocusToken, previousToken)
 
         previous.reportsKey = true
-        controller.shellAppWindowManager.windowDidBecomeKey(notification(previous))
+        controller.settingsWindowManager.windowDidBecomeKey(notification(previous))
         XCTAssertEqual(controller.intentLedger.activeManagedRequest?.requestId, request.requestId)
         XCTAssertNotEqual(controller.workspaceManager.nativeManagedFocusToken, previousToken)
-        controller.shellAppWindowManager.windowDidBecomeKey(notification(current))
+        controller.settingsWindowManager.windowDidBecomeKey(notification(current))
         XCTAssertEqual(controller.workspaceManager.nativeManagedFocusToken, currentToken)
     }
 
@@ -68,9 +68,9 @@ final class HostedWindowObservationTests: XCTestCase {
         window.reportsKey = true
         window.reportsMinimized = true
 
-        controller.shellAppWindowManager.windowDidBecomeKey(notification(window))
-        controller.shellAppWindowManager.windowDidMiniaturize(notification(window))
-        controller.shellAppWindowManager.windowDidResize(notification(window))
+        controller.settingsWindowManager.windowDidBecomeKey(notification(window))
+        controller.settingsWindowManager.windowDidMiniaturize(notification(window))
+        controller.settingsWindowManager.windowDidResize(notification(window))
 
         XCTAssertEqual(controller.workspaceManager.worldSeq, sequence)
         XCTAssertNil(controller.workspaceManager.entry(for: token))
@@ -86,12 +86,12 @@ final class HostedWindowObservationTests: XCTestCase {
         let token = try admit(window, controller: controller)
         window.reportsMinimized = true
 
-        controller.shellAppWindowManager.windowDidMiniaturize(notification(window))
+        controller.settingsWindowManager.windowDidMiniaturize(notification(window))
 
         XCTAssertEqual(controller.workspaceManager.entry(for: token)?.observedState.isMinimized, true)
         XCTAssertFalse(controller.axManager.isWindowNativeSuppressed(token))
         window.reportsMinimized = false
-        controller.shellAppWindowManager.windowDidDeminiaturize(notification(window))
+        controller.settingsWindowManager.windowDidDeminiaturize(notification(window))
         XCTAssertEqual(controller.workspaceManager.entry(for: token)?.observedState.isMinimized, false)
         XCTAssertFalse(controller.axManager.isWindowNativeSuppressed(token))
     }
@@ -108,7 +108,7 @@ final class HostedWindowObservationTests: XCTestCase {
             let token: WindowToken
             if hosted {
                 token = try admit(window, controller: controller)
-                controller.shellAppWindowManager.liveResizeStarts[token] = window.frame
+                controller.settingsWindowManager.liveResizeStarts[token] = window.frame
             } else {
                 token = WindowToken(pid: getpid(), windowId: window.windowNumber)
                 _ = WindowAdmissionTestSupport.track(token, in: workspace, controller: controller)
@@ -123,8 +123,8 @@ final class HostedWindowObservationTests: XCTestCase {
                 controller.layoutRefreshController.resetState()
                 window.reportsMinimized = minimized
                 if hosted {
-                    if minimized { controller.shellAppWindowManager.windowDidMiniaturize(notification(window)) }
-                    else { controller.shellAppWindowManager.windowDidDeminiaturize(notification(window)) }
+                    if minimized { controller.settingsWindowManager.windowDidMiniaturize(notification(window)) }
+                    else { controller.settingsWindowManager.windowDidDeminiaturize(notification(window)) }
                 } else {
                     XCTAssertTrue(controller.axEventHandler.updateWindowMinimizedState(minimized, token: token))
                 }
@@ -136,7 +136,7 @@ final class HostedWindowObservationTests: XCTestCase {
                 XCTAssertNil(controller.workspaceManager.pendingFocusedToken)
                 XCTAssertEqual(refresh?.reason, minimized ? .windowMinimized : .windowDeminiaturized)
                 XCTAssertEqual(refresh?.affectedWorkspaceIds, [workspace])
-                XCTAssertNil(controller.shellAppWindowManager.liveResizeStarts[token])
+                XCTAssertNil(controller.settingsWindowManager.liveResizeStarts[token])
             }
         }
     }
@@ -151,13 +151,13 @@ final class HostedWindowObservationTests: XCTestCase {
         let token = try admit(window, controller: controller)
         let sequence = controller.workspaceManager.worldSeq
         let target = initialFrame.offsetBy(dx: initialFrame.width, dy: initialFrame.height)
-        XCTAssertTrue(controller.shellAppWindowManager.setFrame(target, for: token))
+        XCTAssertTrue(controller.settingsWindowManager.setFrame(target, for: token))
         XCTAssertEqual(controller.workspaceManager.worldSeq, sequence)
-        controller.shellAppWindowManager.applyingFrames.insert(token)
-        defer { controller.shellAppWindowManager.applyingFrames.remove(token) }
+        controller.settingsWindowManager.applyingFrames.insert(token)
+        defer { controller.settingsWindowManager.applyingFrames.remove(token) }
 
-        controller.shellAppWindowManager.windowDidResize(notification(window))
-        controller.shellAppWindowManager.windowDidMove(notification(window))
+        controller.settingsWindowManager.windowDidResize(notification(window))
+        controller.settingsWindowManager.windowDidMove(notification(window))
 
         XCTAssertEqual(controller.workspaceManager.worldSeq, sequence)
         XCTAssertEqual(controller.workspaceManager.entry(for: token)?.observedState.frame, initialFrame)
@@ -222,7 +222,7 @@ final class HostedWindowObservationTests: XCTestCase {
             )
         )
         controller.hasStartedServices = true
-        controller.shellAppWindowManager.activateApplication = {}
+        controller.settingsWindowManager.activateApplication = {}
         return controller
     }
 
@@ -236,7 +236,7 @@ final class HostedWindowObservationTests: XCTestCase {
 
     private func admit(_ window: NSWindow, controller: WMController) throws -> WindowToken {
         let workspace = try XCTUnwrap(controller.workspaceManager.workspaceId(for: "1", createIfMissing: true))
-        return try XCTUnwrap(controller.shellAppWindowManager.admit(
+        return try XCTUnwrap(controller.settingsWindowManager.register(
             window,
             metadata: HostedWindowMetadata(
                 appId: "observations",

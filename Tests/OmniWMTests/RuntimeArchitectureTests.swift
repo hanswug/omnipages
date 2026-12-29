@@ -768,16 +768,11 @@ final class RuntimeArchitectureTests: XCTestCase {
     }
 
     @MainActor
-    func testInterruptingNiriScrollForResizeDropsDeferredWarp() throws {
-        try assertNiriFocusWarpAfterScroll(.resize)
-    }
-
-    @MainActor
     func testHidingTheFocusedAppDuringNiriScrollDropsDeferredWarp() throws {
         try assertNiriFocusWarpAfterScroll(.appHidden)
     }
 
-    private enum ScrollEnd { case settled, neighborMinimized, neighborHidden, resize, appHidden }
+    private enum ScrollEnd { case settled, neighborMinimized, neighborHidden, appHidden }
 
     @MainActor
     private func addFocusWarpNeighbor(
@@ -788,19 +783,6 @@ final class RuntimeArchitectureTests: XCTestCase {
             AXWindowRef(element: AXUIElementCreateApplication(765_714), windowId: 765_814),
             pid: 765_714, windowId: 765_814, to: workspaceId
         )
-    }
-
-    @MainActor
-    private func beginFocusWarpResize(_ controller: WMController, entry: WindowState) throws {
-        let engine = try XCTUnwrap(controller.niriEngine)
-        let node = try XCTUnwrap(engine.findNode(for: entry.token, in: entry.workspaceId))
-        let frame = try XCTUnwrap(node.renderedFrame)
-        let began = controller.workspaceManager.withEngineMutationScope(in: entry.workspaceId) {
-            controller.mouseEventHandler.beginNiriResize(
-                window: node, engine: engine, wsId: entry.workspaceId, at: frame.center, source: .mouse(.right)
-            )
-        }
-        XCTAssertTrue(began)
     }
 
     @MainActor
@@ -842,8 +824,6 @@ final class RuntimeArchitectureTests: XCTestCase {
             let neighbor = addFocusWarpNeighbor(controller, in: workspaceId)
             controller.axEventHandler.handleAppHidden(pid: neighbor.pid)
             XCTAssertTrue(controller.workspaceManager.isAppHidden(neighbor))
-        case .resize:
-            try beginFocusWarpResize(controller, entry: fixture.entry)
         case .appHidden:
             controller.axEventHandler.handleAppHidden(pid: token.pid)
             XCTAssertTrue(controller.workspaceManager.isAppHidden(token))
@@ -860,10 +840,7 @@ final class RuntimeArchitectureTests: XCTestCase {
 
         let settledFrame = try XCTUnwrap(controller.preferredKeyboardFocusFrame(for: token))
         XCTAssertNotEqual(movingFrame.center, settledFrame.center)
-        XCTAssertEqual(
-            warpedPoints,
-            end == .resize ? [] : [ScreenCoordinateSpace.toWindowServer(point: settledFrame.center)]
-        )
+        XCTAssertEqual(warpedPoints, [ScreenCoordinateSpace.toWindowServer(point: settledFrame.center)])
     }
 
     @MainActor
@@ -894,7 +871,7 @@ final class RuntimeArchitectureTests: XCTestCase {
     @MainActor
     func testSettledNiriWarpWaitsForPendingFocusOnAnotherDisplay() throws {
         enum Outcome: CaseIterable {
-            case minimized, confirmed, pointerInside, pointerClick, disabled, resize, neighborHidden
+            case minimized, confirmed, pointerInside, pointerClick, disabled, neighborHidden
         }
         for outcome in Outcome.allCases {
             let fixture = try Self.managedNiriActivationFixture(
@@ -934,11 +911,6 @@ final class RuntimeArchitectureTests: XCTestCase {
                 if outcome == .pointerInside { controller.currentMouseLocation = { frame.center } }
                 if outcome == .pointerClick { controller.axEventHandler.noteUnmanagedPointerClick() }
                 if outcome == .disabled { controller.setMoveMouseToFocusedWindow(false) }
-                if outcome == .resize {
-                    XCTAssertEqual(controller.deferredNiriFocusWarp?.token, fixture.entry.token)
-                    try beginFocusWarpResize(controller, entry: fixture.entry)
-                    XCTAssertNil(controller.deferredNiriFocusWarp)
-                }
                 if outcome == .neighborHidden {
                     let neighbor = addFocusWarpNeighbor(controller, in: workspaceId)
                     XCTAssertEqual(controller.deferredNiriFocusWarp?.token, fixture.entry.token)
@@ -1187,7 +1159,7 @@ final class RuntimeArchitectureTests: XCTestCase {
     }
 
     @MainActor
-    func testMouseMovesAreNeededOnlyForFocusFollowsMouseOrMultiDisplayWarp() {
+    func testMouseMovesAreNeededForFocusFollowsMouse() {
         let controller = WindowAdmissionTestSupport.controller(prefix: "MouseMoveDemand")
         let handler = controller.mouseEventHandler
         let displays = (0 ..< 2).map { index in
@@ -1200,7 +1172,6 @@ final class RuntimeArchitectureTests: XCTestCase {
                 name: "Display \(index)"
             )
         }
-        controller.settings.pointer.enabled = true
         controller.workspaceManager.applyMonitorConfigurationChange([displays[0]])
         XCTAssertFalse(handler.mouseMovesNeeded)
 
@@ -1209,8 +1180,6 @@ final class RuntimeArchitectureTests: XCTestCase {
         controller.setFocusFollowsMouse(false)
 
         controller.workspaceManager.applyMonitorConfigurationChange(displays)
-        XCTAssertTrue(handler.mouseMovesNeeded)
-        controller.settings.pointer.enabled = false
         XCTAssertFalse(handler.mouseMovesNeeded)
     }
 
@@ -1219,7 +1188,7 @@ final class RuntimeArchitectureTests: XCTestCase {
         let controller = WindowAdmissionTestSupport.controller(prefix: "PointerSettingsHook")
         var notifications = 0
         controller.settings.onPointerSettingsChanged = { notifications += 1 }
-        controller.settings.pointer.enabled.toggle()
+        controller.settings.gestures.scrollEnabled.toggle()
         XCTAssertEqual(notifications, 1)
     }
 
@@ -1579,23 +1548,6 @@ final class RuntimeArchitectureTests: XCTestCase {
         XCTAssertEqual(controller.intentLedger.activeManagedRequest?.token, topmostFloatingToken)
         XCTAssertEqual(controller.intentLedger.activeManagedRequest?.origin, .focusFollowsMouse)
         XCTAssertNil(controller.layoutRefreshController.layoutState.pendingRefresh)
-
-        let ignoredFloatingToken = controller.workspaceManager.addWindow(
-            AXWindowRef(element: AXUIElementCreateApplication(766_008), windowId: 766_108),
-            pid: 766_008,
-            windowId: 766_108,
-            to: workspaceId,
-            mode: .floating
-        )
-        controller.mouseEventHandler.state.isMoving = true
-        controller.mouseEventHandler.state.lastFocusFollowsMouseTime = .distantPast
-
-        controller.mouseEventHandler.dispatchMouseMoved(
-            at: overlapFrame.center,
-            windowIdUnderPointer: ignoredFloatingToken.windowId
-        )
-
-        XCTAssertEqual(focusedTokens, [topmostFloatingToken])
     }
 
     @MainActor
@@ -5759,10 +5711,12 @@ final class RuntimeArchitectureTests: XCTestCase {
         var state = controller.workspaceManager.niriViewportState(for: workspaceId)
         state.selectedNodeId = selectedNode.id
         state.activeColumnIndex = 1
+        let pulled = try XCTUnwrap(engine.columns(in: workspaceId)[2].windowNodes.first)
         XCTAssertEqual(
             controller.workspaceManager.withEngineMutationScope(in: workspaceId) {
-                engine.consumeWindowIntoColumn(
-                    focusedColumn: engine.columns(in: workspaceId)[1],
+                engine.consumeOrExpelWindow(
+                    pulled,
+                    direction: .left,
                     context: .init(
                         workspaceId: workspaceId,
                         motion: .disabled,
@@ -5908,11 +5862,12 @@ final class RuntimeArchitectureTests: XCTestCase {
         var state = controller.workspaceManager.niriViewportState(for: ws)
         state.selectedNodeId = targetNode.id
         state.activeColumnIndex = 0
-        let targetColumn = try XCTUnwrap(engine.column(of: targetNode))
+        let pulled = try XCTUnwrap(engine.columns(in: ws)[1].windowNodes.first)
         XCTAssertEqual(
             controller.workspaceManager.withEngineMutationScope(in: ws) {
-                engine.consumeWindowIntoColumn(
-                    focusedColumn: targetColumn,
+                engine.consumeOrExpelWindow(
+                    pulled,
+                    direction: .left,
                     context: .init(
                         workspaceId: ws,
                         motion: .disabled,
@@ -7236,7 +7191,6 @@ final class RuntimeArchitectureTests: XCTestCase {
         let rightWs = try XCTUnwrap(controller.workspaceManager.workspaceId(for: "6", createIfMissing: true))
         _ = controller.workspaceManager.focusWorkspace(named: "1")
         controller.settings.niri.visibleContainerCount = 2
-        controller.settings.niri.fitToVisibleContainerCount = true
         controller.niriLayoutHandler.enableNiriLayout()
         controller.settings.focus.moveCrossesMonitorAtEdge = true
 

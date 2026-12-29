@@ -73,9 +73,7 @@ final class MultitouchPalmFilterTests: XCTestCase {
 
     func testMovingFourFingersRecognizeColumnScrollWhenOneStartsWithAPalmLabel() {
         let config = TrackpadGestureIntent.Config(
-            columnScrollEnabled: true, columnScrollFingerCount: 4,
-            workspaceSwipeEnabled: false, workspaceSwipeFingerCount: 3, workspaceSwipeAxis: .horizontal,
-            overviewAction: nil, windowMoveEnabled: true, windowMoveFingerCount: 3
+            columnScrollEnabled: true, columnScrollFingerCount: 4
         )
         for pathId in [4, multitouchTrackedPathCount] {
             var filter = MultitouchPalmFilter()
@@ -93,12 +91,11 @@ final class MultitouchPalmFilterTests: XCTestCase {
                 contacts[index].x += Float(recognitionTravel / gestureUnits)
             }
             let count = touchCount(Array(contacts.reversed()), filter: &filter)
-            XCTAssertEqual(
-                TrackpadGestureIntent.resolveMode(
+            XCTAssertTrue(
+                TrackpadGestureIntent.shouldCommitColumnScroll(
                     config, fingerCount: count, cumulativeTranslation: CGVector(dx: recognitionTravel, dy: 0),
-                    columnScrollAxis: .horizontal, columnContextAvailable: true, windowContextAvailable: true
-                ),
-                .columnScroll
+                    columnScrollAxis: .horizontal, columnContextAvailable: true
+                )
             )
             contacts[3].fingerId = 1
             XCTAssertEqual(touchCount(contacts, filter: &filter), 4)

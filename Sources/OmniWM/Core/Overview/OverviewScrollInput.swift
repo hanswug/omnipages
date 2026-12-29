@@ -30,19 +30,6 @@ enum OverviewScrollInput {
         }
     }
 
-    struct GestureScrollGate {
-        var awaitingNewGesture = false
-
-        mutating func consumes(_ event: Event, state: OverviewState) -> Bool {
-            guard event.isPrecise, awaitingNewGesture else { return false }
-            if state.isAnimating { return true }
-            if event.phase.contains(.began), event.momentumPhase.isEmpty {
-                awaitingNewGesture = false
-            }
-            return awaitingNewGesture
-        }
-    }
-
     static func dominantDelta(deltaX: CGFloat, deltaY: CGFloat) -> CGFloat {
         let dominant = abs(deltaY) >= abs(deltaX) ? deltaY : deltaX
         return abs(dominant) <= axisEpsilon ? 0 : dominant

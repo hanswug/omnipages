@@ -4,7 +4,6 @@
 import CoreGraphics
 import Foundation
 import os
-import Synchronization
 
 struct IPCCommandIntake: Sendable {
     let perform: @MainActor @Sendable (WMController) -> ExternalCommandResult
@@ -18,8 +17,6 @@ struct LeftMouseDownIntake: Sendable {
     let windowServerFrames: [WindowToken: CGRect]
     var dragTarget: (location: CGPoint, windowId: Int)?
     var clickCount: Int64 = 1
-    var scriptGeometryGeneration: UInt64 = 0
-    var scriptGeometryWindowID: UInt32 = 0
 }
 
 struct MouseScrollIntake: Sendable {
@@ -143,7 +140,6 @@ final class EventIntake {
     }
 
     private nonisolated let buffer = OSAllocatedUnfairLock(initialState: Buffer())
-    nonisolated let scriptApplicationRegistration = Atomic<UInt64>(0)
     private weak var sink: EventIntakeSink?
     private(set) var isDeliveringEvents = false
 
@@ -281,8 +277,7 @@ final class EventIntake {
             if updatePendingEvent(seq: state.openLeftDraggedSeq, in: &state, to: event) { return }
             state.openLeftDraggedSeq = state.nextSeq
 
-        case .mouseDragged(button: .right, _),
-             .modifierMouseResizeDragged:
+        case .mouseDragged(button: .right, _):
             state.closeMouseCoalescingWindows(keeping: \.openRightDraggedSeq)
             if updatePendingEvent(seq: state.openRightDraggedSeq, in: &state, to: event) { return }
             state.openRightDraggedSeq = state.nextSeq
@@ -326,11 +321,9 @@ final class EventIntake {
             state.orderedEvents.removeAll { stamped in
                 switch stamped.event {
                 case .leftMouseDown,
-                     .leftMouseUp,
-                     .modifierMouseResizeReleased:
+                     .leftMouseUp:
                     return includingButtons
                 case .mouseDragged,
-                     .modifierMouseResizeDragged,
                      .mouseMoved,
                      .mouseScroll:
                     return true
@@ -445,37 +438,6 @@ extension EventIntake {
     nonisolated static var active: EventIntake? {
         activeIntake.withLock { $0 }
     }
-
-    nonisolated static var activeApplicationRegistration: UInt64 {
-        activeIntake.withLock { $0?.scriptApplicationRegistration.load(ordering: .acquiring) ?? 0 }
-    }
 }
 
 private let activeIntake = OSAllocatedUnfairLock<EventIntake?>(initialState: nil)
-
-extension EventIntake {
-    func firstQueuedClose(in tokens: [WindowToken]) -> Int? {
-        let candidates = tokens.map { token in
-            (token: token, generation: AppAXContextRegistry.contexts[token.pid]?.callbackGeneration)
-        }
-        return buffer.withLock { state in
-            var earliest: Int?
-            for stamped in state.orderedEvents {
-                let row: Int?
-                switch stamped.event {
-                case let .cgs(.closed(windowId)):
-                    row = tokens.firstIndex { $0.windowId == Int(windowId) }
-                case let .axWindow(.windowDestroyed(pid, ref, generation)):
-                    row = candidates.firstIndex {
-                        $0.token.pid == pid && $0.token.windowId == ref.windowId
-                            && (generation == nil || $0.generation == generation)
-                    }
-                default:
-                    continue
-                }
-                if let row, row < (earliest ?? tokens.count) { earliest = row }
-            }
-            return earliest
-        }
-    }
-}

@@ -41,9 +41,6 @@ struct SingleWindowFit: Equatable {
     static let defaultHeight: Double = 1080
     static let fullScreen = SingleWindowFit(mode: .fill)
 
-    static let dwindleModes: [Mode] = [.fill, .custom]
-    static let niriModes: [Mode] = [.fill, .custom, .containerPrimarySpan]
-
     var hasValidCustomSize: Bool {
         width > 0 && height > 0 && width.isFinite && height.isFinite
     }
@@ -126,11 +123,5 @@ extension SingleWindowFit: Codable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(serialized)
-    }
-}
-
-extension SingleWindowFit: SettingsWireVariants {
-    static var settingsWireVariants: [SettingsWireVariant] {
-        [.sample(.string(fullScreen.serialized))]
     }
 }

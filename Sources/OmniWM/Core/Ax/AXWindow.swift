@@ -33,7 +33,6 @@ struct AXWindowRef: Hashable, @unchecked Sendable {
 }
 
 enum AXErrorWrapper: Error {
-    case cannotSetFrame
     case cannotGetAttribute
     case cannotGetWindowId
 }
@@ -197,15 +196,6 @@ enum AXWindowService {
     @MainActor
     static func cachedTitle(windowId: UInt32) -> String? {
         titleCache[windowId] ?? nil
-    }
-
-    @MainActor
-    static func withCachedTitle<R>(windowId: UInt32, _ read: (borrowing String?) -> R) -> R {
-        guard let index = titleCache.index(forKey: windowId) else { return read(nil) }
-        func project(_ title: inout String?) -> R {
-            read(title)
-        }
-        return project(&titleCache.values[index])
     }
 
     @MainActor

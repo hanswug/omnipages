@@ -12,54 +12,6 @@ final class InputSourceIntegrationTests: XCTestCase {
     private let selectionChanged = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
     private let enabledSourcesChanged = Notification.Name(kTISNotifyEnabledKeyboardInputSourcesChanged as String)
 
-    func testInputSourceChangesReachTheWidgetWhileNotificationsAreSuspended() async throws {
-        let center = ScopedInputSourceNotificationCenter()
-        let distributed = DistributedNotificationCenter.default()
-        let wasSuspended = distributed.suspended
-        distributed.suspended = false
-        defer { distributed.suspended = wasSuspended }
-
-        let abc = ShellInputSourceEntry(id: "abc", name: "ABC", short: "EN")
-        let german = ShellInputSourceEntry(id: "de", name: "German", short: "DE")
-        let sources = [abc, german]
-        let initial = ShellInputSource(current: abc, sources: sources)
-        let input = InputSourceState(initial)
-        let controller = InputSourceController(notificationCenter: center, read: { input.value })
-        let widget = try ShellRenderedWidget("input-source")
-        var published: XCTestExpectation?
-        let feed = ShellDataFeed(devices: ShellDevices(inputSource: controller)) { data in
-            guard let source = data.inputSource else { return }
-            widget.set("inputSource") { source.write(into: &$0) }
-            widget.render(ShellBarData())
-            published?.fulfill()
-        }
-        feed.start()
-        defer { feed.stop() }
-        let demand = ShellDataKey.inputSource.bit
-        feed.setDemand(demand, cadence: .of([(demand, nil)]))
-        assertWidget(widget, shows: initial)
-
-        distributed.suspended = true
-        let changes: [(Notification.Name, ShellInputSource)] = [
-            (selectionChanged, ShellInputSource(current: german, sources: sources)),
-            (selectionChanged, initial),
-            (enabledSourcesChanged, ShellInputSource(current: abc, sources: [abc]))
-        ]
-        for (name, source) in changes {
-            input.value = source
-            let changed = expectation(description: "Input source published for \(name.rawValue)")
-            published = changed
-            center.post(name)
-            guard await XCTWaiter.fulfillment(of: [changed], timeout: failureBound) == .completed else {
-                XCTFail("No input source update for \(name.rawValue) while notifications were suspended")
-                return
-            }
-            published = nil
-            XCTAssertEqual(feed.current.inputSource, source)
-            assertWidget(widget, shows: source)
-        }
-    }
-
     func testKeyboardLayoutObserverReceivesEachChangeWhileNotificationsAreSuspended() async {
         let center = ScopedInputSourceNotificationCenter()
         let distributed = DistributedNotificationCenter.default()
@@ -95,31 +47,6 @@ final class InputSourceIntegrationTests: XCTestCase {
 
         observer.observe(nil)
         XCTAssertEqual(center.registeredObserverCount, 0)
-    }
-
-    private func assertWidget(_ widget: ShellRenderedWidget, shows source: ShellInputSource) {
-        XCTAssertTrue(widget.strings().contains(source.current.short))
-        let nodes = widget.renderPopout()
-        let rows = nodes.indices.compactMap { index -> (index: Int, id: String)? in
-            guard case let .inputSource(.select(id))? = ShellAction(widget.text.string(nodes[index].content.action))
-            else { return nil }
-            return (index, id)
-        }
-        XCTAssertEqual(rows.map(\.id), source.sources.map(\.id))
-        for row in rows {
-            let symbols = nodes[(row.index + 1) ..< Int(nodes[row.index].subtreeEnd)].filter { $0.kind == .symbol }
-            XCTAssertEqual(symbols.count, 1, row.id)
-            XCTAssertEqual(symbols.first.map { $0.paint.opacity > 0 }, row.id == source.current.id, row.id)
-        }
-    }
-
-    @MainActor
-    private final class InputSourceState {
-        var value: ShellInputSource
-
-        init(_ value: ShellInputSource) {
-            self.value = value
-        }
     }
 }
 

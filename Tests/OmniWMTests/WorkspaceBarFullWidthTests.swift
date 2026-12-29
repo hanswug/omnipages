@@ -117,22 +117,7 @@ final class WorkspaceBarFullWidthTests: XCTestCase {
         XCTAssertEqual(bar.resolved(for: notched).notchMode, .splitActiveLeft)
     }
 
-    func testZonesCarryTheNotchInBarCoordinatesOnlyAtTheMenuBar() {
-        let notched = monitor(notch: 756 ... 956)
-        let bar = settings { $0.fullWidthNotchMode = .splitAroundNotch }
-        func zones(_ bar: WorkspaceBarSettings) -> WorkspaceBarZones? {
-            let resolved = bar.resolved(for: notched)
-            let geometry = WorkspaceBarGeometry.resolve(monitor: notched, resolved: resolved, isVisible: true)
-            return geometry.zones(frame: frame(bar, on: notched), monitor: notched, resolved: resolved)
-        }
-        XCTAssertEqual(zones(bar), WorkspaceBarZones(notch: 656 ... 856, mode: .splitAroundNotch))
-        bar.position = .bottom
-        XCTAssertEqual(zones(bar), WorkspaceBarZones(notch: nil, mode: .splitAroundNotch))
-        bar.fullWidth = false
-        XCTAssertNil(zones(bar))
-    }
-
-    func testFullWidthRoundTripsAndProfilesCanSetIt() throws {
+    func testFullWidthRoundTrips() throws {
         XCTAssertFalse(SettingsExport.defaults().workspaceBar.fullWidth)
         XCTAssertEqual(SettingsExport.defaults().workspaceBar.fullWidthNotchMode, .rightOfNotch)
 
@@ -161,24 +146,5 @@ final class WorkspaceBarFullWidthTests: XCTestCase {
         applied.applyIdentity(decoded.workspaceBar)
         XCTAssertTrue(applied.fullWidth)
         XCTAssertEqual(applied.export().fullWidthNotchMode, .splitAroundNotch)
-
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data(
-            """
-            return {
-                profiles = { default = { workspaceBar = { fullWidth = true, fullWidthNotchMode = "leftOfNotch" } } },
-            }
-
-            """.utf8
-        )
-        .write(to: root.appendingPathComponent("shell.luau"))
-        let override = try XCTUnwrap(ShellConfig.load(shellDirectory: root)?.barOverride)
-        XCTAssertEqual(override.overriddenKeys, ["accentColor", "fullWidth", "fullWidthNotchMode", "textColor"])
-        let bar = WorkspaceBarSettings()
-        bar.profileOverride = override
-        XCTAssertTrue(bar.resolved(for: monitor()).fullWidth)
-        XCTAssertEqual(bar.resolved(for: monitor()).fullWidthNotchMode, .leftOfNotch)
     }
 }

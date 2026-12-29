@@ -43,11 +43,7 @@ struct WorkspaceEventObservation {
             }
             let pid = app.processIdentifier
             LockedEnhancedUIStateMap.shared.invalidateDisabled(pid)
-            EventIntake.postApplication(
-                .activated(pid: pid),
-                bundleId: app.bundleIdentifier,
-                name: app.localizedName
-            )
+            EventIntake.postApplication(.activated(pid: pid))
         }
     }
 
@@ -60,9 +56,7 @@ struct WorkspaceEventObservation {
             guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else {
                 return
             }
-            EventIntake.postApplication(
-                .deactivated(pid: app.processIdentifier), bundleId: app.bundleIdentifier, name: app.localizedName
-            )
+            EventIntake.postApplication(.deactivated(pid: app.processIdentifier))
         }
     }
 
@@ -115,9 +109,7 @@ struct WorkspaceEventObservation {
             source: .service
         )
         let didEnqueue = EventIntake.postApplication(
-            hidden ? .hidden(pid: app.processIdentifier) : .unhidden(pid: app.processIdentifier),
-            bundleId: app.bundleIdentifier,
-            name: app.localizedName
+            hidden ? .hidden(pid: app.processIdentifier) : .unhidden(pid: app.processIdentifier)
         )
         AppVisibilityTrace.record(
             .intake,
@@ -180,28 +172,5 @@ struct WorkspaceEventObservation {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
             wakeObserver = nil
         }
-    }
-}
-
-@MainActor
-final class DisplaySleepObservation {
-    private let observers: [NSObjectProtocol]
-
-    init(changed: @escaping @MainActor @Sendable (Bool) -> Void) {
-        observers = [
-            (NSWorkspace.screensDidSleepNotification, true),
-            (NSWorkspace.screensDidWakeNotification, false)
-        ].map { name, asleep in
-            NSWorkspace.shared.notificationCenter
-                .addObserver(forName: name, object: nil, queue: .main) { _ in
-                    MainActor.assumeIsolated {
-                        changed(asleep)
-                    }
-                }
-        }
-    }
-
-    isolated deinit {
-        observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
     }
 }

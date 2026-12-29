@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension ViewportState {
@@ -15,7 +15,6 @@ extension ViewportState {
         centerMode: CenterFocusedColumn = .never,
         alwaysCenterSingleColumn: Bool = false
     ) {
-        explicitlyAlignedNodeId = nil
         if currentOffset != Double(viewOffset) || projectedOffset != Double(viewOffset) {
             fullscreenViewportRestore = nil
         }
@@ -100,19 +99,9 @@ extension ViewportState {
             geometry: geometry
         )
         let pixel = 1.0 / Double(max(geometry.areas.scale, 1.0))
-        let snappedOffset = abs(correctedTargetOffset - snapTargetOffset) < pixel
+        let targetOffset = abs(correctedTargetOffset - snapTargetOffset) < pixel
             ? snapTargetOffset
             : correctedTargetOffset
-        let restoresEdgePeeks = geometry.areas.edgePeeks != nil
-            && columns.indices.contains(result.columnIndex)
-            && columns[result.columnIndex].effectiveSizingMode == .normal
-        let targetOffset = !restoresEdgePeeks ? snappedOffset : Double(viewStartRestoringEdgePeeks(
-            newContainerPosition + CGFloat(snappedOffset),
-            columns: columns,
-            areas: geometry.areas,
-            gap: geometry.gap,
-            sizeKeyPath: geometry.sizeKeyPath
-        ) - newContainerPosition)
 
         guard motion.animationsEnabled else {
             jumpOffset(to: CGFloat(targetOffset))
@@ -402,27 +391,23 @@ extension ViewportState {
             activatePrevColumnOnRemoval = nil
             return
         }
-        let preserved = geometry.edgePeeks == nil
-            ? landing
-            : edgePeekLanding(landing, columns, geometry: geometry)
-
         let newActivePosition = containerPosition(
-            at: preserved.normalizedActiveColumn,
+            at: landing.normalizedActiveColumn,
             containers: columns,
             gap: geometry.gap,
             sizeKeyPath: sizeKeyPath
         )
         let offsetDelta = oldActivePosition - newActivePosition
 
-        if activeColumnIndex != preserved.normalizedActiveColumn {
+        if activeColumnIndex != landing.normalizedActiveColumn {
             fullscreenViewportRestore = nil
         }
-        activeColumnIndex = preserved.normalizedActiveColumn
+        activeColumnIndex = landing.normalizedActiveColumn
 
         let overscrolled = !viewStartBounds.contains(Double(oldActivePosition) + projectedOffset)
 
         applyMomentumLanding(
-            finalOffset: preserved.finalOffset, offsetDelta: offsetDelta, overscrolled: overscrolled, motion: motion
+            finalOffset: landing.finalOffset, offsetDelta: offsetDelta, overscrolled: overscrolled, motion: motion
         )
     }
 

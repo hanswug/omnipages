@@ -143,25 +143,6 @@ struct StatusMenuPrimaryView: View {
                 }
                 MenuDivider()
             }
-            if let title = model.leaveKeyboardModeTitle {
-                MenuActionRow(
-                    icon: "keyboard",
-                    label: title,
-                    iconTint: Color(nsColor: StatusBarController.keyboardModeColor(model.keyboardModeKind))
-                ) {
-                    model.leaveKeyboardMode()
-                }
-                MenuDivider()
-            }
-            if !model.diagnosticsIssues.isEmpty {
-                MenuActionRow(
-                    icon: "exclamationmark.triangle.fill",
-                    label: "Issues Detected (\(model.diagnosticsIssues.count))"
-                ) {
-                    model.openSettings(section: .diagnostics)
-                }
-                MenuDivider()
-            }
             if model.displaySpacesMode != .enabled {
                 MenuInfoRow(
                     icon: "exclamationmark.triangle.fill",
@@ -192,14 +173,6 @@ struct StatusMenuPrimaryView: View {
                 MenuDivider()
             }
             if model.hasVisiblePrimaryRows {
-                if model.canShowHiddenIcons, model.isMenuItemVisible(.hiddenIcons) {
-                    MenuActionRow(
-                        icon: StatusMenuItem.hiddenIcons.icon,
-                        label: StatusMenuItem.hiddenIcons.title
-                    ) {
-                        model.showHiddenIcons()
-                    }
-                }
                 if model.isMenuItemVisible(.settings) {
                     MenuActionRow(icon: StatusMenuItem.settings.icon, label: StatusMenuItem.settings.title) {
                         model.openSettings()
@@ -208,14 +181,6 @@ struct StatusMenuPrimaryView: View {
                 if model.isMenuItemVisible(.appRules) {
                     MenuActionRow(icon: StatusMenuItem.appRules.icon, label: StatusMenuItem.appRules.title) {
                         model.openAppRules()
-                    }
-                }
-                if model.isMenuItemVisible(.openShellFolder) {
-                    MenuActionRow(
-                        icon: StatusMenuItem.openShellFolder.icon,
-                        label: StatusMenuItem.openShellFolder.title
-                    ) {
-                        model.openShellFolder()
                     }
                 }
                 MenuDivider()
@@ -243,7 +208,7 @@ struct StatusMenuFooterView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MenuActionRow(icon: "power", label: "Quit OmniHW", isDestructive: true) {
+            MenuActionRow(icon: "power", label: "Quit OmniPages", isDestructive: true) {
                 model.quit()
             }
         }
@@ -329,9 +294,6 @@ struct StatusMenuDiagnosticsView: View {
                     model.toggleTraceRecording(profile: model.traceCaptureProfile ?? .problem)
                 }
                 .disabled(model.traceCapturePhase == .starting || model.traceCapturePhase == .finalizing)
-            }
-            MenuActionRow(icon: "stethoscope", label: "Open Troubleshooting…") {
-                model.openSettings(section: .diagnostics)
             }
         }
         .padding(.top, statusMenuVerticalInset)

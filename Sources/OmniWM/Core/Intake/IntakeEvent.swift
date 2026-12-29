@@ -7,7 +7,6 @@ import Dispatch
 enum IntakeEvent: Sendable {
     case axWindow(AXWindowIntakeEvent)
     case application(ApplicationIntakeEvent)
-    case observedApplication(ApplicationIntakeEvent, ScriptApplicationIntake)
     case activationFactsResolved(ActivationFacts)
     case focusedAdmissionRetryFactRequestSuperseded(AdmissionRetryExecution)
     case activeSpaceChanged
@@ -19,13 +18,9 @@ enum IntakeEvent: Sendable {
     case leftMouseDown(LeftMouseDownIntake)
     case leftMouseUp(location: CGPoint, receivedDragWithoutWindow: Bool = false)
     case mouseDragged(button: MouseEventHandler.MouseButton, location: CGPoint)
-    case modifierMouseResizeDragged(CGPoint)
-    case modifierMouseResizeReleased(CGPoint)
     case mouseMoved(location: CGPoint, modifiersRawValue: UInt64, windowIdUnderPointer: Int?)
     case mouseScroll(MouseScrollIntake)
     case nativeFullscreenTransitionExpired(originalToken: WindowToken, generation: Int)
-    case pointerEdgeCrossed(target: Monitor.ID)
-    case pointerEdgeOwnershipChanged
     case secureInputStateMayHaveChanged(session: UInt32)
     case systemSleep
     case systemWake

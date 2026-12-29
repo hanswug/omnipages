@@ -38,7 +38,7 @@ extension WMController {
         let frames = layoutFrames(for: monitor, scale: scale, source: source)
         let gap = innerGap(for: monitor, scale: scale)
         return NiriInteractionGeometry(
-            workingFrame: niriWorkingFrame(frames.workingFrame, roomGapLimits: frames.roomGapLimits, gap: gap),
+            workingFrame: niriWorkingFrame(frames.workingFrame, gap: gap),
             innerGap: gap,
             scale: scale
         )

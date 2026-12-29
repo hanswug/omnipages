@@ -16,7 +16,7 @@ final class CaptureCLIContractTests: XCTestCase {
         ]
 
         for (arguments, expected) in cases {
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + arguments)
+            let parsed = try CLIParser.parse(arguments: ["omnipagesctl"] + arguments)
             guard case let .capture(request) = parsed.request.payload else {
                 return XCTFail("Expected capture request for \(arguments)")
             }
@@ -39,22 +39,22 @@ final class CaptureCLIContractTests: XCTestCase {
         ]
 
         for arguments in invalidArguments {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + arguments)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omnipagesctl"] + arguments)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
     }
 
     func testHelpAndCompletionsExposeCaptureContract() {
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl capture start <trace|performance>"))
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl capture stop"))
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl capture status"))
+        XCTAssertTrue(CLIParser.usageText.contains("omnipagesctl capture start <trace|performance>"))
+        XCTAssertTrue(CLIParser.usageText.contains("omnipagesctl capture stop"))
+        XCTAssertTrue(CLIParser.usageText.contains("omnipagesctl capture status"))
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "capture", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["omnipagesctl", "capture", ""])),
             Set(IPCAutomationManifest.captureActionDescriptors.map(\.name.rawValue))
         )
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "capture", "start", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["omnipagesctl", "capture", "start", ""])),
             Set([IPCCaptureProfile.trace.rawValue, IPCCaptureProfile.performance.rawValue])
         )
     }

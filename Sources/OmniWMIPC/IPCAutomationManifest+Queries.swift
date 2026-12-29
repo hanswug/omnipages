@@ -80,7 +80,7 @@ extension IPCAutomationManifest {
         ),
         IPCQueryDescriptor(
             name: .apps,
-            summary: "Return the managed app summary used by OmniHW surfaces."
+            summary: "Return the managed app summary used by OmniPages surfaces."
         ),
         IPCQueryDescriptor(
             name: .metrics,
@@ -92,7 +92,7 @@ extension IPCAutomationManifest {
         ),
         IPCQueryDescriptor(
             name: .windows,
-            summary: "Return managed OmniHW windows only.",
+            summary: "Return managed OmniPages windows only.",
             selectors: [
                 .init(name: .window, summary: "Filter by a session-scoped opaque window id."),
                 .init(name: .workspace, summary: "Filter by workspace raw name, display name, or id."),
@@ -162,10 +162,6 @@ extension IPCAutomationManifest {
         IPCQueryDescriptor(
             name: .capabilities,
             summary: "Return protocol, command, query, selector, and subscription capabilities."
-        ),
-        IPCQueryDescriptor(
-            name: .shellWidgets,
-            summary: "Return the Luau shell's widgets with their state, placement and any error."
         )
     ]
 

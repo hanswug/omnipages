@@ -57,10 +57,8 @@ final class SecureInputShortcutRiskTests: XCTestCase {
         XCTAssertTrue(isPaused(.chord(rightCommand)))
     }
 
-    func testHyperChordsArePausedOnlyWhenAHyperTriggerSynthesizesThem() {
-        let hyperJ = chord(kVK_ANSI_J, hyper)
-        XCTAssertTrue(isPaused(hyperJ, hyperTriggerConfigured: true))
-        XCTAssertFalse(isPaused(hyperJ, hyperTriggerConfigured: false))
+    func testHyperChordsFromAnotherToolAreNotPaused() {
+        XCTAssertFalse(isPaused(chord(kVK_ANSI_J, hyper)))
     }
 
     func testMouseUnassignedAndUntranslatableTriggersAreNotFlagged() throws {
@@ -74,11 +72,9 @@ final class SecureInputShortcutRiskTests: XCTestCase {
         .chord(KeyBinding(keyCode: UInt32(keyCode), modifiers: modifiers))
     }
 
-    private func isPaused(_ trigger: HotkeyTrigger, hyperTriggerConfigured: Bool = false) -> Bool {
+    private func isPaused(_ trigger: HotkeyTrigger) -> Bool {
         SecureInputShortcutRisk.isPaused(
             trigger,
-            hyperTriggerConfigured: hyperTriggerConfigured,
-            hyperModifiers: hyper,
             shiftedCharacters: { self.shiftedCharacters[$0] }
         )
     }

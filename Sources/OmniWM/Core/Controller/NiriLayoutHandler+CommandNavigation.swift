@@ -5,77 +5,6 @@ import AppKit
 import Foundation
 
 extension NiriLayoutHandler {
-    func focusDownOrLeftInNiri() {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusDownOrLeft(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusUpOrRightInNiri() {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusUpOrRight(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusWindowInColumnInNiri(index: Int) {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusWindowInColumn(
-                index,
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusWindowTopInNiri() {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusWindowTop(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusWindowBottomInNiri() {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusWindowBottom(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusWindowDownOrTopInNiri() {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusWindowDownOrTop(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusWindowUpOrBottomInNiri() {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusWindowUpOrBottom(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
     func focusWindowOrWorkspaceInNiri(direction: Direction) {
         guard direction == .down || direction == .up else { return }
         executeCombinedNavigation(onNoTarget: { [weak self] in
@@ -106,17 +35,6 @@ extension NiriLayoutHandler {
     func focusColumnLastInNiri() {
         executeCombinedNavigation { engine, currentNode, context, state in
             engine.focusColumnLast(
-                currentSelection: currentNode,
-                context: context,
-                state: &state
-            )
-        }
-    }
-
-    func focusColumnInNiri(index: Int) {
-        executeCombinedNavigation { engine, currentNode, context, state in
-            engine.focusColumn(
-                index,
                 currentSelection: currentNode,
                 context: context,
                 state: &state

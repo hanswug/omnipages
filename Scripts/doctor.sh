@@ -2,11 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BIN_DIR="${OMNIWM_DEV_TOOLS:-$ROOT_DIR/.cache/flake-tools}/bin"
+BIN_DIR="${OMNIWM_DEV_TOOLS:-$ROOT_DIR/.cache/tools}/bin"
 if [[ "$BIN_DIR" != /* ]]; then
   BIN_DIR="$ROOT_DIR/$BIN_DIR"
 fi
-FRAMEWORK_DIR="$ROOT_DIR/Frameworks/GhosttyKit.xcframework"
 ERRORS=0
 source "$ROOT_DIR/Scripts/dev-tools.env"
 
@@ -15,17 +14,22 @@ problem() {
   ERRORS=$((ERRORS + 1))
 }
 
+at_least_27_3() {
+  local major minor
+  IFS=. read -r major minor _ <<< "$1"
+  [ "${major:-0}" -gt 27 ] || { [ "${major:-0}" -eq 27 ] && [ "${minor:-0}" -ge 3 ]; }
+}
+
 check_prerequisites() {
   local version major minor xcode_version
   if [ "$(uname -s)" != Darwin ]; then
-    problem "Building OmniWM requires macOS 27 or newer."
+    problem "Building OmniWM requires macOS 27.3 or newer."
     return
   fi
   [ "$(uname -m)" = arm64 ] || problem "Use a native Apple Silicon terminal, without Rosetta."
   version="$(sw_vers -productVersion)"
-  major="${version%%.*}"
-  if [ "$major" -lt 27 ]; then
-    problem "Building OmniWM requires macOS 27 or newer; found $version."
+  if ! at_least_27_3 "$version"; then
+    problem "Building OmniWM requires macOS 27.3 or newer; found $version."
   else
     echo "macOS: $version ($(uname -m))"
   fi
@@ -39,7 +43,9 @@ check_prerequisites() {
     problem "Install and select Xcode 27 for the macOS 27 SDK; Command Line Tools alone are insufficient."
   fi
 
-  if version="$(swift --version 2>/dev/null)"; then
+  local swift="${SWIFTLY_HOME_DIR:-$HOME/.swiftly}/bin/swift"
+  [ -x "$swift" ] || swift=swift
+  if version="$("$swift" --version 2>/dev/null)"; then
     echo "$version"
     version="$(printf '%s\n' "$version" | sed -n 's/.*Swift version \([0-9.]*\).*/\1/p' | head -n 1)"
     IFS=. read -r major minor _ <<< "$version"
@@ -52,8 +58,7 @@ check_prerequisites() {
 
   if version="$(xcrun --sdk macosx --show-sdk-version 2>/dev/null)"; then
     echo "macOS SDK: $version"
-    major="${version%%.*}"
-    [ "$major" -ge 27 ] || problem "The selected macOS SDK must be version 27 or newer."
+    at_least_27_3 "$version" || problem "The selected macOS SDK must be version 27.3 or newer."
   else
     problem "The selected Xcode has no usable macOS SDK."
   fi
@@ -81,22 +86,8 @@ check_tool() {
   fi
 }
 
-verify_framework() {
-  [ -f "$FRAMEWORK_DIR/Info.plist" ] && "$ROOT_DIR/Scripts/ghostty-preflight.sh" verify
-}
-
-check_framework() {
-  if verify_framework; then
-    echo "GhosttyKit: verified ($FRAMEWORK_DIR)"
-  elif [ -e "$FRAMEWORK_DIR" ] || [ -L "$FRAMEWORK_DIR" ]; then
-    problem "Existing GhosttyKit does not match this checkout. It was preserved; move it aside before make setup."
-  else
-    problem "GhosttyKit is missing; run make setup."
-  fi
-}
-
 check_signing() {
-  local identity="${OMNIWM_SIGNING_IDENTITY:-OmniWM Dev}"
+  local identity="${OMNIWM_SIGNING_IDENTITY:-OmniWM Extension Self-Signed}"
   if security find-identity -v -p codesigning 2>/dev/null | awk -v identity="$identity" '$2 == identity || index($0, "\"" identity "\"") { found = 1 } END { exit !found }'; then
     echo "Development signing identity: $identity"
   else
@@ -107,36 +98,22 @@ check_signing() {
 print_paths() {
   local config_base="${XDG_CONFIG_HOME:-$HOME/.config}"
   local state_base="${XDG_STATE_HOME:-$HOME/.local/state}"
-  local dev_app="${OMNIWM_DEV_INSTALL_DIR:-$HOME/Applications}/${OMNIWM_DEV_APP_NAME:-OmniWM Dev}.app"
-  local release_app="${OMNIWM_RELEASE_APP:-/Applications/OmniWM.app}" app
+  local app="${OMNIWM_DEV_INSTALL_DIR:-$HOME/Applications}/OmniPages.app"
   case "$config_base" in /*) ;; *) config_base="$HOME/.config" ;; esac
   case "$state_base" in /*) ;; *) state_base="$HOME/.local/state" ;; esac
   echo "Development tools: $BIN_DIR"
-  echo "Release settings: $config_base/omniwm/settings.luau"
-  echo "Dev settings: $config_base/omniwm-dev/settings.luau"
-  echo "Dev state: $state_base/omniwm-dev"
-  for app in "$dev_app" "$release_app"; do
-    if [ -d "$app" ]; then
-      echo "Installed app: $app"
-    else
-      echo "App not installed: $app"
-    fi
-  done
-}
-
-check_nix() {
-  if version="$(nix --version 2>/dev/null)"; then
-    echo "$version"
+  echo "Settings: $config_base/omnipages/settings.luau"
+  echo "State: $state_base/omnipages"
+  if [ -d "$app" ]; then
+    echo "Installed app: $app"
   else
-    problem "Nix is unavailable; install Lix from https://lix.systems/install/ and run make setup."
+    echo "App not installed: $app"
   fi
 }
 
 case "${1:-doctor}" in
   doctor)
-    check_nix
     check_prerequisites
-    check_framework
     check_tool swiftformat "$SWIFTFORMAT_VERSION"
     check_tool swiftlint "$SWIFTLINT_VERSION"
     check_signing

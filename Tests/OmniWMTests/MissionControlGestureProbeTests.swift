@@ -135,32 +135,6 @@ final class MissionControlGestureProbeTests: XCTestCase {
         XCTAssertEqual(probe.status, .disabled)
     }
 
-    func testDisabledWorkspaceSwipeKeepsCollisionAxisVertical() {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MissionControlGestureProbeTests-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let settings = SettingsStore(
-            persistence: SettingsFilePersistence(
-                directory: root.appendingPathComponent("config", isDirectory: true),
-                startWatching: false,
-                deferSaves: false
-            ),
-            runtimeState: RuntimeStateStore(
-                directory: root.appendingPathComponent("state", isDirectory: true),
-                deferSaves: false
-            ),
-            autosaveEnabled: false
-        )
-        settings.gestures.scrollEnabled = true
-        settings.gestures.fingerCount = .three
-        settings.gestures.workspaceSwipeEnabled = false
-        settings.gestures.workspaceSwipeFingerCount = .three
-        settings.gestures.workspaceSwipeAxis = .horizontal
-
-        XCTAssertTrue(settings.gestures.workspaceSwipeAxisLockedToVertical)
-        XCTAssertEqual(settings.gestures.effectiveWorkspaceSwipeAxis, .vertical)
-    }
-
     func testSettingsPaneRefreshesProbeOnAppearanceAndAppReactivation() async {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("MissionControlGestureProbeTests-\(UUID().uuidString)", isDirectory: true)

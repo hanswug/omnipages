@@ -28,7 +28,6 @@ struct WorkspaceArea {
             workingFrame: frames.workingFrame,
             borderSafeFillFrame: frames.borderSafeFillFrame,
             fullscreenLayoutFrame: frames.fullscreenLayoutFrame,
-            roomGapLimits: frames.roomGapLimits,
             scale: scale,
             orientation: orientation ?? monitor.autoOrientation
         )

@@ -14,13 +14,13 @@ struct NiriEdgePictureGeometry: Equatable {
 
     init?(
         frame: CGRect, displayFrame: CGRect, otherDisplayFrames: [CGRect] = [],
-        clipsToSourceDisplay: Bool = false, visibleDisplayFrame: CGRect? = nil
+        visibleDisplayFrame: CGRect? = nil
     ) {
         let onDisplay = frame.intersection(displayFrame)
         let visible = visibleDisplayFrame.map { onDisplay.intersection($0) } ?? onDisplay
         guard frame.size.hasFinitePositiveDimensions(), frame.origin.x.isFinite, frame.origin.y.isFinite,
               !visible.isNull, !visible.isEmpty else { return nil }
-        self.clipsToSourceDisplay = clipsToSourceDisplay || visible != onDisplay
+        clipsToSourceDisplay = visible != onDisplay
         self.frame = frame
         visibleFrame = visible
         self.otherDisplayFrames = otherDisplayFrames
@@ -184,22 +184,13 @@ final class NiriEdgePictures {
         for surface in spareSurfaces { surface.destroy() }
     }
 
-    func requiresFullCarryDraw(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        if pictures.values.contains(where: { $0.workspaceId == workspaceId }) { return true }
-        guard let warm = warmStates[workspaceId] else { return false }
-        return warm.isMoving || warm.warmCandidates.contains {
-            capturedPictures[$0] == nil && pendingCaptures[$0]?.key.workspaceId != workspaceId
-        }
-    }
-
     func reconcile(
         _ plan: WorkspaceLayoutPlan,
         observingRevealsWith observer: @autoclosure () -> AXEventHandler? = nil,
         checkingSizesWith axManager: @autoclosure () -> AXManager? = nil
     ) {
         defer { reconcileLiveStreams() }
-        let enabled = plan
-            .isActiveWorkspace && (plan.monitor.orientation == .vertical || plan.diff.showsSharedEdgePreviews)
+        let enabled = plan.isActiveWorkspace && plan.monitor.orientation == .vertical
         let desired = enabled ? plan.diff.edgeHiddenFrames : [:]
         preparePictures(plan, enabled: enabled, checkingSizesWith: axManager)
         guard !desired.isEmpty || pictures.values.contains(where: { $0.workspaceId == plan.workspaceId })
@@ -211,7 +202,7 @@ final class NiriEdgePictures {
         for (token, frame) in desired {
             guard let geometry = NiriEdgePictureGeometry(
                 frame: frame, displayFrame: plan.monitor.frame, otherDisplayFrames: otherDisplays,
-                clipsToSourceDisplay: plan.diff.showsSharedEdgePreviews, visibleDisplayFrame: visibleDisplayFrame
+                visibleDisplayFrame: visibleDisplayFrame
             )
             else { retirePicture(token)
                 continue
@@ -235,7 +226,7 @@ final class NiriEdgePictures {
             guard picture.surface != nil, let change = plan.diff.frameChanges.first(where: { $0.token == token }),
                   let geometry = NiriEdgePictureGeometry(
                       frame: change.frame, displayFrame: plan.monitor.frame, otherDisplayFrames: otherDisplays,
-                      clipsToSourceDisplay: plan.diff.showsSharedEdgePreviews, visibleDisplayFrame: visibleDisplayFrame
+                      visibleDisplayFrame: visibleDisplayFrame
                   )
             else { retirePicture(token)
                 continue
@@ -399,7 +390,7 @@ extension NiriEdgePictures {
             displayFrame: picture.geometry.visibleDisplayFrame ?? picture.displayFrame,
             scale: picture.scale, windowId: windowId,
             otherDisplayFrames: picture.geometry.otherDisplayFrames, isMoving: !picture.isResting,
-            clipsToSourceDisplay: picture.orientation == .horizontal || picture.geometry.visibleDisplayFrame != nil
+            clipsToSourceDisplay: picture.geometry.visibleDisplayFrame != nil
         )
     }
 
@@ -457,8 +448,7 @@ extension WMController {
         niriEdgePictures.retainCurrentContexts { token, workspaceId, displayId, displayFrame in
             guard let monitor = workspaceManager.monitor(for: workspaceId),
                   monitor.displayId == displayId, monitor.frame == displayFrame,
-                  settings.monitors.effectiveOrientation(for: monitor) == .vertical || settings.niri
-                      .showSharedEdgePreviews,
+                  settings.monitors.effectiveOrientation(for: monitor) == .vertical,
                   workspaceManager.activeWorkspaceOrFirst(on: monitor.id)?.id == workspaceId,
                   workspaceManager.entry(for: token)?.workspaceId == workspaceId,
                   workspaceManager.layoutReason(for: token) != .nativeFullscreen

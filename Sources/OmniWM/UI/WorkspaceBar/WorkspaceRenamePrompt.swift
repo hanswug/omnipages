@@ -4,6 +4,27 @@
 import AppKit
 
 @MainActor
+enum WorkspaceRenameModal {
+    static func run(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        let frontmostApp = NSWorkspace.shared.frontmostApplication
+        let wasActive = NSApp.isActive
+        NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        if !wasActive {
+            if let frontmostApp,
+               frontmostApp.processIdentifier != NSRunningApplication.current.processIdentifier,
+               !frontmostApp.isTerminated,
+               frontmostApp.activate(options: [])
+            {
+                return response
+            }
+            NSApp.deactivate()
+        }
+        return response
+    }
+}
+
+@MainActor
 enum WorkspaceRenamePrompt {
     static let title = "Rename Workspace"
     static let confirmTitle = "Save"
@@ -22,7 +43,7 @@ enum WorkspaceRenamePrompt {
         alert.addButton(withTitle: cancelTitle).keyEquivalent = "\u{1b}"
         alert.window.initialFirstResponder = nameField
 
-        guard CommandPaletteMarkModal.run(alert) == .alertFirstButtonReturn else { return nil }
+        guard WorkspaceRenameModal.run(alert) == .alertFirstButtonReturn else { return nil }
         return nameField.stringValue
     }
 }

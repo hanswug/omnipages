@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 import QuartzCore
 
@@ -127,7 +127,6 @@ extension NiriLayoutEngine {
         clearExcludedColumnFrames(
             in: workspaceId, excluding: excludedTokens, recordsPresentationGeometry: recordsPresentationGeometry
         )
-        applyEdgePeekCaps(in: workspaceId, workingFrame: context.area.workingFrame, gap: context.primaryGap)
         if let single = singleWindowLayoutContext(in: workspaceId, excluding: excludedTokens) {
             layoutSingleWindow(
                 single, context: context, result: &result,
@@ -467,5 +466,9 @@ extension NiriLayoutEngine {
         case let .fixed(value):
             return value
         }
+    }
+
+    func settledCoverageOffset(for input: NiriSettledCoverageEvaluator.Input) -> CGFloat {
+        NiriSettledCoverageEvaluator.bestOffset(for: input)
     }
 }

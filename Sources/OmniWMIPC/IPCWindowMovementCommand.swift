@@ -8,14 +8,10 @@ extension IPCWindowMovementCommand {
         switch self {
         case let .spatial(direction):
             try writer.encode(direction: direction)
-        case .down,
-             .up,
-             .downOrToWorkspaceDown,
+        case .downOrToWorkspaceDown,
              .upOrToWorkspaceUp,
              .consumeOrExpelLeft,
-             .consumeOrExpelRight,
-             .consumeIntoColumn,
-             .expelFromColumn:
+             .consumeOrExpelRight:
             break
         }
     }

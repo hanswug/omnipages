@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 enum FusionDoubleClickZone: Equatable {
-    case edge(ResizeEdge)
     case titleBar
 }
 
@@ -22,31 +21,18 @@ extension NiriLayoutEngine {
     static func fusionDoubleClickZone(
         at point: CGPoint,
         in frame: CGRect,
-        gap: CGFloat,
+        gap _: CGFloat,
         bounds: CGRect
     ) -> FusionDoubleClickZone? {
-        guard bounds.contains(point) else { return nil }
-        let outset = min(doubleClickEdgeOutset, max(0, gap / 2))
-        let reach = frame.insetBy(dx: -outset, dy: -outset)
-        guard reach.contains(point) else { return nil }
-
-        var edges: ResizeEdge = []
-        if point.x < frame.minX + doubleClickEdgeInset { edges.insert(.left) }
-        if point.x >= frame.maxX - doubleClickEdgeInset { edges.insert(.right) }
-        if point.y < frame.minY + doubleClickEdgeInset { edges.insert(.bottom) }
-        if point.y >= frame.maxY - doubleClickEdgeInset { edges.insert(.top) }
-
-        switch edges {
-        case []:
-            return point.y >= frame.maxY - doubleClickTitleBarDepth ? .titleBar : nil
-        case .left,
-             .right,
-             .top,
-             .bottom:
-            return .edge(edges)
-        default:
-            return nil
-        }
+        guard bounds.contains(point),
+              frame.contains(point),
+              point.x >= frame.minX + doubleClickEdgeInset,
+              point.x < frame.maxX - doubleClickEdgeInset,
+              point.y >= frame.minY + doubleClickEdgeInset,
+              point.y < frame.maxY - doubleClickEdgeInset,
+              point.y >= frame.maxY - doubleClickTitleBarDepth
+        else { return nil }
+        return .titleBar
     }
 
     func fusionDoubleClickHit(

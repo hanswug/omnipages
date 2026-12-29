@@ -63,7 +63,7 @@ final class LayoutDiffExecutor {
                 continue
             }
             guard let axRef else {
-                controller.shellAppWindowManager.setFrame(
+                controller.settingsWindowManager.setFrame(
                     change.applicationFrame,
                     for: change.token,
                     components: change.components

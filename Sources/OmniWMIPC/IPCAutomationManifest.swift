@@ -43,21 +43,15 @@ public enum IPCQuerySelectorName: String, Codable, CaseIterable, Equatable, Hash
 extension IPCCommandArgumentKind {
     public var usagePlaceholder: String {
         switch self {
-        case .appID:
-            "<app-id>"
         case .direction:
             "<left|right|up|down>"
         case .workspaceNumber,
-             .columnIndex,
-             .windowIndex,
              .scratchpadIndex,
              .visibleContainerCount,
              .paddingPosition:
             "<number>"
         case .layout:
             "<default|niri|dwindle>"
-        case .paletteMode:
-            "<commands>"
         case .resizeAxis:
             "<horizontal|vertical>"
         case .resizeOperation:
@@ -109,7 +103,6 @@ public struct IPCCommandArgumentDescriptor: Codable, Equatable, Sendable {
     public let kind: IPCCommandArgumentKind
     public let summary: String
 
-    static let appID = Self(kind: .appID, summary: "Hosted OmniShell app identifier.")
     static let direction = Self(
         kind: .direction,
         summary: "Direction argument."
@@ -121,14 +114,6 @@ public struct IPCCommandArgumentDescriptor: Codable, Equatable, Sendable {
     static let slotNumber = Self(
         kind: .workspaceNumber,
         summary: "One-based position in the interaction monitor's ordered workspace list."
-    )
-    static let columnIndex = Self(
-        kind: .columnIndex,
-        summary: "One-based column index."
-    )
-    static let windowIndex = Self(
-        kind: .windowIndex,
-        summary: "One-based window index within the focused column."
     )
     static let scratchpadIndex = Self(
         kind: .scratchpadIndex,
@@ -146,13 +131,9 @@ public struct IPCCommandArgumentDescriptor: Codable, Equatable, Sendable {
         kind: .layout,
         summary: "Workspace layout selection."
     )
-    static let paletteMode = Self(
-        kind: .paletteMode,
-        summary: "Command palette mode."
-    )
     static let resizeAxis = Self(
         kind: .resizeAxis,
-        summary: "Dwindle split axis."
+        summary: "Width (horizontal) or height (vertical)."
     )
     static let resizeOperation = Self(
         kind: .resizeOperation,

@@ -13,7 +13,6 @@ enum StatusMenuControlPreview: Equatable {
     case mouseToFocused
     case followMonitor
     case moveEdge
-    case mouseWarp
     case hiddenMenuIcons
     case dimInactiveWindows
     case centeredFloat
@@ -29,8 +28,6 @@ enum StatusMenuControl: String, CaseIterable, Identifiable {
     case moveMouseToFocusedWindow
     case focusFollowsWindowToMonitor
     case moveCrossesMonitorAtEdge
-    case mouseWarpEnabled
-    case hiddenBarEnabled
     case inactiveDimmingEnabled
     case centerNewFloatingWindows
     case autoHideScratchpads
@@ -56,10 +53,6 @@ enum StatusMenuControl: String, CaseIterable, Identifiable {
             "arrow.right.square"
         case .moveCrossesMonitorAtEdge:
             "interface.window.on.rectangle"
-        case .mouseWarpEnabled:
-            "arrow.left.arrow.right"
-        case .hiddenBarEnabled:
-            "eye.slash"
         case .inactiveDimmingEnabled:
             "sun.min"
         case .centerNewFloatingWindows:
@@ -87,10 +80,6 @@ enum StatusMenuControl: String, CaseIterable, Identifiable {
             "Follow Monitor"
         case .moveCrossesMonitorAtEdge:
             "Move Edge"
-        case .mouseWarpEnabled:
-            "Mouse Warp"
-        case .hiddenBarEnabled:
-            "Hide Menu Icons"
         case .inactiveDimmingEnabled:
             "Dim Inactive"
         case .centerNewFloatingWindows:
@@ -118,10 +107,6 @@ enum StatusMenuControl: String, CaseIterable, Identifiable {
             "Follow Window to Monitor"
         case .moveCrossesMonitorAtEdge:
             "Move Window Across Monitor at Edge"
-        case .mouseWarpEnabled:
-            "Mouse Warp"
-        case .hiddenBarEnabled:
-            "Hide Menu Bar Icons"
         case .inactiveDimmingEnabled:
             "Dim Inactive Windows"
         case .centerNewFloatingWindows:
@@ -144,19 +129,15 @@ enum StatusMenuControl: String, CaseIterable, Identifiable {
         case .workspaceBarEnabled:
             "Shows workspaces and their windows in a clickable bar on each display. Per-display overrides can change an individual bar."
         case .focusFollowsMouse:
-            "Focuses a managed window when the pointer enters it—no click needed. Choose whether OmniHW explicitly raises it in Settings, or hold Focus Lock to cross windows without changing focus."
+            "Focuses a managed window when the pointer enters it—no click needed. Choose whether OmniPages explicitly raises it in Settings, or hold Focus Lock to cross windows without changing focus."
         case .focusCrossesMonitorAtEdge:
-            "At the last window in any direction, Focus continues left, right, up, or down onto the adjacent display in OmniHW’s Routing Arrangement."
+            "At the last window in any direction, Focus continues left, right, up, or down onto the adjacent display."
         case .moveMouseToFocusedWindow:
-            "Moves the pointer into a window after OmniHW navigation changes focus. It stays put if already inside or the pointer caused the focus."
+            "Moves the pointer into a window after OmniPages navigation changes focus. It stays put if already inside or the pointer caused the focus."
         case .focusFollowsWindowToMonitor:
             "After moving a window or column to another workspace, switches there and keeps it focused. When off, you stay in the source workspace."
         case .moveCrossesMonitorAtEdge:
-            "At a workspace edge, Move Window sends the focused window left, right, up, or down to the adjacent routed display and follows it."
-        case .mouseWarpEnabled:
-            "Moves the pointer across matching display edges using OmniHW’s Routing Arrangement. Available only with multiple displays."
-        case .hiddenBarEnabled:
-            "Hides the menu-bar items selected in Settings. Right-click or Option-click OmniHW’s icon to reveal the hidden-icons bar."
+            "At a workspace edge, Move Window sends the focused window left, right, up, or down to the adjacent display and follows it."
         case .inactiveDimmingEnabled:
             "Dims every managed window except the focused one. Choose the direction, strength and excluded displays in Settings."
         case .centerNewFloatingWindows:
@@ -184,10 +165,6 @@ enum StatusMenuControl: String, CaseIterable, Identifiable {
             .followMonitor
         case .moveCrossesMonitorAtEdge:
             .moveEdge
-        case .mouseWarpEnabled:
-            .mouseWarp
-        case .hiddenBarEnabled:
-            .hiddenMenuIcons
         case .inactiveDimmingEnabled:
             .dimInactiveWindows
         case .centerNewFloatingWindows:

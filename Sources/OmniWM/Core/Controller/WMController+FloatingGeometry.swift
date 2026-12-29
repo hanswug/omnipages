@@ -28,7 +28,7 @@ extension WMController {
 
     private func applyFloatingWindowFrame(_ frame: CGRect, to entry: WindowState) {
         guard let axRef = entry.axRef else {
-            _ = shellAppWindowManager.setFloatingFrame(frame, for: entry.token)
+            _ = settingsWindowManager.setFloatingFrame(frame, for: entry.token)
             return
         }
         axManager.forceApplyNextFrame(for: entry.windowId)
@@ -38,7 +38,7 @@ extension WMController {
     }
 
     func liveFrame(for entry: WindowState) -> CGRect? {
-        guard let axRef = entry.axRef else { return shellAppWindowManager.frame(for: entry.token) }
+        guard let axRef = entry.axRef else { return settingsWindowManager.frame(for: entry.token) }
         return AXWindowService.framePreferFast(axRef)
             ?? axManager.lastAppliedFrame(for: entry.windowId)
             ?? (try? AXWindowService.frame(axRef))
@@ -156,7 +156,6 @@ extension WMController {
         allowLiveFrameFallback: Bool = true
     ) -> Bool {
         guard let entry = workspaceManager.entry(for: token) else { return false }
-        guard entry.target.hostedMetadata?.role.parent == nil else { return false }
         let currentMode = entry.mode
         guard currentMode != targetMode else { return false }
 

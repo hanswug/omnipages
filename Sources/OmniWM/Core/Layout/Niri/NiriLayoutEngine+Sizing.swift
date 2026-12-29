@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension NiriLayoutEngine {
@@ -77,8 +77,7 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState,
         recoversSettledCoverage: Bool = true,
-        rechecksObservedWidth: Bool = false,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        rechecksObservedWidth: Bool = false
     ) {
         cancelInteractiveResize(for: column, in: context.workspaceId)
 
@@ -115,8 +114,7 @@ extension NiriLayoutEngine {
         if recoversSettledCoverage {
             recoverSettledCoverage(
                 context: context,
-                state: &state,
-                readySharedEdgeTokens: readySharedEdgeTokens
+                state: &state
             )
         }
     }
@@ -259,8 +257,7 @@ extension NiriLayoutEngine {
         _ column: NiriContainer,
         forwards: Bool,
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        state: inout ViewportState
     ) {
         assertSanctionedMutation()
         guard !presetContainerPrimarySpans.isEmpty else { return }
@@ -302,8 +299,7 @@ extension NiriLayoutEngine {
             presetIndex: nextIdx,
             context: context,
             state: &state,
-            rechecksObservedWidth: true,
-            readySharedEdgeTokens: readySharedEdgeTokens
+            rechecksObservedWidth: true
         )
     }
 
@@ -313,8 +309,7 @@ extension NiriLayoutEngine {
         presetIndex: Int?,
         context: NiriInteractionContext,
         state: inout ViewportState,
-        rechecksObservedWidth: Bool = false,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        rechecksObservedWidth: Bool = false
     ) {
         assertSanctionedMutation()
         beginManualPrimarySpanResize(column, in: context.workspaceId, orientation: context.orientation)
@@ -323,7 +318,7 @@ extension NiriLayoutEngine {
         case .horizontal:
             applyColumnWidth(
                 column, width: span, presetIndex: presetIndex, context: context, state: &state,
-                rechecksObservedWidth: rechecksObservedWidth, readySharedEdgeTokens: readySharedEdgeTokens
+                rechecksObservedWidth: rechecksObservedWidth
             )
         case .vertical:
             applyContainerHeight(column, height: span, context: context, state: &state)
@@ -387,8 +382,7 @@ extension NiriLayoutEngine {
         _ column: NiriContainer,
         change: NiriSizeChange,
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        state: inout ViewportState
     ) {
         assertSanctionedMutation()
         beginManualPrimarySpanResize(column, in: context.workspaceId, orientation: context.orientation)
@@ -430,8 +424,7 @@ extension NiriLayoutEngine {
         )
         if horizontal {
             applyColumnWidth(
-                column, width: newSpan, presetIndex: nil, context: context, state: &state,
-                readySharedEdgeTokens: readySharedEdgeTokens
+                column, width: newSpan, presetIndex: nil, context: context, state: &state
             )
         } else {
             applyContainerHeight(column, height: newSpan, context: context, state: &state)
@@ -442,8 +435,7 @@ extension NiriLayoutEngine {
         _ column: NiriContainer,
         context: NiriInteractionContext,
         state: inout ViewportState,
-        restoresViewport: Bool = true,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        restoresViewport: Bool = true
     ) {
         assertSanctionedMutation()
         beginManualPrimarySpanResize(column, in: context.workspaceId, orientation: context.orientation)
@@ -486,8 +478,7 @@ extension NiriLayoutEngine {
         ensureContainerSelectionVisible(column, context: context, state: &state)
         recoverSettledCoverage(
             context: context,
-            state: &state,
-            readySharedEdgeTokens: readySharedEdgeTokens
+            state: &state
         )
     }
 }

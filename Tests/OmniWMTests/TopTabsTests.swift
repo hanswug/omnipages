@@ -25,26 +25,12 @@ final class TopTabsTests: XCTestCase {
         }
     }
 
-    func testAScriptedTabOpensAtTheRightEndOfTheTopBar() async throws {
-        for position in TabRailPosition.allCases {
-            let fixture = try makeFixture(position: position)
-            defer { fixture.stop() }
-            try await fixture.script.load("omniwm.placement({ niri = { otherwise = {kind = \"focused-tab\"} } })")
-
-            let opened = try await open(3, in: fixture)
-
-            XCTAssertEqual(try tabs(with: opened[0], in: fixture), position == .top ? opened : opened.reversed())
-            XCTAssertEqual(try activeTab(with: opened[0], in: fixture), opened.last)
-        }
-    }
-
     func testATabJoiningAFullPageTakesHeightAndLeavesWidthsAndNeighboursAlone() async throws {
         let fixture = try makeFixture(position: .top)
         defer { fixture.stop() }
-        fixture.controller.settings.niri.fitToVisibleContainerCount = true
-        fixture.controller.settings.niri.shrinkToFit = true
         fixture.controller.settings.niri.visibleContainerCount = columnCount
-        fixture.controller.updateNiriConfig(visibleContainerCount: columnCount, shrinkToFit: true)
+        fixture.controller.updateNiriConfig(visibleContainerCount: columnCount)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         fixture.controller.applyNiriStripPolicies()
         try set(.init(place: .focused, join: .tabbed, joinsWhenFull: true), in: fixture)
         let page = try await open(columnCount, in: fixture)

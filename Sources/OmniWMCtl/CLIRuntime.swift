@@ -22,9 +22,7 @@ enum CLIRuntime {
         do {
             if arguments.dropFirst().first == "__complete" {
                 let words = try CLICompletionInput.words(arguments: Array(arguments.dropFirst(2)))
-                let suggestions = CLICompletionSelector.suggestions(
-                    words: words, filterPrefix: arguments[2] != CLIShell.fish.rawValue
-                )
+                let suggestions = CLICompletionSelector.suggestions(words: words)
                 let text = suggestions.isEmpty ? "" : suggestions.joined(separator: "\n") + "\n"
                 try CLIRenderer.write(CLIRenderedOutput(data: Data(text.utf8), destination: .standardOutput))
                 return CLIExitCode.success.rawValue
@@ -100,7 +98,7 @@ enum CLIRuntime {
                         where parsed.reconnect && CLIRuntimeOutput.isTransportError(error) && !Task.isCancelled
                     {
                         connections.closeCurrent()
-                        CLIRuntimeOutput.writeNotice("omniwmctl: connection lost: \(error); reconnecting")
+                        CLIRuntimeOutput.writeNotice("omnipagesctl: connection lost: \(error); reconnecting")
                         session = try await CLISubscriptionSession.reconnect(
                             requestID: request.id,
                             subscription: subscription,
@@ -111,7 +109,7 @@ enum CLIRuntime {
                             try CLIRenderer.write(CLIRenderer.responseOutput(session.response, format: outputFormat))
                             return CLIRenderer.exitCode(for: session.response).rawValue
                         }
-                        CLIRuntimeOutput.writeNotice("omniwmctl: reconnected")
+                        CLIRuntimeOutput.writeNotice("omnipagesctl: reconnected")
                     }
                 }
             } catch {

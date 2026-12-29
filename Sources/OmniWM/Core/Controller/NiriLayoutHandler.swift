@@ -321,7 +321,6 @@ struct NodeActivationOptions {
             fullscreenLayoutFrame: controller.niriFullscreenLayoutFrame(
                 layoutFrames.fullscreenLayoutFrame,
                 workingFrame: layoutFrames.workingFrame,
-                roomGapLimits: layoutFrames.roomGapLimits,
                 area: (wsId, monitor),
                 gap: gaps
             ),

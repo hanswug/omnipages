@@ -107,62 +107,6 @@ final class DwindleCommandRoutingTests: XCTestCase {
         )
     }
 
-    func testSharedWrapAndReorderCommandsRouteToDwindleGroups() throws {
-        let fixture = try makeFixture(groupedSource: true, includeTargetCandidate: true)
-        let blocker = try blockLayoutRefresh(fixture)
-        defer { unblockLayoutRefresh(fixture.controller, blocker: blocker) }
-
-        XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.focusNavigation(.windowDownOrTop)),
-            .executed
-        )
-        XCTAssertEqual(fixture.engine.activeToken(in: fixture.sourceWorkspaceId), fixture.firstToken)
-        XCTAssertEqual(
-            fixture.controller.workspaceManager.interactionMonitorId,
-            fixture.sourceMonitor.id
-        )
-        fixture.controller.layoutRefreshController.layoutState.pendingRefresh = nil
-        XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.focusNavigation(.windowUpOrBottom)),
-            .executed
-        )
-        XCTAssertEqual(fixture.engine.activeToken(in: fixture.sourceWorkspaceId), fixture.activeToken)
-
-        XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.windowMovement(.up)),
-            .executed
-        )
-        XCTAssertEqual(
-            fixture.engine.tileSnapshot(
-                for: fixture.activeToken,
-                in: fixture.sourceWorkspaceId
-            )?.members.map(\.token),
-            [fixture.activeToken, fixture.firstToken]
-        )
-        XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.windowMovement(.up)),
-            .executed
-        )
-        XCTAssertEqual(
-            fixture.engine.tileSnapshot(
-                for: fixture.activeToken,
-                in: fixture.sourceWorkspaceId
-            )?.members.map(\.token),
-            [fixture.activeToken, fixture.firstToken]
-        )
-        XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.windowMovement(.down)),
-            .executed
-        )
-        XCTAssertEqual(
-            fixture.engine.tileSnapshot(
-                for: fixture.activeToken,
-                in: fixture.sourceWorkspaceId
-            )?.members.map(\.token),
-            [fixture.firstToken, fixture.activeToken]
-        )
-    }
-
     func testMoveAtSingletonEdgeTransfersToAdjacentMonitor() throws {
         let fixture = try makeFixture(groupedSource: false, includeTargetCandidate: false)
         fixture.controller.settings.focus.moveCrossesMonitorAtEdge = true
@@ -340,7 +284,7 @@ final class DwindleCommandRoutingTests: XCTestCase {
 
         let after = try XCTUnwrap(fixture.engine.root(for: fixture.sourceWorkspaceId)?.splitRatio)
         XCTAssertNotEqual(after, before)
-        XCTAssertEqual(after, 1.4)
+        XCTAssertEqual(after, 2 * BuiltInSettingsDefaults.sizePresets[3], accuracy: 0.001)
         XCTAssertEqual(
             fixture.controller.layoutRefreshController.layoutState.pendingRefresh?.reason,
             .layoutCommand
@@ -515,28 +459,6 @@ final class DwindleCommandRoutingTests: XCTestCase {
 
             XCTAssertEqual(router.handle(.init(.dwindle(command))), .noChange)
             XCTAssertEqual(root.splitRatio, limit)
-            XCTAssertNil(fixture.controller.layoutRefreshController.layoutState.pendingRefresh)
-        }
-    }
-
-    func testIPCPreselectionCommandsReportChangesWithoutRelayout() throws {
-        let fixture = try makeFixture(groupedSource: false, includeTargetCandidate: false)
-        let blocker = try blockLayoutRefresh(fixture)
-        defer { unblockLayoutRefresh(fixture.controller, blocker: blocker) }
-        fixture.controller.layoutRefreshController.layoutState.pendingRefresh = nil
-        let router = IPCCommandRouter(controller: fixture.controller, sessionToken: "test")
-        let state = try XCTUnwrap(fixture.engine.existingState(for: fixture.sourceWorkspaceId))
-        let cases: [(IPCDwindleCommand, ExternalCommandResult, Direction?)] = [
-            (.preselectClear, .noChange, nil),
-            (.preselect(direction: .left), .executed, .left),
-            (.preselect(direction: .left), .noChange, .left),
-            (.preselectClear, .executed, nil),
-            (.preselectClear, .noChange, nil)
-        ]
-
-        for (command, expected, direction) in cases {
-            XCTAssertEqual(router.handle(.init(.dwindle(command))), expected)
-            XCTAssertEqual(state.preselection, direction)
             XCTAssertNil(fixture.controller.layoutRefreshController.layoutState.pendingRefresh)
         }
     }

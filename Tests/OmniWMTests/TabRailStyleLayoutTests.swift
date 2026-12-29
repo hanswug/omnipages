@@ -214,7 +214,6 @@ final class TabRailStyleLayoutTests: XCTestCase {
             XCTAssertEqual(controller.layoutRefreshController.layoutState.activeRefresh?.reason, .layoutConfigChanged)
         }
 
-        settings.quakeTerminal.enabled = false
         for enabled in [true, false] {
             var exported = settings.toExport()
             exported.tabRailAppIcons = enabled
@@ -296,7 +295,6 @@ final class TabRailStyleLayoutTests: XCTestCase {
             XCTAssertEqual(dwindle.tabRailWidth, expectedWidth)
         }
 
-        settings.quakeTerminal.enabled = false
         var exported = settings.toExport()
         exported.tabRailMode = .overlay
         settings.applyExport(exported)

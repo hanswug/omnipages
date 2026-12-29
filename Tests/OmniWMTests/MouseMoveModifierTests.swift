@@ -29,11 +29,7 @@ final class MouseMoveModifierTests: XCTestCase {
                     ]
                 ))
                 handler.dispatchMouseDragged(at: CGPoint(x: point.x + fixture.startFrame.width / 8, y: point.y))
-                XCTAssertFalse(handler.state.isMoving)
-                XCTAssertFalse(handler.state.isResizing)
-                XCTAssertNil(handler.state.activeInteractionButton)
                 XCTAssertNil(handler.tapInputs.capturedInteractionButton)
-                XCTAssertNil(fixture.base.niri.interactiveMove)
                 XCTAssertNil(fixture.base.dwindle.interactiveMove)
                 handler.dispatchMouseUp(at: point)
                 XCTAssertEqual(fixture.base.manager.worldSeq, worldSeq)
@@ -53,9 +49,6 @@ final class MouseMoveModifierTests: XCTestCase {
                 for flags in [CGEventFlags.maskAlternate, .maskControl, .maskCommand] {
                     XCTAssertFalse(handler.dispatchMouseDown(at: point, modifiers: flags, button: .right))
                     handler.dispatchMouseDragged(at: CGPoint(x: point.x + frame.width / 8, y: point.y), button: .right)
-                    XCTAssertFalse(handler.state.isResizing)
-                    XCTAssertFalse(handler.state.isMoving)
-                    XCTAssertNil(handler.state.activeInteractionButton)
                     XCTAssertNil(handler.tapInputs.capturedInteractionButton)
                     XCTAssertNil(fixture.base.niri.interactiveResize)
                     XCTAssertNil(fixture.base.dwindle.interactiveResize)

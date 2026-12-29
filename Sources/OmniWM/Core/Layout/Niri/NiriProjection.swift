@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 struct NiriProjectedColumn {
@@ -399,8 +399,7 @@ extension NiriLayoutEngine {
                     workingArea: context.workingFrame,
                     viewFrame: viewFrame,
                     scale: scale,
-                    edgeOverscroll: effectiveSettings(in: context.workspaceId).edgeOverscroll,
-                    edgePeeks: edgePeekSpans(in: context.workspaceId)
+                    edgeOverscroll: effectiveSettings(in: context.workspaceId).edgeOverscroll
                 ),
                 motion: context.motion,
                 snapToColumn: snapToColumn,

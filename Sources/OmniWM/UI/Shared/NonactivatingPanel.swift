@@ -25,6 +25,7 @@ final class PanelDismissalMonitor {
     private var panels: [NSPanel] = []
     private var isExemptWindow: ((NSWindow) -> Bool)?
     private var promptExemption: UInt64?
+    private var exemptionCount: UInt64 = 0
     private var containsPanelPoint: ((NSPanel, CGPoint) -> Bool)?
     private var onEscape: (() -> Void)?
     private var shouldHandleEscape: (() -> Bool)?
@@ -92,7 +93,8 @@ final class PanelDismissalMonitor {
 
     func allowInteraction(with window: NSWindow) -> () -> Void {
         guard let previous = isExemptWindow else { return {} }
-        let token = ShellInvocation.next()
+        exemptionCount &+= 1
+        let token = exemptionCount
         promptExemption = token
         isExemptWindow = { [weak window] candidate in window === candidate || previous(candidate) }
         return { [weak self] in
@@ -122,7 +124,7 @@ final class PanelDismissalMonitor {
     }
 
     func handleLocalEvent(_ event: NSEvent) -> Bool {
-        guard !hasOwnedChildPresentation, !panels.isEmpty else { return false }
+        guard !panels.isEmpty else { return false }
         if event.type == .keyDown {
             if event.keyCode == 53 {
                 return handleEscape()
@@ -148,14 +150,10 @@ final class PanelDismissalMonitor {
     }
 
     func handlePointer(location: CGPoint) {
-        guard !hasOwnedChildPresentation, !panels.isEmpty else { return }
+        guard !panels.isEmpty else { return }
         if !panels.contains(where: { containsPointer(location, in: $0) }) {
             onDismiss?()
         }
-    }
-
-    private var hasOwnedChildPresentation: Bool {
-        panels.contains { ($0 as? ShellFocusPanel)?.hasOwnedChildPresentation?() == true }
     }
 
     private func containsPointer(_ location: CGPoint, in panel: NSPanel) -> Bool {
@@ -164,7 +162,7 @@ final class PanelDismissalMonitor {
 
     @discardableResult
     private func handleEscape() -> Bool {
-        guard !hasOwnedChildPresentation, !panels.isEmpty, shouldHandleEscape?() != false else { return false }
+        guard !panels.isEmpty, shouldHandleEscape?() != false else { return false }
         (onEscape ?? onDismiss)?()
         return true
     }

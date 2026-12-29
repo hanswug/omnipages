@@ -36,22 +36,9 @@ enum WorkspacePostLayoutTrace {
         }
     }
 
-    enum Route: String, Sendable {
-        case direct
-        case keyboardPreview = "keyboard-preview"
-        case gesturePreview = "gesture-preview"
-    }
-
-    struct Preview: Sendable {
-        let serial: Int
-        let route: Route
-    }
-
     struct Transition: Sendable {
         let destination: WorkspaceDescriptor.ID
         let target: WindowToken?
-        let preview: Preview?
-        let hasPlacementCallback: Bool
     }
 
     struct Gate: Sendable {
@@ -159,10 +146,7 @@ enum WorkspacePostLayoutTrace {
                 + " focus_mark=\(marks.map { String($0.focus) } ?? "none")"
                 + " fullscreen_mark=\(marks.map { String($0.fullscreen) } ?? "none")"
         case let .transition(gate, time, transition):
-            let callback = transition.hasPlacementCallback ? "placement-invalidated" : "transition-invalidated"
-            return "\(prefix(gate, at: time)) kind=transition-callback callback=\(callback)"
-                + " route=\((transition.preview?.route ?? .direct).rawValue)"
-                + " flight_serial=\(transition.preview.map { String($0.serial) } ?? "none")"
+            return "\(prefix(gate, at: time)) kind=transition-callback callback=transition-invalidated"
                 + " destination=\(transition.destination.uuidString) target=\(TraceFormat.token(transition.target))"
         case let .fallback(gate, time):
             return "\(prefix(gate, at: time)) kind=focus-fallback"

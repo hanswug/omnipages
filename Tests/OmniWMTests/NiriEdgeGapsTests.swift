@@ -101,7 +101,6 @@ final class NiriEdgeGapsTests: XCTestCase {
     func testDisabledEdgeGapsKeepCustomSingleWindowInsideWorkingFrame() throws {
         let settings = makeSettingsStore()
         settings.niri.edgeGaps = false
-        settings.niri.singleWindowFit = SingleWindowFit(mode: .custom, width: 1920, height: 1080)
         let (controller, workspaceId) = try makeNiriController(settings: settings)
         let token = addWindow(pid: 101, windowId: 201, to: workspaceId, controller: controller)
 

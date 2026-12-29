@@ -8,8 +8,6 @@ extension IPCColumnCommand {
         switch self {
         case let .move(direction):
             try writer.encode(direction: direction)
-        case let .moveToIndex(columnIndex):
-            try writer.encode(integer: columnIndex, field: .columnIndex)
         case let .moveToWorkspace(workspaceNumber):
             try writer.encode(integer: workspaceNumber, field: .workspaceNumber)
         case .moveToFirst,

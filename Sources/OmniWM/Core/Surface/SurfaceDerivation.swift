@@ -20,18 +20,14 @@ enum SurfaceDerivation {
     static func derive(world: borrowing WorldView, retainedBounds: inout SettledBorderBounds?) -> DesiredSurfaceScene {
         guard world.hasStartedServices else { return .empty }
         let niriColumnsForIPC = world.publishesNiriColumnsToIPC
-        let niriColumnsAreFlexOnly = !niriColumnsForIPC && world.observesScriptLayout
         return DesiredSurfaceScene(
             border: deriveBorder(world: world, retainedBounds: &retainedBounds),
             tabRails: world.tabRailInfos(),
             tabRailStyle: world.tabRailStyle,
             placeholders: world.nativeFullscreenPlaceholders(),
             bars: world.barSurfaces(),
-            islands: world.islandSurfaces(),
             parkingEdgeMasks: world.parkingEdgeMasks(),
-            niriColumns: niriColumnsForIPC || niriColumnsAreFlexOnly
-                ? world.niriColumnSummaries(usesLiveBackingScale: niriColumnsForIPC) : [:],
-            niriColumnsAreFlexOnly: niriColumnsAreFlexOnly
+            niriColumns: niriColumnsForIPC ? world.niriColumnSummaries(usesLiveBackingScale: true) : [:]
         )
     }
 
@@ -102,7 +98,7 @@ enum SurfaceDerivation {
         guard sharedConfig.enabled else { return nil }
         guard let token = world.borderFocusToken,
               let entry = world.entry(for: token),
-              entry.target.hostedMetadata?.role.isSheet != true, !entry.ruleEffects.hidesFocusBorder
+              !entry.ruleEffects.hidesFocusBorder
         else {
             return nil
         }

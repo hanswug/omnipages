@@ -28,7 +28,6 @@ enum TrackpadScrollTrace {
 
     struct GestureState: Sendable {
         let phase: MouseInputState.GesturePhase
-        let mode: TrackpadGestureMode?
         let suppressStart: Bool
         let consumeUntilLift: Bool
         let suppressMomentum: Bool
@@ -64,7 +63,7 @@ enum TrackpadScrollTrace {
         case source(generation: UInt, slot: Int, registryId: UInt64, senderId: UInt64?)
         case ownership(OwnershipAction, contact: MultitouchContactSession, generation: UInt, currentSession: UInt64?)
         case reset(generation: UInt)
-        case recognition(mode: TrackpadGestureMode, x: Double, y: Double, dx: Double, dy: Double, interval: Double)
+        case recognition(x: Double, y: Double, dx: Double, dy: Double, interval: Double)
         case termination(reason: String, required: Int, fingers: Int, held: Double)
         case workspacePresentation(
             renderer: String, action: String, progress: Double, velocity: Double? = nil,
@@ -73,11 +72,6 @@ enum TrackpadScrollTrace {
         )
         case workspaceFallback(cumulative: Double, velocity: Double, allowFlick: Bool, fired: Bool)
         case workspaceHandoff(windowId: UInt32, incoming: Bool, coverage: Double, expected: CGRect, observed: CGRect)
-        case overviewMotion(action: String, progress: Double, velocity: Double, target: Double? = nil)
-        case overviewScroll(
-            phase: UInt, momentum: UInt, precise: Bool, state: String, suppressed: Bool,
-            before: Double?, after: Double?
-        )
     }
 
     struct Record: Sendable {
@@ -97,8 +91,8 @@ enum TrackpadScrollTrace {
 
     private static func format(_ record: Record) -> String {
         let detail: String = switch record.event {
-        case let .recognition(mode, x, y, dx, dy, interval):
-            "recognition mode=\(mode) x=\(x) y=\(y) dx=\(dx) dy=\(dy) interval=\(interval)"
+        case let .recognition(x, y, dx, dy, interval):
+            "recognition x=\(x) y=\(y) dx=\(dx) dy=\(dy) interval=\(interval)"
         case let .termination(reason, required, fingers, held):
             "termination reason=\(reason) required=\(required) fingers=\(fingers) held=\(held)"
         case let .workspacePresentation(
@@ -120,11 +114,6 @@ enum TrackpadScrollTrace {
                 + " coverage=\(decimal(coverage)) expected=\(expected) observed=\(observed)"
         case let .workspaceFallback(cumulative, velocity, allowFlick, fired):
             "workspace-fallback cumulative=\(cumulative) velocityUnits=\(velocity) allowFlick=\(allowFlick) fired=\(fired)"
-        case let .overviewMotion(action, progress, velocity, target):
-            "overview-motion action=\(action) progress=\(progress) velocity=\(velocity) target=\(decimal(target))"
-        case let .overviewScroll(phase, momentum, precise, state, suppressed, before, after):
-            "overview-scroll phase=\(phase) momentum=\(momentum) precise=\(precise) state=\(state)"
-                + " suppressed=\(suppressed) offsetBefore=\(decimal(before)) offsetAfter=\(decimal(after))"
         case let .scroll(scroll):
             format(scroll)
         case let .gesture(gesture):
@@ -158,7 +147,7 @@ enum TrackpadScrollTrace {
     }
 
     private static func state(_ state: GestureState) -> String {
-        "phase=\(state.phase) mode=\(state.mode.map { String(describing: $0) } ?? "none")"
+        "phase=\(state.phase)"
             + " suppressStart=\(state.suppressStart) consumeUntilLift=\(state.consumeUntilLift)"
             + " suppressMomentum=\(state.suppressMomentum) generation=\(state.generation)"
             + " locked=\(contact(state.lockedContact)) lockedCurrent=\(number(state.lockedCurrentSession))"

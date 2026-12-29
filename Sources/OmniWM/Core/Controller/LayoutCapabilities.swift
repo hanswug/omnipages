@@ -3,5 +3,7 @@
 
 @MainActor protocol LayoutSizable: AnyObject {
     func cycleSize(forward: Bool)
+    func cycleSpan(_ axis: DwindleOrientation, forward: Bool) -> Bool
+    func stepSpan(_ axis: DwindleOrientation, grow: Bool) -> Bool
     func balanceSizes()
 }

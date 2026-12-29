@@ -45,15 +45,9 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
         )
         let controller = fixture.controller
         controller.motionPolicy.animationsEnabled = false
-        controller.settings.niri.fitToVisibleContainerCount = true
         controller.settings.niri.defaultContainerPrimarySpan = 0.5
-        controller.settings.niri.centerFocusedColumn = .never
-        controller.settings.niri.edgePeekPercent = 0
-        controller.settings.niri.shrinkToFit = shrinkToFit
-        controller.updateNiriConfig(
-            centerFocusedColumn: .never, defaultContainerPrimarySpan: 0.5,
-            shrinkToFit: shrinkToFit, edgePeekShare: .some(nil)
-        )
+        controller.updateNiriConfig(defaultContainerPrimarySpan: 0.5)
+        controller.niriLayoutHandler.applyPagesLockDefaults()
         controller.applyNiriStripPolicies()
         let engine = try XCTUnwrap(controller.niriEngine)
         let columns = engine.columns(in: fixture.workspaceId)
@@ -142,8 +136,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
         let fixture = try makeEvenFixture(windowCount: 4, visibleContainerCount: 4)
         let minimum: CGFloat = 900
         setMinimumWidth(minimum, for: fixture.tokens[3], fixture: fixture)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
 
         let frames = try settledFrames(fixture)
 
@@ -159,8 +152,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
         let restored = engine.columns(in: fixture.workspaceId)[1]
         restored.width = .proportion(0.65)
         restored.invalidateCachedPrimarySpan(orientation: .horizontal)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
 
         let frames = try settledFrames(fixture)
 
@@ -171,8 +163,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testARefusalDuringADecelerationIsFittedOnceItEnds() throws {
         let fixture = try makeEvenFixture(windowCount: 3, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         _ = try settledFrames(fixture)
         let engine = try XCTUnwrap(fixture.controller.niriEngine)
         let minimum: CGFloat = 900
@@ -216,8 +207,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testAMouseResizeOnAnotherWorkspaceLeavesThisFitToRun() throws {
         let fixture = try makeEvenFixture(windowCount: 3, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         _ = try settledFrames(fixture)
         let engine = try XCTUnwrap(fixture.controller.niriEngine)
         engine.interactiveResize = InteractiveResize(
@@ -250,8 +240,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
             setMinimumWidth(width, for: try XCTUnwrap(column.windowNodes.first).token, fixture: fixture)
         }
         try focusColumn(1, fixture)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
 
         let frames = try settledFrames(fixture)
 
@@ -264,8 +253,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testClosingAColumnRefitsTheRowWhenTheOwnWidthsOverflow() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(0, fixture)
         XCTAssertTrue(fixture.controller.niriLayoutHandler.setContainerPrimarySpan(.setProportion(85)))
         _ = try settledFrames(fixture)
@@ -287,8 +275,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testOpeningAColumnRefitsTheRowWhenTheOwnWidthsOverflow() throws {
         let fixture = try makeFixture(windowCount: 2, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(0, fixture)
         XCTAssertTrue(fixture.controller.niriLayoutHandler.setContainerPrimarySpan(.setProportion(85)))
         _ = try settledFrames(fixture)
@@ -316,17 +303,16 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testExpellingAWindowIntoANewColumnRefitsTheRow() throws {
         let fixture = try makeFixture(windowCount: 2, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         let engine = try XCTUnwrap(fixture.controller.niriEngine)
         let handler = fixture.controller.niriLayoutHandler
-        XCTAssertTrue(handler.consumeWindowIntoColumn(containing: fixture.handles[0]).didMutate)
+        XCTAssertTrue(handler.consumeOrExpelWindow(handle: fixture.handles[1], direction: .left).didMutate)
         _ = try settledFrames(fixture)
         XCTAssertEqual(engine.columns(in: fixture.workspaceId).count, fixture.tokens.count - 1)
         XCTAssertTrue(handler.setContainerPrimarySpan(.setProportion(75), target: .window(fixture.handles[0])))
         _ = try settledFrames(fixture)
 
-        XCTAssertTrue(handler.expelWindowFromColumn(containing: fixture.handles[1]).didMutate)
+        XCTAssertTrue(handler.consumeOrExpelWindow(handle: fixture.handles[1], direction: .right).didMutate)
 
         _ = try settledFrames(fixture)
         let columns = engine.columns(in: fixture.workspaceId)
@@ -355,8 +341,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
         for token in fixture.tokens {
             setMinimumWidth(800, for: token, fixture: fixture)
         }
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
 
         let frames = try settledFrames(fixture)
 
@@ -367,8 +352,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testARefusingNeighbourOfAChosenWidthMovesToTheNextPage() throws {
         let fixture = try makeFixture(windowCount: 2, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         XCTAssertTrue(fixture.controller.niriLayoutHandler.setWindowPrimarySpan(
             .setProportion(80),
             target: .window(fixture.handles[0])
@@ -387,8 +371,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testARefusalIsFittedInTheLayoutPassThatLearnsIt() throws {
         let fixture = try makeEvenFixture(windowCount: 3, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         _ = try settledFrames(fixture)
 
         learnMinimumWidth(900, for: fixture.tokens[2], fixture: fixture)
@@ -402,8 +385,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testAResizedWindowThatRefusesFitsWithFewerColumnsThanVisibleContainers() throws {
         let fixture = try makeFixture(windowCount: 2, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(1, fixture)
         let minimum = try settledFrames(fixture)[1].width - 300
         learnMinimumWidth(minimum, for: fixture.tokens[1], fixture: fixture)
@@ -424,8 +406,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testAVisibleContainerChangeKeepsTheRowOnTheGaps() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(1, fixture)
         _ = try settledFrames(fixture)
 
@@ -439,8 +420,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testBalancingAfterAVisibleContainerChangeKeepsTheRowOnTheGaps() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         let workingWidth = monitorFrame.width - 2 * sidePadding
         learnMinimumWidth(workingWidth * 0.35, for: fixture.tokens[0], fixture: fixture)
         learnMinimumWidth(workingWidth * 0.37, for: fixture.tokens[1], fixture: fixture)
@@ -463,8 +443,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testBalancingKeepsAWideMinimumAndTheOtherColumnFillsTheRest() throws {
         let fixture = try makeFixture(windowCount: 2, visibleContainerCount: 3)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         let minimum = ((monitorFrame.width - 2 * sidePadding) * 0.7).rounded()
         setMinimumWidth(minimum, for: fixture.tokens[0], fixture: fixture)
         _ = try settledFrames(fixture)
@@ -488,28 +467,9 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
         XCTAssertEqual(try settledFrames(fixture)[1].minX, focusedBefore.minX, accuracy: try pixel(fixture))
     }
 
-    func testCenteringLeavesTheViewToUpstream() throws {
-        var focusedFrames: [CGRect] = []
-        for fit in [false, true] {
-            let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 3)
-            fixture.controller.settings.niri.shrinkToFit = fit
-            fixture.controller.updateNiriConfig(shrinkToFit: fit)
-            fixture.controller.settings.niri.centerFocusedColumn = .always
-            fixture.controller.updateNiriConfig(centerFocusedColumn: .always)
-            try focusColumn(1, fixture)
-            _ = try settledFrames(fixture)
-
-            setVisibleContainerCount(2, fixture)
-
-            focusedFrames.append(try settledFrames(fixture)[1])
-        }
-        XCTAssertEqual(focusedFrames[1], focusedFrames[0])
-    }
-
     func testAFullSpanColumnLeavesItsNeighboursAlone() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(2, fixture)
         let before = try settledFrames(fixture)
 
@@ -523,8 +483,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testAFullSpanRoundTripRestoresTheRow() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(2, fixture)
         let before = try settledFrames(fixture)
 
@@ -537,8 +496,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testAFullSpanRoundTripLeavesTheOtherWidthsAlone() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         let engine = try XCTUnwrap(fixture.controller.niriEngine)
         let first = try XCTUnwrap(engine.columns(in: fixture.workspaceId)[0].windowNodes.first).token
         learnMinimumWidth((monitorFrame.width - 2 * sidePadding) * 0.3, for: first, fixture: fixture)
@@ -557,8 +515,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testAFullSpanColumnKeepsItsSpanWhenTheGapsChange() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try focusColumn(2, fixture)
         XCTAssertTrue(fixture.controller.niriLayoutHandler.toggleContainerFullPrimarySpan())
         _ = try settledFrames(fixture)
@@ -576,8 +533,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testMovingFocusToAnOverflowingPairNeverResizesColumns() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         try revealColumn(2, atLeadingEdge: false, fixture)
         try revealColumn(1, atLeadingEdge: true, fixture)
         XCTAssertTrue(fixture.controller.niriLayoutHandler.setWindowPrimarySpan(.adjustProportion(20)))
@@ -593,8 +549,7 @@ final class NiriAutoShrinkToFitTests: XCTestCase {
 
     func testMovingFocusRightAfterAFitNeverResizesColumns() throws {
         let fixture = try makeFixture(windowCount: 3, visibleContainerCount: 2)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         _ = try settledFrames(fixture)
         let engine = try XCTUnwrap(fixture.controller.niriEngine)
         let lastWidth = try XCTUnwrap(engine.columns(in: fixture.workspaceId).last).settledWidth

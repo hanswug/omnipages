@@ -22,28 +22,6 @@ class NiriInteractionTestCase: XCTestCase {
         )
     }
 
-    func beginMove(
-        _ engine: NiriLayoutEngine,
-        window: NiriWindow,
-        in workspaceId: WorkspaceDescriptor.ID
-    ) -> Bool {
-        var state = ViewportState()
-        let frames = layout(engine, in: workspaceId, state: state)
-        return engine.interactiveMoveBegin(
-            windowId: window.id,
-            windowToken: window.token,
-            startLocation: frames[window.token]?.center ?? .zero,
-            context: .init(
-                workspaceId: workspaceId,
-                motion: .disabled,
-                workingFrame: workingFrame,
-                gaps: 0,
-                orientation: .horizontal
-            ),
-            state: &state
-        )
-    }
-
     func beginResize(
         _ engine: NiriLayoutEngine,
         window: NiriWindow,
@@ -103,55 +81,6 @@ class NiriInteractionTestCase: XCTestCase {
 }
 
 final class NiriInteractionOwnershipTests: NiriInteractionTestCase {
-    func testInteractiveMoveUpdateAndEndRemainOwnedByStartingWorkspace() throws {
-        let engine = NiriLayoutEngine()
-        let workspaceA = WorkspaceDescriptor.ID()
-        let workspaceB = WorkspaceDescriptor.ID()
-        let source = addWindow(engine, pid: 1_001, to: workspaceA)
-        let target = addWindow(engine, pid: 1_001, windowId: 2, to: workspaceA, after: source)
-        let foreignSource = addWindow(engine, pid: 1_002, to: workspaceB)
-        _ = addWindow(engine, pid: 1_002, windowId: 2, to: workspaceB, after: foreignSource)
-        var stateA = ViewportState()
-        let framesA = layout(engine, in: workspaceA, state: stateA)
-        _ = layout(engine, in: workspaceB)
-        let sourceFrame = try XCTUnwrap(framesA[source.token])
-        let targetFrame = try XCTUnwrap(framesA[target.token])
-        let orderBefore = windowOrder(engine, in: workspaceA)
-        let foreignOrderBefore = windowOrder(engine, in: workspaceB)
-
-        XCTAssertTrue(
-            engine.interactiveMoveBegin(
-                windowId: source.id,
-                windowToken: source.token,
-                startLocation: sourceFrame.center,
-                context: .init(
-                    workspaceId: workspaceA,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: 0,
-                    orientation: .horizontal
-                ),
-                state: &stateA
-            )
-        )
-        XCTAssertEqual(
-            engine.interactiveMoveUpdate(currentLocation: targetFrame.center),
-            MoveHoverTarget(nodeId: target.id, token: target.token, direction: nil)
-        )
-        XCTAssertTrue(
-            engine.interactiveMoveEnd(
-                at: targetFrame.center,
-                motion: .disabled,
-                state: &stateA,
-                workingFrame: workingFrame,
-                gaps: 0
-            )
-        )
-        XCTAssertNotEqual(windowOrder(engine, in: workspaceA), orderBefore)
-        XCTAssertEqual(windowOrder(engine, in: workspaceB), foreignOrderBefore)
-        XCTAssertNil(engine.interactiveMove)
-    }
-
     func testInteractiveResizeUpdateAndEndRemainOwnedByStartingWorkspace() throws {
         let engine = NiriLayoutEngine()
         let workspaceA = WorkspaceDescriptor.ID()
@@ -336,54 +265,22 @@ final class NiriInteractionOwnershipTests: NiriInteractionTestCase {
 }
 
 final class NiriInteractionLifecycleTests: NiriInteractionTestCase {
-    func testMoveAndResizeBeginsAreMutuallyExclusive() {
-        let engine = NiriLayoutEngine()
-        let workspace = WorkspaceDescriptor.ID()
-        let window = addWindow(engine, pid: 1_023, to: workspace)
-
-        XCTAssertTrue(beginMove(engine, window: window, in: workspace))
-        XCTAssertFalse(beginResize(engine, window: window, in: workspace))
-
-        engine.interactiveMoveCancel()
-
-        XCTAssertTrue(beginResize(engine, window: window, in: workspace))
-        XCTAssertFalse(beginMove(engine, window: window, in: workspace))
-    }
-
     func testWorkspaceRemovalClearsInteractionAndPermitsAnotherWorkspace() {
-        for (resizing, sourcePID, nextPID) in [(false, 1_005, 1_006), (true, 1_007, 1_008)] {
-            let engine = NiriLayoutEngine()
-            let workspaceA = WorkspaceDescriptor.ID()
-            let workspaceB = WorkspaceDescriptor.ID()
-            let begin: (NiriWindow, WorkspaceDescriptor.ID) -> Bool = { window, workspace in
-                resizing
-                    ? self.beginResize(engine, window: window, in: workspace)
-                    : self.beginMove(engine, window: window, in: workspace)
-            }
-            let source = addWindow(engine, pid: pid_t(sourcePID), to: workspaceA)
-            let next = addWindow(engine, pid: pid_t(nextPID), to: workspaceB)
-            XCTAssertTrue(begin(source, workspaceA))
-            XCTAssertFalse(begin(next, workspaceB))
+        let engine = NiriLayoutEngine()
+        let workspaceA = WorkspaceDescriptor.ID()
+        let workspaceB = WorkspaceDescriptor.ID()
+        let source = addWindow(engine, pid: 1_007, to: workspaceA)
+        let next = addWindow(engine, pid: 1_008, to: workspaceB)
+        XCTAssertTrue(beginResize(engine, window: source, in: workspaceA))
+        XCTAssertFalse(beginResize(engine, window: next, in: workspaceB))
 
-            engine.removeWorkspaceState(workspaceA)
+        engine.removeWorkspaceState(workspaceA)
 
-            XCTAssertTrue(resizing ? engine.interactiveResize == nil : engine.interactiveMove == nil)
-            XCTAssertTrue(begin(next, workspaceB))
-        }
+        XCTAssertTrue(engine.interactiveResize == nil)
+        XCTAssertTrue(beginResize(engine, window: next, in: workspaceB))
     }
 
-    func testSimpleRemovalClearsOnlyMatchingMoveAndResizeSessions() {
-        let moveEngine = NiriLayoutEngine()
-        let moveWorkspaceA = WorkspaceDescriptor.ID()
-        let moveWorkspaceB = WorkspaceDescriptor.ID()
-        let moveSource = addWindow(moveEngine, pid: 1_009, to: moveWorkspaceA)
-        let unrelatedMoveWindow = addWindow(moveEngine, pid: 1_010, to: moveWorkspaceB)
-        XCTAssertTrue(beginMove(moveEngine, window: moveSource, in: moveWorkspaceA))
-        moveEngine.removeWindow(token: unrelatedMoveWindow.token, in: moveWorkspaceB)
-        XCTAssertNotNil(moveEngine.interactiveMove)
-        moveEngine.removeWindow(token: moveSource.token, in: moveWorkspaceA)
-        XCTAssertNil(moveEngine.interactiveMove)
-
+    func testSimpleRemovalClearsOnlyMatchingResizeSessions() {
         let resizeEngine = NiriLayoutEngine()
         let resizeWorkspaceA = WorkspaceDescriptor.ID()
         let resizeWorkspaceB = WorkspaceDescriptor.ID()
@@ -396,15 +293,7 @@ final class NiriInteractionLifecycleTests: NiriInteractionTestCase {
         XCTAssertNil(resizeEngine.interactiveResize)
     }
 
-    func testBatchRemovalClearsMatchingMoveAndResizeSessions() {
-        let moveEngine = NiriLayoutEngine()
-        let moveWorkspace = WorkspaceDescriptor.ID()
-        let moveSource = addWindow(moveEngine, pid: 1_013, to: moveWorkspace)
-        _ = addWindow(moveEngine, pid: 1_013, windowId: 2, to: moveWorkspace, after: moveSource)
-        XCTAssertTrue(beginMove(moveEngine, window: moveSource, in: moveWorkspace))
-        _ = removeWindows([moveSource.token], from: moveEngine, in: moveWorkspace)
-        XCTAssertNil(moveEngine.interactiveMove)
-
+    func testBatchRemovalClearsMatchingResizeSessions() {
         let resizeEngine = NiriLayoutEngine()
         let resizeWorkspace = WorkspaceDescriptor.ID()
         let resizeSource = addWindow(resizeEngine, pid: 1_014, to: resizeWorkspace)
@@ -415,66 +304,52 @@ final class NiriInteractionLifecycleTests: NiriInteractionTestCase {
     }
 
     func testWindowTransferClearsMatchingInteraction() {
-        for (resizing, sourcePID) in [(false, 1_015), (true, 1_016)] {
-            let engine = NiriLayoutEngine()
-            let workspaceA = WorkspaceDescriptor.ID()
-            let workspaceB = WorkspaceDescriptor.ID()
-            let begin: (NiriWindow, WorkspaceDescriptor.ID) -> Bool = { window, workspace in
-                resizing
-                    ? self.beginResize(engine, window: window, in: workspace)
-                    : self.beginMove(engine, window: window, in: workspace)
-            }
-            let source = addWindow(engine, pid: pid_t(sourcePID), to: workspaceA)
-            _ = addWindow(engine, pid: pid_t(sourcePID), windowId: 2, to: workspaceA, after: source)
-            XCTAssertTrue(begin(source, workspaceA))
-            var sourceState = ViewportState()
-            var targetState = ViewportState()
+        let engine = NiriLayoutEngine()
+        let workspaceA = WorkspaceDescriptor.ID()
+        let workspaceB = WorkspaceDescriptor.ID()
+        let source = addWindow(engine, pid: 1_016, to: workspaceA)
+        _ = addWindow(engine, pid: 1_016, windowId: 2, to: workspaceA, after: source)
+        XCTAssertTrue(beginResize(engine, window: source, in: workspaceA))
+        var sourceState = ViewportState()
+        var targetState = ViewportState()
 
-            XCTAssertNotNil(
-                engine.moveWindowToWorkspace(
-                    source,
-                    from: workspaceA,
-                    to: workspaceB,
-                    sourceState: &sourceState,
-                    targetState: &targetState
-                )
+        XCTAssertNotNil(
+            engine.moveWindowToWorkspace(
+                source,
+                from: workspaceA,
+                to: workspaceB,
+                sourceState: &sourceState,
+                targetState: &targetState
             )
-            XCTAssertTrue(resizing ? engine.interactiveResize == nil : engine.interactiveMove == nil)
-            XCTAssertTrue(begin(source, workspaceB))
-        }
+        )
+        XCTAssertTrue(engine.interactiveResize == nil)
+        XCTAssertTrue(beginResize(engine, window: source, in: workspaceB))
     }
 
     func testColumnTransferClearsMatchingInteraction() throws {
-        for (resizing, sourcePID) in [(false, 1_017), (true, 1_018)] {
-            let engine = NiriLayoutEngine()
-            let workspaceA = WorkspaceDescriptor.ID()
-            let workspaceB = WorkspaceDescriptor.ID()
-            let begin: (NiriWindow, WorkspaceDescriptor.ID) -> Bool = { window, workspace in
-                resizing
-                    ? self.beginResize(engine, window: window, in: workspace)
-                    : self.beginMove(engine, window: window, in: workspace)
-            }
-            let source = addWindow(engine, pid: pid_t(sourcePID), to: workspaceA)
-            let column = try XCTUnwrap(engine.columns(in: workspaceA).first)
-            XCTAssertTrue(begin(source, workspaceA))
-            var sourceState = ViewportState()
-            var targetState = ViewportState()
+        let engine = NiriLayoutEngine()
+        let workspaceA = WorkspaceDescriptor.ID()
+        let workspaceB = WorkspaceDescriptor.ID()
+        let source = addWindow(engine, pid: 1_018, to: workspaceA)
+        let column = try XCTUnwrap(engine.columns(in: workspaceA).first)
+        XCTAssertTrue(beginResize(engine, window: source, in: workspaceA))
+        var sourceState = ViewportState()
+        var targetState = ViewportState()
 
-            XCTAssertNotNil(
-                engine.moveColumnToWorkspace(
-                    column,
-                    from: workspaceA,
-                    to: NiriWorkspaceDestination(workspaceId: workspaceB, orientation: .horizontal),
-                    sourceState: &sourceState,
-                    targetState: &targetState
-                )
+        XCTAssertNotNil(
+            engine.moveColumnToWorkspace(
+                column,
+                from: workspaceA,
+                to: NiriWorkspaceDestination(workspaceId: workspaceB, orientation: .horizontal),
+                sourceState: &sourceState,
+                targetState: &targetState
             )
-            XCTAssertTrue(resizing ? engine.interactiveResize == nil : engine.interactiveMove == nil)
-            XCTAssertTrue(begin(source, workspaceB))
-        }
+        )
+        XCTAssertTrue(engine.interactiveResize == nil)
+        XCTAssertTrue(beginResize(engine, window: source, in: workspaceB))
     }
 
-    func testSuccessfulRestoreCancelsMoveAndResizeButNoOpRestorePreservesThem() {
+    func testSuccessfulRestoreCancelsResizeButNoOpRestorePreservesIt() {
         let firstToken = WindowToken(pid: 1_020, windowId: 1)
         let secondToken = WindowToken(pid: 1_020, windowId: 2)
         let donor = NiriLayoutEngine()
@@ -482,17 +357,6 @@ final class NiriInteractionLifecycleTests: NiriInteractionTestCase {
         let donorFirst = donor.addWindow(token: firstToken, to: donorWorkspace, afterSelection: nil)
         _ = donor.addWindow(token: secondToken, to: donorWorkspace, afterSelection: donorFirst.id)
         let placements = donor.persistedPlacements(in: donorWorkspace)
-
-        let moveEngine = NiriLayoutEngine()
-        let moveWorkspace = WorkspaceDescriptor.ID()
-        let moveWindow = moveEngine.addWindow(token: firstToken, to: moveWorkspace, afterSelection: nil)
-        XCTAssertTrue(beginMove(moveEngine, window: moveWindow, in: moveWorkspace))
-        XCTAssertFalse(moveEngine.restoreInitialPlacements(placements, matching: [firstToken], in: moveWorkspace))
-        XCTAssertNotNil(moveEngine.interactiveMove)
-        XCTAssertTrue(
-            moveEngine.restoreInitialPlacements(placements, matching: [firstToken, secondToken], in: moveWorkspace)
-        )
-        XCTAssertNil(moveEngine.interactiveMove)
 
         let resizeEngine = NiriLayoutEngine()
         let resizeWorkspace = WorkspaceDescriptor.ID()
@@ -508,25 +372,6 @@ final class NiriInteractionLifecycleTests: NiriInteractionTestCase {
             )
         )
         XCTAssertNil(resizeEngine.interactiveResize)
-    }
-
-    func testRekeyKeepsInteractiveMoveHandleCurrent() throws {
-        let engine = NiriLayoutEngine()
-        let workspace = WorkspaceDescriptor.ID()
-        let oldToken = WindowToken(pid: 1_019, windowId: 1)
-        let newToken = WindowToken(pid: 1_019, windowId: 101)
-        let source = engine.addWindow(token: oldToken, to: workspace, afterSelection: nil)
-        let target = addWindow(engine, pid: 1_019, windowId: 2, to: workspace, after: source)
-        XCTAssertTrue(beginMove(engine, window: source, in: workspace))
-
-        XCTAssertTrue(engine.rekeyWindow(from: oldToken, to: newToken, in: workspace))
-
-        XCTAssertEqual(source.token, newToken)
-        XCTAssertEqual(engine.interactiveMove?.windowToken, newToken)
-        let targetFrame = try XCTUnwrap(layout(engine, in: workspace)[target.token])
-        XCTAssertNotNil(
-            engine.interactiveMoveUpdate(currentLocation: targetFrame.center)
-        )
     }
 }
 
@@ -563,154 +408,6 @@ final class NiriInteractionOrientationTests: NiriInteractionTestCase {
         XCTAssertEqual(state.viewOffset, -25)
     }
 
-    func testPortraitInteractiveInsertKeepsBeginOrientationWhenMonitorChanges() throws {
-        let engine = NiriLayoutEngine()
-        let workspaceId = WorkspaceDescriptor.ID()
-        let monitor = Monitor(
-            id: .init(displayId: 41_031),
-            displayId: 41_031,
-            frame: workingFrame,
-            visibleFrame: workingFrame,
-            hasNotch: false,
-            name: "Interaction Orientation"
-        )
-        engine.syncWorkspaceAssignments(
-            [(workspaceId: workspaceId, monitor: monitor)],
-            orientations: [monitor.id: .vertical]
-        )
-        let source = addWindow(engine, pid: 1_030, to: workspaceId)
-        let target = addWindow(engine, pid: 1_030, windowId: 2, to: workspaceId, after: source)
-        var state = ViewportState()
-        let frames = engine.calculateLayout(
-            state: state,
-            workspaceId: workspaceId,
-            monitorFrame: workingFrame,
-            gaps: (horizontal: 0, vertical: 0),
-            orientation: .vertical
-        )
-        let sourceFrame = try XCTUnwrap(frames[source.token])
-        let targetFrame = try XCTUnwrap(frames[target.token])
-
-        XCTAssertTrue(
-            engine.interactiveMoveBegin(
-                windowId: source.id,
-                windowToken: source.token,
-                startLocation: sourceFrame.center,
-                allowsInsertion: true,
-                context: .init(
-                    workspaceId: workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: 0,
-                    orientation: .vertical
-                ),
-                state: &state
-            )
-        )
-
-        let beforeLocation = CGPoint(
-            x: targetFrame.minX + targetFrame.width * 0.25,
-            y: targetFrame.midY
-        )
-        XCTAssertEqual(
-            engine.interactiveMoveUpdate(currentLocation: beforeLocation),
-            MoveHoverTarget(nodeId: target.id, token: target.token, direction: .left)
-        )
-        XCTAssertEqual(
-            engine.interactiveMoveTargetFrame(),
-            targetFrame.divided(atDistance: targetFrame.width / 2, from: .minXEdge).slice
-        )
-
-        engine.updateMonitorOrientations([monitor.id: .horizontal])
-        XCTAssertEqual(engine.monitor(for: monitor.id)?.orientation, .horizontal)
-        XCTAssertEqual(engine.interactiveMove?.orientation, .vertical)
-        XCTAssertTrue(
-            engine.interactiveMoveEnd(
-                at: beforeLocation,
-                motion: .disabled,
-                state: &state,
-                workingFrame: workingFrame,
-                gaps: 0
-            )
-        )
-        let movedFrames = engine.calculateLayout(
-            state: state,
-            workspaceId: workspaceId,
-            monitorFrame: workingFrame,
-            gaps: (horizontal: 0, vertical: 0),
-            orientation: .vertical
-        )
-        XCTAssertLessThan(
-            try XCTUnwrap(movedFrames[source.token]).midX,
-            try XCTUnwrap(movedFrames[target.token]).midX
-        )
-    }
-
-    func testPortraitColumnEdgesOpenAColumnOnThatSideOfTheTarget() throws {
-        let monitor = Monitor(
-            id: .init(displayId: 41_033),
-            displayId: 41_033,
-            frame: workingFrame,
-            visibleFrame: workingFrame,
-            hasNotch: false,
-            name: "Portrait Column Edges"
-        )
-        for dropsOnFarEdge in [true, false] {
-            let engine = NiriLayoutEngine()
-            let workspaceId = WorkspaceDescriptor.ID()
-            engine.syncWorkspaceAssignments(
-                [(workspaceId: workspaceId, monitor: monitor)],
-                orientations: [monitor.id: .vertical]
-            )
-            let source = addWindow(engine, pid: 1_033, to: workspaceId)
-            let target = addWindow(engine, pid: 1_033, windowId: 2, to: workspaceId, after: source)
-            var state = ViewportState()
-            let frames = portraitLayout(engine, in: workspaceId, state: state)
-            let sourceFrame = try XCTUnwrap(frames[source.token])
-            let targetFrame = try XCTUnwrap(frames[target.token])
-            let sourceIsBelow = sourceFrame.midY < targetFrame.midY
-            let farEdgeIsTop = sourceIsBelow
-            let dropsOnTop = dropsOnFarEdge == farEdgeIsTop
-            let edgeInset = targetFrame.height * 0.1
-            let drop = CGPoint(
-                x: targetFrame.midX,
-                y: dropsOnTop ? targetFrame.maxY - edgeInset : targetFrame.minY + edgeInset
-            )
-            XCTAssertTrue(
-                engine.interactiveMoveBegin(
-                    windowId: source.id,
-                    windowToken: source.token,
-                    startLocation: sourceFrame.center,
-                    allowsInsertion: true,
-                    context: .init(
-                        workspaceId: workspaceId,
-                        motion: .disabled,
-                        workingFrame: workingFrame,
-                        gaps: 0,
-                        orientation: .vertical
-                    ),
-                    state: &state
-                )
-            )
-            XCTAssertEqual(engine.interactiveMoveUpdate(currentLocation: drop)?.direction, dropsOnTop ? .up : .down)
-
-            let moved = engine.interactiveMoveEnd(
-                at: drop,
-                motion: .disabled,
-                state: &state,
-                workingFrame: workingFrame,
-                gaps: 0
-            )
-
-            XCTAssertEqual(moved, dropsOnFarEdge)
-            XCTAssertEqual(engine.columns(in: workspaceId).count, 2)
-            let movedFrames = portraitLayout(engine, in: workspaceId, state: state)
-            let sourceMidY = try XCTUnwrap(movedFrames[source.token]).midY
-            let targetMidY = try XCTUnwrap(movedFrames[target.token]).midY
-            XCTAssertEqual(sourceMidY > targetMidY, dropsOnFarEdge ? dropsOnTop : !sourceIsBelow)
-        }
-    }
-
     func testMoveTargetsOnlyTheVisibleTabOfATabbedColumn() throws {
         let engine = NiriLayoutEngine()
         let workspaceId = WorkspaceDescriptor.ID()
@@ -729,62 +426,9 @@ final class NiriInteractionOrientationTests: NiriInteractionTestCase {
         let point = try XCTUnwrap(frames[visible.token]).center
         XCTAssertTrue(try XCTUnwrap(hidden.renderedFrame ?? hidden.frame).contains(point))
 
-        XCTAssertTrue(beginMove(engine, window: source, in: workspaceId))
-
-        XCTAssertEqual(engine.interactiveMoveUpdate(currentLocation: point)?.token, visible.token)
-    }
-
-    func testStackDropIntoATabbedColumnShowsTheDroppedWindow() throws {
-        let engine = NiriLayoutEngine()
-        let workspaceId = WorkspaceDescriptor.ID()
-        let source = addWindow(engine, pid: 1_037, to: workspaceId)
-        let active = addWindow(engine, pid: 1_037, windowId: 2, to: workspaceId, after: source)
-        let hidden = addWindow(engine, pid: 1_037, windowId: 3, to: workspaceId, after: active)
-        let column = try XCTUnwrap(engine.findColumn(containing: active, in: workspaceId))
-        let hiddenColumn = try XCTUnwrap(engine.findColumn(containing: hidden, in: workspaceId))
-        hidden.detach()
-        hiddenColumn.remove()
-        column.appendChild(hidden)
-        column.displayMode = .tabbed
-        column.setActiveTileIdx(0)
-        engine.updateTabbedColumnVisibility(column: column)
-        var state = ViewportState()
-        let frames = layout(engine, in: workspaceId, state: state)
-        let targetFrame = try XCTUnwrap(frames[active.token])
-        let drop = CGPoint(x: targetFrame.midX, y: targetFrame.maxY - targetFrame.height * 0.1)
-        XCTAssertTrue(
-            engine.interactiveMoveBegin(
-                windowId: source.id,
-                windowToken: source.token,
-                startLocation: try XCTUnwrap(frames[source.token]).center,
-                allowsInsertion: true,
-                context: .init(
-                    workspaceId: workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: 0,
-                    orientation: .horizontal
-                ),
-                state: &state
-            )
+        XCTAssertEqual(
+            engine.hitTestMoveTarget(point: point, excludingWindowId: source.id, in: workspaceId)?.token, visible.token
         )
-        XCTAssertEqual(engine.interactiveMoveUpdate(currentLocation: drop)?.direction, .up)
-
-        XCTAssertTrue(
-            engine.interactiveMoveEnd(at: drop, motion: .disabled, state: &state, workingFrame: workingFrame, gaps: 0)
-        )
-
-        XCTAssertEqual(column.windowNodes.map(\.token), [active.token, source.token, hidden.token])
-        XCTAssertTrue(engine.isProjectedFocusableWindow(source, in: workspaceId))
-        let result = engine.calculateLayoutWithVisibility(
-            state: state,
-            workspaceId: workspaceId,
-            monitorFrame: workingFrame,
-            gaps: (horizontal: 0, vertical: 0),
-            orientation: .horizontal
-        )
-        XCTAssertNil(result.hiddenHandles[source.token])
-        XCTAssertNotNil(result.hiddenHandles[active.token])
     }
 
     private func portraitLayout(

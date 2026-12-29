@@ -32,10 +32,10 @@ extension SizingAction {
         switch self {
         case .cycleSizeForward: "Cycle Size Forward"
         case .cycleSizeBackward: "Cycle Size Backward"
-        case .cycleWindowPrimarySpanForward: "Cycle Window Primary Span Forward"
-        case .cycleWindowPrimarySpanBackward: "Cycle Window Primary Span Backward"
-        case .cycleWindowSecondarySpanForward: "Cycle Window Secondary Span Forward"
-        case .cycleWindowSecondarySpanBackward: "Cycle Window Secondary Span Backward"
+        case .cycleWindowPrimarySpanForward: "Next Width"
+        case .cycleWindowPrimarySpanBackward: "Previous Width"
+        case .cycleWindowSecondarySpanForward: "Next Height"
+        case .cycleWindowSecondarySpanBackward: "Previous Height"
         case .balanceSizes: "Balance Sizes"
         case let .setVisibleContainers(count): Self.visibleContainersTitle(count)
         case .undo: "Undo"
@@ -157,16 +157,16 @@ extension SizingAction {
         switch self {
         case .cycleSizeForward,
              .cycleSizeBackward,
+             .cycleWindowPrimarySpanForward,
+             .cycleWindowPrimarySpanBackward,
+             .cycleWindowSecondarySpanForward,
+             .cycleWindowSecondarySpanBackward,
              .balanceSizes,
              .setVisibleContainers,
              .undo,
              .redo:
             .shared
-        case .cycleWindowPrimarySpanForward,
-             .cycleWindowPrimarySpanBackward,
-             .cycleWindowSecondarySpanForward,
-             .cycleWindowSecondarySpanBackward,
-             .toggleContainerFullPrimarySpan,
+        case .toggleContainerFullPrimarySpan,
              .expandContainerToAvailablePrimarySpan,
              .resetWindowSecondarySpan,
              .resizeContainerPrimarySpan,

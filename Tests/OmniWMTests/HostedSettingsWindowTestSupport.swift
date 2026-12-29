@@ -27,7 +27,7 @@ final class HostedSettingsTestWindow: NSWindow {
 
 @MainActor
 final class HostedSettingsWindowFixture {
-    let title = "OmniHW Settings"
+    let title = "OmniPages Settings"
     let minimumSize = CGSize(width: 760, height: 588)
     let registry = OwnedWindowRegistry(surfaceCoordinator: SurfaceCoordinator())
     let controller: WMController
@@ -37,8 +37,8 @@ final class HostedSettingsWindowFixture {
     private var windows: [NSWindow] = []
     private var settingsControllers: [SettingsWindowController] = []
     private(set) var nativelyFocused: [WindowToken] = []
-    var manager: ShellAppWindowManager {
-        controller.shellAppWindowManager
+    var manager: SettingsWindowManager {
+        controller.settingsWindowManager
     }
 
     init(layout: LayoutType = .dwindle) throws {
@@ -46,7 +46,7 @@ final class HostedSettingsWindowFixture {
             prefix: "HostedSettingsWindow", ownedWindowRegistry: registry
         )
         controller.hasStartedServices = true
-        controller.shellAppWindowManager.activateApplication = {}
+        controller.settingsWindowManager.activateApplication = {}
         let frame = CGRect(x: 0, y: 0, width: 1600, height: 1000)
         let display: CGDirectDisplayID = 114_000
         let monitor = Monitor(
@@ -71,7 +71,7 @@ final class HostedSettingsWindowFixture {
         dwindle.animationClock = controller.animationClock
         controller.dwindleEngine = dwindle
         _ = controller.workspaceManager.focusWorkspace(named: "1")
-        controller.shellAppWindowManager.focusWithoutRaising = { [weak self] in self?.nativelyFocused.append($0) }
+        controller.settingsWindowManager.focusWithoutRaising = { [weak self] in self?.nativelyFocused.append($0) }
     }
 
     func makeWindow(reportsKey: Bool = false) -> HostedSettingsTestWindow {
@@ -88,7 +88,7 @@ final class HostedSettingsWindowFixture {
     }
 
     func admit(_ window: NSWindow, shouldClose: (() -> Bool)? = nil) -> WindowToken? {
-        manager.admitSettingsWindow(window, shouldClose: shouldClose)
+        manager.admit(window, shouldClose: shouldClose)
     }
 
     func makeSettingsController() -> SettingsWindowController {

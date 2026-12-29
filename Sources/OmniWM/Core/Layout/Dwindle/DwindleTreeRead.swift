@@ -16,15 +16,6 @@ enum DwindleTreeRead {
     case read(preselection: Direction?, revision: UInt64)
 }
 
-extension WorkspaceManager {
-    func dwindleTreeAccess(for workspaceId: WorkspaceDescriptor.ID) -> DwindleTreeAccess {
-        guard activeLayoutKind(for: workspaceId) == .dwindle, let engine = dwindleEngine else { return .unavailable }
-        let installed = engine.windowCount(in: workspaceId)
-        guard installed == windowQueries.tokens(in: workspaceId, mode: .tiling).count else { return .unavailable }
-        return installed <= DwindleLayoutEngine.treeMemberLimit ? .ready(engine) : .tooLarge
-    }
-}
-
 extension DwindleLayoutEngine {
     static let treeMemberLimit = 256
 

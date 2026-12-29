@@ -110,12 +110,12 @@ final class HostedWindowFocusTests: XCTestCase {
         let fixture = try HostedFocusFixture()
         defer { fixture.cleanup() }
         let token = try fixture.addHosted()
-        let window = try XCTUnwrap(fixture.controller.shellAppWindowManager.windows[token])
+        let window = try XCTUnwrap(fixture.controller.settingsWindowManager.windows[token])
         window.close()
 
         XCTAssertNil(fixture.controller.focusWindow(token))
-        XCTAssertFalse(fixture.controller.shellAppWindowManager.focus(token, raisesWindow: false))
-        XCTAssertFalse(fixture.controller.shellAppWindowManager.focus(token))
+        XCTAssertFalse(fixture.controller.settingsWindowManager.focus(token, raisesWindow: false))
+        XCTAssertFalse(fixture.controller.settingsWindowManager.focus(token))
         XCTAssertTrue(fixture.recorder.operations.isEmpty)
     }
 }
@@ -164,8 +164,8 @@ private final class HostedFocusFixture {
                 }
             )
         )
-        controller.shellAppWindowManager.activateApplication = { recorder.operations.append(.nativeActivate) }
-        controller.shellAppWindowManager.focusWithoutRaising = { recorder.operations.append(.nativeExactFocus($0)) }
+        controller.settingsWindowManager.activateApplication = { recorder.operations.append(.nativeActivate) }
+        controller.settingsWindowManager.focusWithoutRaising = { recorder.operations.append(.nativeExactFocus($0)) }
         let bounds = CGRect(origin: .zero, size: CGSize(width: initialFrame.maxX, height: initialFrame.maxY))
         let display = CGDirectDisplayID.max
         let monitor = Monitor(
@@ -184,7 +184,7 @@ private final class HostedFocusFixture {
 
     func addHosted() throws -> WindowToken {
         let window = makeWindow()
-        return try XCTUnwrap(controller.shellAppWindowManager.admit(
+        return try XCTUnwrap(controller.settingsWindowManager.register(
             window,
             metadata: HostedWindowMetadata(appId: "focus", title: "Focus", minimumSize: initialFrame.size),
             to: workspace

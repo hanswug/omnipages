@@ -8,25 +8,11 @@ extension IPCFocusCommand {
         switch self {
         case let .spatial(direction):
             try writer.encode(direction: direction)
-        case let .windowInColumn(windowIndex):
-            try writer.encode(integer: windowIndex, field: .windowIndex)
-        case let .column(columnIndex):
-            try writer.encode(integer: columnIndex, field: .columnIndex)
         case .previous,
-             .downOrLeft,
-             .upOrRight,
-             .windowTop,
-             .windowBottom,
-             .windowDownOrTop,
-             .windowUpOrBottom,
              .windowOrWorkspaceDown,
              .windowOrWorkspaceUp,
              .columnFirst,
-             .columnLast,
-             .centerVisibleColumns,
-             .alignColumnLeft,
-             .alignColumnCenter,
-             .alignColumnRight:
+             .columnLast:
             break
         }
     }

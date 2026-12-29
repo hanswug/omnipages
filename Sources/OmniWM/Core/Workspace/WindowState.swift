@@ -53,82 +53,9 @@ extension ManagedReplacementMetadata {
     }
 }
 
-enum LayoutReason: Codable, Equatable {
-    case standard
-    case nativeFullscreen
-}
-
 enum ManagedWindowLifetimeAuthority: Equatable, Sendable {
     case axTopLevelInventory
     case directLifecycle
-}
-
-enum HiddenReason: Equatable {
-    case workspaceInactive
-    case layoutTransient(HideSide)
-    case scratchpad
-}
-
-struct HiddenState: Equatable {
-    static func proportionalPosition(topLeft: CGPoint, in frame: CGRect) -> CGPoint {
-        let width = max(1, frame.width)
-        let height = max(1, frame.height)
-        let x = (topLeft.x - frame.minX) / width
-        let y = (frame.maxY - topLeft.y) / height
-        return CGPoint(x: min(max(0, x), 1), y: min(max(0, y), 1))
-    }
-
-    let proportionalPosition: CGPoint
-    let referenceMonitorId: Monitor.ID?
-    let reason: HiddenReason
-
-    var workspaceInactive: Bool {
-        if case .workspaceInactive = reason {
-            return true
-        }
-        return false
-    }
-
-    var offscreenSide: HideSide? {
-        if case let .layoutTransient(side) = reason {
-            return side
-        }
-        return nil
-    }
-
-    var isScratchpad: Bool {
-        if case .scratchpad = reason {
-            return true
-        }
-        return false
-    }
-
-    init(
-        proportionalPosition: CGPoint,
-        referenceMonitorId: Monitor.ID?,
-        reason: HiddenReason
-    ) {
-        self.proportionalPosition = proportionalPosition
-        self.referenceMonitorId = referenceMonitorId
-        self.reason = reason
-    }
-
-    init(
-        proportionalPosition: CGPoint,
-        referenceMonitorId: Monitor.ID?,
-        workspaceInactive: Bool,
-        offscreenSide: HideSide? = nil
-    ) {
-        self.proportionalPosition = proportionalPosition
-        self.referenceMonitorId = referenceMonitorId
-        if workspaceInactive {
-            reason = .workspaceInactive
-        } else if let offscreenSide {
-            reason = .layoutTransient(offscreenSide)
-        } else {
-            reason = .scratchpad
-        }
-    }
 }
 
 struct FloatingState: Equatable {
@@ -138,44 +65,11 @@ struct FloatingState: Equatable {
     var restoreToFloating: Bool
 }
 
-enum HostedWindowRole: Equatable, Sendable {
-    case main
-    case sheet(parent: WindowToken, declarationID: String)
-    case utility(parent: WindowToken, declarationID: String)
-
-    var parent: WindowToken? {
-        switch self {
-        case .main: nil
-        case let .sheet(parent, _),
-             let .utility(parent, _): parent
-        }
-    }
-
-    var declarationID: String? {
-        switch self {
-        case .main: nil
-        case let .sheet(_, id),
-             let .utility(_, id): id
-        }
-    }
-
-    var isSheet: Bool {
-        switch self {
-        case .sheet: true
-        case .main,
-             .utility: false
-        }
-    }
-}
-
 struct HostedWindowMetadata: Equatable, Sendable {
     let appId: String
     let title: String
     let minimumSize: CGSize
     var icon = "app"
-    var instanceID = UUID()
-    var rootID = UUID()
-    var role = HostedWindowRole.main
     var admitsFloating = false
 }
 

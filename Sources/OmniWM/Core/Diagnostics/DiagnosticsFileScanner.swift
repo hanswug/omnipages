@@ -3,20 +3,15 @@
 
 import Foundation
 
-struct DiagnosticsFile: Identifiable, Sendable, Equatable {
+struct DiagnosticsFile: Sendable, Equatable {
     let url: URL
     let name: String
-    let sizeBytes: Int64
     let modified: Date
-
-    var id: URL {
-        url
-    }
 }
 
 enum DiagnosticsFileScanner {
     static func scan(_ directory: URL) -> [DiagnosticsFile] {
-        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .isRegularFileKey]
         let keySet = Set(keys)
         let contents = (try? FileManager.default.contentsOfDirectory(
             at: directory,
@@ -30,7 +25,6 @@ enum DiagnosticsFileScanner {
                 return DiagnosticsFile(
                     url: url,
                     name: url.lastPathComponent,
-                    sizeBytes: Int64(values?.fileSize ?? 0),
                     modified: values?.contentModificationDate ?? .distantPast
                 )
             }

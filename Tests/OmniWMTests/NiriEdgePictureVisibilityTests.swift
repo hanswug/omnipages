@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 @testable import OmniWM
 import XCTest
 
@@ -98,52 +98,6 @@ final class NiriEdgePictureVisibilityTests: XCTestCase {
             let picture = try XCTUnwrap(pending.edgeHiddenFrames[first])
             XCTAssertLessThan(picture.minY, display.maxY)
             XCTAssertGreaterThan(picture.maxY, above.minY)
-        }
-    }
-
-    func testHorizontalParkShowsStackedWindowsAndOnlyTheActiveTab() throws {
-        let neighbor = CGRect(x: display.maxX, y: display.minY, width: display.width / 3, height: display.height / 4)
-        for tabbed in [false, true] {
-            let result = layout(
-                ready: [], parked: [], position: display.width * 0.8, tokens: [first, second], tabbed: tabbed,
-                span: display.width / 2, active: false, orientation: .horizontal, adjacent: neighbor
-            )
-            XCTAssertEqual(result.hiddenHandles[first], .right)
-            XCTAssertEqual(result.hiddenHandles[second], .right)
-            XCTAssertEqual(Set(result.edgeHiddenFrames.keys), tabbed ? [first] : [first, second])
-            if !tabbed {
-                let firstTile = try XCTUnwrap(result.edgeHiddenFrames[first])
-                let secondTile = try XCTUnwrap(result.edgeHiddenFrames[second])
-                XCTAssertTrue(firstTile.intersection(secondTile).isEmpty)
-                XCTAssertTrue([firstTile, secondTile].contains { $0.intersection(neighbor).isEmpty })
-            }
-        }
-    }
-
-    func testHorizontalTabbedPictureOfATallWindowStaysUnderTheTopBar() throws {
-        let neighbor = CGRect(x: display.maxX, y: display.minY, width: display.width / 3, height: display.height / 4)
-        let bar = TabBarMetrics.height
-        let gap: CGFloat = 16
-        let tallerThanRoomWithGaps = display.height - gap
-        XCTAssertGreaterThan(tallerThanRoomWithGaps, display.height - 2 * gap)
-        for edge in [TabRailPosition.left, .top] {
-            let engine = NiriLayoutEngine()
-            engine.renderStyle.tabIndicatorWidth = bar
-            engine.renderStyle.tabIndicatorEdge = edge
-            let result = layout(
-                ready: [], parked: [], position: display.width * 0.8, tokens: [first, second], tabbed: true,
-                span: display.width / 2, active: false, orientation: .horizontal, adjacent: neighbor,
-                engine: engine, gap: gap, minimumHeight: tallerThanRoomWithGaps
-            )
-            let picture = try XCTUnwrap(result.edgeHiddenFrames[first], "\(edge)")
-            XCTAssertEqual(picture.height, tallerThanRoomWithGaps, "\(edge)")
-            switch edge {
-            case .top:
-                XCTAssertLessThanOrEqual(picture.maxY, display.maxY - bar, "\(edge)")
-                XCTAssertEqual(picture.maxY, display.maxY - bar - gap, "\(edge)")
-            case .left:
-                XCTAssertEqual(picture.minY, display.minY + gap, "\(edge)")
-            }
         }
     }
 

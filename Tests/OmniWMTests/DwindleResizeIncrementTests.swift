@@ -38,21 +38,21 @@ final class DwindleResizeIncrementTests: XCTestCase {
         let initial = engine.settings.ratioToFraction(engine.settings.defaultSplitRatio)
         let customPercent = 12
         let custom = CGFloat(customPercent) / 100
-        let standard = CGFloat(BuiltInSettingsDefaults.dwindleResizeStepPercent) / 100
+        let standard = CGFloat(BuiltInSettingsDefaults.resizeStepPercent) / 100
         func checkFraction(_ expected: CGFloat) throws {
             let ratio = try XCTUnwrap(root.splitRatio)
             XCTAssertEqual(engine.settings.ratioToFraction(ratio), expected, accuracy: CGFloat.ulpOfOne)
         }
 
         try checkFraction(initial)
-        controller.settings.dwindle.resizeStepPercent = customPercent
+        controller.settings.sizing.stepPercent = customPercent
         XCTAssertTrue(actions.resizeAlongAxisInDwindle(orientation: .horizontal, grow: true))
         try checkFraction(initial + custom)
         XCTAssertTrue(actions.resizeFocusedWindowInDwindle(grow: false))
         try checkFraction(initial)
         XCTAssertTrue(actions.resizeInDirectionInDwindle(direction: .right))
         try checkFraction(initial + custom)
-        controller.settings.dwindle.resizeStepPercent = BuiltInSettingsDefaults.dwindleResizeStepPercent
+        controller.settings.sizing.stepPercent = BuiltInSettingsDefaults.resizeStepPercent
         XCTAssertTrue(actions.resizeAlongAxisInDwindle(orientation: .horizontal, grow: false))
         try checkFraction(initial + custom - standard)
     }

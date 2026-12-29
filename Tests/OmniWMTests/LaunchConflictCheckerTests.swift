@@ -70,6 +70,30 @@ final class LaunchConflictCheckerTests: XCTestCase {
         }
     }
 
+    func testARunningOmniHWBlocksTheLaunch() {
+        let omniHW = snapshot(pid: 170, bundleIdentifier: "com.hanswug.OmniHW", executableName: "OmniHW")
+        let checker = LaunchConflictChecker(environment: .init(
+            applicationSnapshots: { [omniHW] },
+            processSnapshots: { _ in [] },
+            currentPID: { 1 }
+        ))
+
+        XCTAssertEqual(checker.scan(), .blocked(.conflicts([.omniHW])))
+    }
+
+    func testARunningOmniPagesYieldsOnceToOmniHWOrOmniWM() {
+        for rival in ["com.hanswug.OmniHW", "com.barut.OmniWM"] {
+            var steppedAside = 0
+            let watch = WindowManagerYield { steppedAside += 1 }
+
+            watch.check(["com.apple.finder", "com.hanswug.omnipages"])
+            XCTAssertEqual(steppedAside, 0, rival)
+            watch.check(["com.apple.finder", rival])
+            watch.check(["com.apple.finder", rival])
+            XCTAssertEqual(steppedAside, 1, rival)
+        }
+    }
+
     func testMatcherUsesCatalogOrderAndDeduplicatesProducts() {
         let snapshots = ConflictingWindowManager.allCases.reversed().enumerated().flatMap { index, manager in
             let bundleOrExecutableSnapshot = manager.bundleIdentifiers.first.map {
@@ -85,6 +109,8 @@ final class LaunchConflictCheckerTests: XCTestCase {
             LaunchConflictChecker.conflicts(in: snapshots),
             [
                 .omniWM,
+                .omniHW,
+                .omniPages,
                 .aeroSpace,
                 .amethyst,
                 .bobrwm,
@@ -114,6 +140,8 @@ final class LaunchConflictCheckerTests: XCTestCase {
             "bobrwm-cli",
             "bobrwm-swipe",
             "omniwmctl",
+            "omnihwctl",
+            "omnipagesctl",
             "Hammerspoon",
             "PaperWM",
             "skhd",

@@ -86,7 +86,6 @@ final class SettingsExportApplicationTests: XCTestCase {
         settings.ipcEnabled = false
         settings.focus.followsMouse = false
         settings.gestures.scrollEnabled = false
-        settings.gestures.workspaceSwipeEnabled = false
         var events: [String] = []
         settings.onIPCEnabledChanged = { enabled in
             events.append("ipc")
@@ -118,16 +117,11 @@ final class SettingsExportApplicationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = makeSettings(directory: directory)
         settings.gestures.scrollEnabled = true
-        settings.gestures.workspaceSwipeEnabled = false
         var states: [Bool] = []
         settings.onTrackpadGestureAvailabilityChanged = { states.append($0) }
         var export = settings.toExport()
         export.gestures.scrollEnabled = false
-        export.gestures.workspaceSwipeEnabled = true
 
-        settings.applyExport(export)
-        XCTAssertTrue(states.isEmpty)
-        export.gestures.workspaceSwipeEnabled = false
         settings.applyExport(export)
         XCTAssertEqual(states, [false])
         settings.gestures.scrollEnabled = true

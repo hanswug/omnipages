@@ -86,7 +86,6 @@ extension MouseEventHandler {
     }
 
     func clearNativeTitleBarDrag() {
-        cancelScriptGeometryPress()
         guard let drag = state.nativeTitleBarDrag else {
             discardNativeTitleBarDragState()
             return
@@ -108,15 +107,6 @@ extension MouseEventHandler {
     }
 
     func discardNativeTitleBarDrag(for token: WindowToken) {
-        if state.modifierMouseResize?.token == token {
-            cancelModifierMouseResize(settles: false)
-        }
-        if state.moveLayout == .dwindle, controller?.dwindleEngine?.liveMoveToken == token {
-            cancelActiveMouseInteraction()
-        }
-        if isCarryingWindowByGesture, liveDragSession?.carriedWindow?.token == token {
-            cancelLiveColumnDrag()
-        }
         if state.nativeResizeCorrectionsByWindowId[token.windowId]?.token == token {
             state.nativeResizeCorrectionsByWindowId[token.windowId] = nil
         }

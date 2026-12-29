@@ -371,15 +371,6 @@ final class MonitorSettingsIdentityTests: XCTestCase {
         ]
         for (uuid, expectedRuntimeId, persistedKey, absentKey) in cases {
             var export = SettingsExport.defaults()
-            export.routing.arrangements = [MonitorArrangement(monitors: [
-                MonitorRoutingSettings(
-                    monitorName: "Display",
-                    monitorDisplayUUID: uuid,
-                    monitorDisplayId: 7,
-                    gridColumn: 0,
-                    gridRow: 0
-                )
-            ])]
             export.monitorBarSettings = [
                 MonitorBarSettings(
                     monitorName: "Display",
@@ -425,15 +416,13 @@ final class MonitorSettingsIdentityTests: XCTestCase {
             let source = String(decoding: data, as: UTF8.self)
             let decoded = try SettingsLuauFixture.decode(data)
 
-            XCTAssertEqual(source.components(separatedBy: persistedKey).count - 1, 6)
+            XCTAssertEqual(source.components(separatedBy: persistedKey).count - 1, 5)
             XCTAssertFalse(source.contains(absentKey))
-            XCTAssertEqual(decoded.routing.arrangements.first?.monitors.first?.monitorDisplayUUID, uuid)
             XCTAssertEqual(decoded.monitorBarSettings.first?.monitorDisplayUUID, uuid)
             XCTAssertEqual(decoded.monitorOrientationSettings.first?.monitorDisplayUUID, uuid)
             XCTAssertEqual(decoded.monitorNiriSettings.first?.monitorDisplayUUID, uuid)
             XCTAssertEqual(decoded.monitorDwindleSettings.first?.monitorDisplayUUID, uuid)
             XCTAssertEqual(decoded.monitorGapSettings.first?.monitorDisplayUUID, uuid)
-            XCTAssertEqual(decoded.routing.arrangements.first?.monitors.first?.monitorDisplayId, expectedRuntimeId)
             XCTAssertEqual(decoded.monitorBarSettings.first?.monitorDisplayId, expectedRuntimeId)
             XCTAssertEqual(decoded.monitorOrientationSettings.first?.monitorDisplayId, expectedRuntimeId)
             XCTAssertEqual(decoded.monitorNiriSettings.first?.monitorDisplayId, expectedRuntimeId)
@@ -529,197 +518,6 @@ final class MonitorSettingsIdentityTests: XCTestCase {
 
         XCTAssertTrue(source.contains("monitorDisplayUUID = \"\(displayUUIDA)\""))
         XCTAssertFalse(source.contains("monitorDisplayId ="))
-    }
-
-    func testCustomRoutingSeedsOnlyWhenNoArrangementCoversConnectedSet() {
-        let first = makeMonitor(displayId: 2, name: "First", displayUUID: displayUUIDA)
-        let second = makeMonitor(displayId: 3, name: "Second", displayUUID: displayUUIDB)
-        let arrangement = MonitorArrangement(monitors: MonitorRouting.seedLayout(from: [first, second]))
-
-        XCTAssertFalse(MonitorSettingsTabModel.shouldSeedRouting(arrangements: [], monitors: []))
-        XCTAssertTrue(MonitorSettingsTabModel.shouldSeedRouting(arrangements: [], monitors: [first, second]))
-        XCTAssertFalse(MonitorSettingsTabModel.shouldSeedRouting(
-            arrangements: [arrangement],
-            monitors: [first, second]
-        ))
-        XCTAssertFalse(MonitorSettingsTabModel.shouldSeedRouting(arrangements: [arrangement], monitors: [first]))
-        XCTAssertTrue(MonitorSettingsTabModel.shouldSeedRouting(
-            arrangements: [MonitorArrangement(monitors: MonitorRouting.seedLayout(from: [first]))],
-            monitors: [second]
-        ))
-    }
-
-    func testRoutingEditorUsesEphemeralMacOSLayoutForLegacyConfiguration() throws {
-        let first = makeMonitor(displayId: 2, name: "First", displayUUID: displayUUIDA)
-        let second = makeMonitor(displayId: 3, name: "Second", displayUUID: displayUUIDB)
-        let monitors = [first, second]
-        let legacy = [
-            MonitorRoutingSettings(
-                monitorName: first.name,
-                monitorDisplayId: first.displayId,
-                gridColumn: 7,
-                gridRow: 4
-            )
-        ]
-        let original = legacy
-
-        let editorLayout = MonitorSettingsTabModel.routingEditorLayout(
-            arrangements: [MonitorArrangement(monitors: legacy)],
-            monitors: monitors
-        )
-
-        XCTAssertTrue(editorLayout.usesMacOSFallback)
-        XCTAssertEqual(editorLayout.source, .macOS)
-        XCTAssertEqual(editorLayout.settings.count, monitors.count)
-        XCTAssertEqual(
-            try XCTUnwrap(MonitorSettingsStore.get(for: first, in: editorLayout.settings)).gridColumn,
-            0
-        )
-        XCTAssertEqual(
-            try XCTUnwrap(MonitorSettingsStore.get(for: second, in: editorLayout.settings)).gridColumn,
-            1
-        )
-        XCTAssertNil(MonitorSettingsStore.get(for: first, in: legacy))
-        XCTAssertEqual(legacy, original)
-    }
-
-    func testRoutingEditorPreservesCompleteCustomLayoutAndIgnoresDisconnectedRows() throws {
-        let first = makeMonitor(displayId: 2, name: "First", displayUUID: displayUUIDA)
-        let second = makeMonitor(displayId: 3, name: "Second", displayUUID: displayUUIDB)
-        let disconnectedUUID = "CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCCCC"
-        let existing = [
-            MonitorRoutingSettings(
-                monitorName: first.name,
-                monitorDisplayUUID: first.displayUUID,
-                gridColumn: 4,
-                gridRow: 2
-            ),
-            MonitorRoutingSettings(
-                monitorName: second.name,
-                monitorDisplayUUID: second.displayUUID,
-                gridColumn: -1,
-                gridRow: 2
-            ),
-            MonitorRoutingSettings(
-                monitorName: "Disconnected",
-                monitorDisplayUUID: disconnectedUUID,
-                gridColumn: 9,
-                gridRow: 9
-            )
-        ]
-
-        let editorLayout = MonitorSettingsTabModel.routingEditorLayout(
-            arrangements: [MonitorArrangement(monitors: existing)],
-            monitors: [first, second]
-        )
-
-        XCTAssertFalse(editorLayout.usesMacOSFallback)
-        XCTAssertEqual(editorLayout.source, .inherited)
-        XCTAssertEqual(editorLayout.settings.count, 2)
-        let firstEntry = try XCTUnwrap(MonitorSettingsStore.get(for: first, in: editorLayout.settings))
-        let secondEntry = try XCTUnwrap(MonitorSettingsStore.get(for: second, in: editorLayout.settings))
-        XCTAssertEqual(firstEntry.gridColumn, 4)
-        XCTAssertEqual(firstEntry.gridRow, 2)
-        XCTAssertEqual(secondEntry.gridColumn, -1)
-        XCTAssertEqual(secondEntry.gridRow, 2)
-        XCTAssertEqual(existing.count, 3)
-
-        let exactRows = MonitorRouting.seedLayout(from: [first, second])
-        let exactLayout = MonitorSettingsTabModel.routingEditorLayout(
-            arrangements: [MonitorArrangement(monitors: existing), MonitorArrangement(monitors: exactRows)],
-            monitors: [first, second]
-        )
-
-        XCTAssertEqual(exactLayout.source, .exact)
-        XCTAssertEqual(exactLayout.settings, exactRows)
-    }
-
-    func testRoutingEditorFallsBackWhenLiveCellsCollide() throws {
-        let first = makeMonitor(displayId: 2, name: "First", displayUUID: displayUUIDA)
-        let second = makeMonitor(displayId: 3, name: "Second", displayUUID: displayUUIDB)
-        let existing = [
-            MonitorRoutingSettings(
-                monitorName: first.name,
-                monitorDisplayUUID: first.displayUUID,
-                gridColumn: 0,
-                gridRow: 0
-            ),
-            MonitorRoutingSettings(
-                monitorName: second.name,
-                monitorDisplayUUID: second.displayUUID,
-                gridColumn: 0,
-                gridRow: 0
-            )
-        ]
-
-        let editorLayout = MonitorSettingsTabModel.routingEditorLayout(
-            arrangements: [MonitorArrangement(monitors: existing)],
-            monitors: [first, second]
-        )
-
-        XCTAssertTrue(editorLayout.usesMacOSFallback)
-        XCTAssertFalse(MonitorSettingsTabModel.shouldSeedRouting(
-            arrangements: [MonitorArrangement(monitors: existing)],
-            monitors: [first, second]
-        ))
-        let firstEntry = try XCTUnwrap(MonitorSettingsStore.get(for: first, in: editorLayout.settings))
-        let secondEntry = try XCTUnwrap(MonitorSettingsStore.get(for: second, in: editorLayout.settings))
-        XCTAssertNotEqual(firstEntry.gridColumn, secondEntry.gridColumn)
-    }
-
-    func testRoutingEditorSubsetEditPersistsStableRowsAndPreservesLargerArrangement() throws {
-        let first = makeMonitor(displayId: 2, name: "First", displayUUID: displayUUIDA)
-        let second = makeMonitor(displayId: 3, name: "Second", displayUUID: displayUUIDB)
-        let disconnectedUUID = "CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCCCC"
-        let disconnected = MonitorRoutingSettings(
-            monitorName: "Disconnected",
-            monitorDisplayUUID: disconnectedUUID,
-            gridColumn: 9,
-            gridRow: 9
-        )
-        let inherited = MonitorArrangement(monitors: MonitorRouting.seedLayout(from: [first, second]) + [disconnected])
-        var arrangements = [inherited]
-
-        let updated = MonitorSettingsTabModel.routingSettingsAfterEdit(
-            monitors: [first, second],
-            cells: [
-                first.id: (column: 0, row: 0),
-                second.id: (column: 2, row: 0)
-            ]
-        )
-
-        let firstEntry = try XCTUnwrap(MonitorSettingsStore.get(for: first, in: updated))
-        let secondEntry = try XCTUnwrap(MonitorSettingsStore.get(for: second, in: updated))
-        XCTAssertEqual(firstEntry.monitorDisplayUUID, displayUUIDA)
-        XCTAssertEqual(secondEntry.monitorDisplayUUID, displayUUIDB)
-        XCTAssertEqual(firstEntry.gridColumn, 0)
-        XCTAssertEqual(firstEntry.gridRow, 0)
-        XCTAssertEqual(secondEntry.gridColumn, 2)
-        XCTAssertEqual(secondEntry.gridRow, 0)
-        assertIdentity(firstEntry, monitor: first)
-        assertIdentity(secondEntry, monitor: second)
-        XCTAssertEqual(updated.count, 2)
-        XCTAssertNotNil(MonitorRouting.completeLayout(updated, for: [first, second]))
-
-        MonitorRouting.store(updated, for: [first, second], in: &arrangements)
-
-        XCTAssertEqual(arrangements.count, 2)
-        XCTAssertEqual(arrangements[0], inherited)
-        XCTAssertNotEqual(arrangements[1].id, inherited.id)
-        XCTAssertEqual(arrangements[1].monitors, updated)
-        XCTAssertEqual(
-            MonitorSettingsTabModel.routingEditorLayout(arrangements: arrangements, monitors: [first, second]).source,
-            .exact
-        )
-
-        let exactID = arrangements[1].id
-        let reset = MonitorRouting.seedLayout(from: [first, second])
-        MonitorRouting.store(reset, for: [first, second], in: &arrangements)
-
-        XCTAssertEqual(arrangements.count, 2)
-        XCTAssertEqual(arrangements[0], inherited)
-        XCTAssertEqual(arrangements[1].id, exactID)
-        XCTAssertEqual(arrangements[1].monitors, reset)
     }
 
     func testOutputIdFollowsUUIDAcrossRuntimeIdentityChanges() throws {
@@ -888,19 +686,6 @@ extension MonitorSettingsIdentityTests {
         XCTAssertEqual(MonitorSettingsTabModel.refreshedSelection(nil, monitors: monitors), movedSecond.id)
         XCTAssertEqual(MonitorSettingsTabModel.refreshedSelection(first, monitors: [movedSecond]), movedSecond.id)
         XCTAssertNil(MonitorSettingsTabModel.refreshedSelection(first, monitors: []))
-    }
-
-    func testRoutingPreviewUsesTheNumberedDisplayNamesAndStopsAtEdges() {
-        let left = makeMonitor(displayId: 2, name: "Panel", displayUUID: displayUUIDA)
-        let right = makeMonitor(displayId: 3, name: "Panel", displayUUID: displayUUIDB)
-        let monitors = [left, right]
-        let labels = MonitorSettingsTabModel.displayLabels(for: monitors)
-        let layout = MonitorSettingsTabModel.routingEditorLayout(arrangements: [], monitors: monitors)
-
-        let preview = layout.neighborPreview(from: right.id, monitors: monitors, labels: labels)
-        XCTAssertEqual(preview.map(\.direction), ["Left", "Right", "Up", "Down"])
-        XCTAssertEqual(preview.map(\.name), ["Panel #1", "None", "None", "None"])
-        XCTAssertTrue(layout.neighborPreview(from: nil, monitors: monitors, labels: labels).isEmpty)
     }
 
     func testWorkspaceHomeFollowsTheDisplayAcrossDisconnectAndDuplicateNames() {

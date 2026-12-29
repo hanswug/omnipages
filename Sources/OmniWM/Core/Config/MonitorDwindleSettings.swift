@@ -13,7 +13,6 @@ struct MonitorDwindleSettings: MonitorSettingsType {
     var smartSplit: Bool?
     var defaultSplitRatio: Double?
     var splitWidthMultiplier: Double?
-    var singleWindowFit: SingleWindowFit?
     var useGlobalGaps: Bool?
     var innerGap: Double?
 
@@ -32,7 +31,6 @@ struct MonitorDwindleSettings: MonitorSettingsType {
         smartSplit: Bool? = nil,
         defaultSplitRatio: Double? = nil,
         splitWidthMultiplier: Double? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
         useGlobalGaps: Bool? = nil,
         innerGap: Double? = nil
     ) {
@@ -43,7 +41,6 @@ struct MonitorDwindleSettings: MonitorSettingsType {
         self.smartSplit = smartSplit
         self.defaultSplitRatio = defaultSplitRatio
         self.splitWidthMultiplier = splitWidthMultiplier
-        self.singleWindowFit = singleWindowFit
         self.useGlobalGaps = useGlobalGaps
         self.innerGap = innerGap
     }
@@ -51,7 +48,6 @@ struct MonitorDwindleSettings: MonitorSettingsType {
     private enum CodingKeys: String, CodingKey {
         case id, monitorName, monitorDisplayUUID, monitorDisplayId
         case smartSplit, defaultSplitRatio, splitWidthMultiplier
-        case singleWindowFit
         case useGlobalGaps, innerGap
     }
 
@@ -64,7 +60,6 @@ struct MonitorDwindleSettings: MonitorSettingsType {
         smartSplit = try container.decodeIfPresent(Bool.self, forKey: .smartSplit)
         defaultSplitRatio = try container.decodeIfPresent(Double.self, forKey: .defaultSplitRatio)
         splitWidthMultiplier = try container.decodeIfPresent(Double.self, forKey: .splitWidthMultiplier)
-        singleWindowFit = try container.decodeIfPresent(SingleWindowFit.self, forKey: .singleWindowFit)
         useGlobalGaps = try container.decodeIfPresent(Bool.self, forKey: .useGlobalGaps)
         innerGap = try container.decodeIfPresent(Double.self, forKey: .innerGap)
     }
@@ -83,7 +78,6 @@ struct MonitorDwindleSettings: MonitorSettingsType {
         try container.encodeIfPresent(smartSplit, forKey: .smartSplit)
         try container.encodeIfPresent(defaultSplitRatio, forKey: .defaultSplitRatio)
         try container.encodeIfPresent(splitWidthMultiplier, forKey: .splitWidthMultiplier)
-        try container.encodeIfPresent(singleWindowFit, forKey: .singleWindowFit)
         try container.encodeIfPresent(useGlobalGaps, forKey: .useGlobalGaps)
         try container.encodeIfPresent(innerGap, forKey: .innerGap)
     }

@@ -49,31 +49,19 @@ final class WindowRuleShortcutYieldTests: XCTestCase {
         assertRegistered([unaffectedCommand], in: controller)
     }
 
-    func testReloadReplacesTheYieldWithoutChangingFocusAndFailedLoadKeepsIt() async throws {
+    func testChangingTheRuleReplacesTheYieldWithoutChangingFocus() throws {
         let controller = try makeController()
         let manager = controller.workspaceManager
         let workspace = try XCTUnwrap(controller.activeWorkspace()?.id)
         let target = addWindow(to: controller, workspace: workspace, id: 103, bundle: bundle)
         XCTAssertTrue(manager.setManagedFocus(target, in: workspace))
 
-        let file = controller.settings.settingsFileURL.deletingLastPathComponent().appendingPathComponent("init.luau")
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let loader = ConfigScriptLoader()
-        let script = ConfigScriptController(fileURL: file, settings: controller.settings, loader: loader) { _ in }
-        script.onRulesChanged = { [weak controller] in controller?.updateAppRules() }
-        defer { script.stop() }
-
-        for (chord, expected, valid) in [
-            (firstText, Set([secondCommand, unaffectedCommand]), true),
-            ("Option+NotAKey", Set([secondCommand, unaffectedCommand]), false),
-            (secondText, Set([firstCommand, unaffectedCommand]), true)
+        for (chord, expected) in [
+            (firstText, Set([secondCommand, unaffectedCommand])),
+            (secondText, Set([firstCommand, unaffectedCommand]))
         ] {
-            let source = "omniwm.rule { bundleId = '\(bundle)', passThrough = { '\(chord)' } }"
-            try Data(source.utf8).write(to: file)
-            let mask = controller.settings.hyperKeyModifiers.carbonMask
-            let load = await loader.load(fileURL: file, hyperMask: mask)
-            XCTAssertTrue(script.apply(load, hyperMask: mask))
-            XCTAssertEqual(script.diagnostic == nil, valid)
+            controller.settings.appRules = [try rule([chord])]
+            controller.updateAppRules()
             XCTAssertEqual(manager.nativeManagedFocusToken, target)
             assertRegistered(expected, in: controller)
         }
@@ -86,7 +74,6 @@ final class WindowRuleShortcutYieldTests: XCTestCase {
         let target = addWindow(to: controller, workspace: workspace, id: 104, bundle: bundle)
         let initial = controller.settings.hyperKeyModifiers
         defer { controller.settings.hyperKeyModifiers = initial }
-        controller.settings.systemHyperTrigger = .none
         let text = "Hyper+H"
 
         func rebuild() throws {
@@ -152,7 +139,7 @@ final class WindowRuleShortcutYieldTests: XCTestCase {
             )
         }
         controller.hotkeys.carbonRegistrations.syntheticRegistrationCounts = .init()
-        controller.hotkeys.updateBindings(bindings, systemHyperTrigger: .none)
+        controller.hotkeys.updateBindings(bindings)
         controller.hotkeys.start()
         return controller
     }

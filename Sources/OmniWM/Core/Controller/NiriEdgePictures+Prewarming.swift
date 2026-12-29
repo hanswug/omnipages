@@ -14,14 +14,6 @@ extension NiriEdgePictures {
             && key.displayFrame == monitor.frame && key.scale == monitor.scale
     }
 
-    func readyTokens(in workspaceId: WorkspaceDescriptor.ID, on monitor: NiriMonitor) -> Set<WindowToken> {
-        readyTokens.filter { token in
-            guard let key = capturedPictures[token]?.key else { return false }
-            return key.workspaceId == workspaceId && key.displayId == monitor.displayId
-                && key.displayFrame == monitor.frame && key.scale == monitor.scale
-        }
-    }
-
     func needsMotionPreparation(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
         warmStates[workspaceId]?.isMoving != true
     }
@@ -81,22 +73,6 @@ extension NiriEdgePictures {
               axManager.animationFrameComponents(for: token.windowId, targetFrame: target) == .position
         else { return false }
         return !axManager.hasOutstandingFrameWrite(for: token)
-    }
-
-    func updatePendingCapture(for change: LayoutFrameChange, in workspaceId: WorkspaceDescriptor.ID) {
-        guard let pending = pendingCaptures[change.token], pending.key.workspaceId == workspaceId else { return }
-        guard isCaptureEligible(change.token) else {
-            remove(change.token)
-            return
-        }
-        if change.components.contains(.size) {
-            let target = change.applicationFrame
-            if pending.targetFrame != target {
-                pendingCaptures[change.token] = NiriPendingPictureCapture(key: pending.key, targetFrame: target)
-            }
-        } else {
-            requestPicture(change.token, key: pending.key)
-        }
     }
 
     func preparePicture(_ token: WindowToken, picture: Picture, plan: WorkspaceLayoutPlan) {

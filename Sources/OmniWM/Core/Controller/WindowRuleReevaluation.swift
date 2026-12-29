@@ -10,8 +10,6 @@ struct WindowRuleReevaluation {
     let controller: WMController
     private(set) var context: WindowRuleReevaluationContext
     private let stillWantsExplicitApply: (() -> Bool)?
-    private let script: ConfigScriptRuleApplyAuthorization?
-    private let scriptRetryOwner: ConfigScriptRuleApplyOwner?
     private let epochSeq: UInt64
     private let epochDomains: InvalidationDomain = [.workspace, .layout, .focus, .fullscreen]
     private var liveWindowsByToken: [WindowToken: AXWindowRef] = [:]
@@ -31,24 +29,16 @@ struct WindowRuleReevaluation {
     init(
         controller: WMController,
         context: WindowRuleReevaluationContext,
-        stillWantsExplicitApply: (() -> Bool)?,
-        script: ConfigScriptRuleApplyAuthorization?,
-        scriptRetryOwner: ConfigScriptRuleApplyOwner?
+        stillWantsExplicitApply: (() -> Bool)?
     ) {
         self.controller = controller
         self.context = context
         self.stillWantsExplicitApply = stillWantsExplicitApply
-        self.script = script
-        self.scriptRetryOwner = scriptRetryOwner
         epochSeq = controller.workspaceManager.worldSeq
     }
 
     private var nativeEpochIsCurrent: Bool {
         !Task.isCancelled && controller.workspaceManager.isSeqEpochCurrent(epochSeq, domains: epochDomains)
-    }
-
-    private var isCurrent: Bool {
-        nativeEpochIsCurrent && script?.owner.refusal(in: controller) == nil
     }
 
     private func outcome(stale: Bool) -> WindowRuleReevaluationOutcome {
@@ -64,12 +54,11 @@ struct WindowRuleReevaluation {
         for targets: Set<WindowRuleReevaluationTarget>,
         didApply: (borrowing WMController.WindowDecisionEvaluation) -> Void
     ) async -> WindowRuleReevaluationOutcome {
-        guard script == nil || isCurrent else { return outcome(stale: true) }
         let pidTargets = collectDirectTargets(targets)
         guard await collectPIDTargets(pidTargets), nativeEpochIsCurrent else { return outcome(stale: true) }
         guard !tokensToReevaluate.isEmpty else { return outcome(stale: false) }
         var evidence = await batchedWindowServerInfo(for: tokensToReevaluate)
-        guard isCurrent else { return outcome(stale: true) }
+        guard nativeEpochIsCurrent else { return outcome(stale: true) }
         if context == .automatic, !(await prepareAutomaticFacts(into: &evidence)) {
             return outcome(stale: true)
         }
@@ -348,12 +337,12 @@ extension WindowRuleReevaluation {
                 }
                 evidence?[token, default: Evidence()].facts = facts
             } catch {
-                guard isCurrent else { return false }
+                guard nativeEpochIsCurrent else { return false }
                 DiagnosticsEventRecorder.shared.recordLifecycle(name: "rules.windowFacts.failed")
                 tokensToReevaluate.remove(token)
                 continue
             }
-            guard isCurrent, AppAXContextRegistry.contexts[token.pid]?.axThread === worker,
+            guard nativeEpochIsCurrent, AppAXContextRegistry.contexts[token.pid]?.axThread === worker,
                   let bound = controller.workspaceManager.entry(for: token)?.axRef,
                   sameAXWindowIdentity(ref, bound)
             else { return false }
@@ -365,9 +354,6 @@ extension WindowRuleReevaluation {
         _ evidence: [WindowToken: Evidence]?,
         didApply: (borrowing WMController.WindowDecisionEvaluation) -> Void
     ) {
-        let queue = script?.cause == nil ? nil : script?.owner.currentQueue(in: controller)
-        if let queue, let cause = script?.cause { queue.feedback.begin(cause, controller: controller) }
-        defer { queue?.feedback.end(controller: controller) }
         for token in tokensToReevaluate.sorted(by: {
             if $0.pid == $1.pid { return $0.windowId < $1.windowId }
             return $0.pid < $1.pid
@@ -401,9 +387,7 @@ extension WindowRuleReevaluation {
     }
 
     private var retryAuthority: WindowRuleRetryAuthority {
-        guard context == .explicitRuleApply else { return .automatic }
-        if let owner = script?.owner ?? scriptRetryOwner { return .script(owner) }
-        return .explicitRuleApply
+        context == .explicitRuleApply ? .explicitRuleApply : .automatic
     }
 
     private mutating func collectDirectTargets(_ targets: Set<WindowRuleReevaluationTarget>) -> Set<pid_t> {
@@ -444,7 +428,7 @@ extension WindowRuleReevaluation {
                 nil
             }
             if let inventory {
-                guard isCurrent
+                guard nativeEpochIsCurrent
                 else {
                     return false
                 }

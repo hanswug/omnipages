@@ -11,7 +11,7 @@ enum AppAXContextRegistry {
     static let workerLifetime = AppAXWorkerLifetime()
     private(set) static var contexts: [pid_t: AppAXContext] = [:]
     private static var macOSHiddenPIDs: Set<pid_t> = []
-    private static var windowTitleNotifications = false
+    private(set) static var windowTitleNotifications = false
     private(set) static var nativeSuppressedWindowTokens: Set<WindowToken> = []
     private static var inFlightCreations: [pid_t: (
         generation: UInt64,

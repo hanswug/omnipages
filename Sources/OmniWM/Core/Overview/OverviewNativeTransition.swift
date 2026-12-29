@@ -8,11 +8,6 @@ struct OverviewNativeTransition {
     static let closeHandoffProgress = 0.01
     static let closeRevealProgress = 0.08
     static let settleTimeResolution: CFTimeInterval = 0.001
-    private static let rubberBandCoefficient = 0.55
-    private static let rubberBandDimension = 0.30
-    private static let flickVelocity = 0.5
-    private static let inertia = 0.15
-    private static let responseCompression = 0.25
 
     let generation: UInt64
     let startTime: CFTimeInterval
@@ -90,40 +85,6 @@ struct OverviewNativeTransition {
         animation.fillMode = .forwards
         animation.isRemovedOnCompletion = false
         return animation
-    }
-
-    static func rubberBand(_ raw: Double) -> Double {
-        if raw < 0 { return -resist(-raw) }
-        if raw > 1 { return 1 + resist(raw - 1) }
-        return raw
-    }
-
-    static func rubberBandInverse(_ progress: Double) -> Double {
-        if progress < 0 { return -unresist(-progress) }
-        if progress > 1 { return 1 + unresist(progress - 1) }
-        return progress
-    }
-
-    static func releaseTarget(progress: Double, velocity: Double) -> Double {
-        if progress > 1 { return 1 }
-        if progress < 0 { return 0 }
-        if velocity >= flickVelocity { return 1 }
-        if velocity <= -flickVelocity { return 0 }
-        return progress + velocity * inertia >= 0.5 ? 1 : 0
-    }
-
-    static func compressedResponse(forReleaseVelocity velocity: Double) -> Double {
-        response * (1 - responseCompression * tanh(abs(velocity) / flickVelocity))
-    }
-
-    private static func resist(_ excess: Double) -> Double {
-        excess * rubberBandDimension * rubberBandCoefficient
-            / (rubberBandDimension + rubberBandCoefficient * excess)
-    }
-
-    private static func unresist(_ stretch: Double) -> Double {
-        let bounded = min(stretch, rubberBandDimension - 1e-9)
-        return bounded * rubberBandDimension / (rubberBandCoefficient * (rubberBandDimension - bounded))
     }
 
     private struct CriticalSpring {

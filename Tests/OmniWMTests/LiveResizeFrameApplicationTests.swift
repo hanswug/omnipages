@@ -10,34 +10,6 @@ import XCTest
 final class LiveResizeFrameApplicationTests: XCTestCase {
     private let screenFrame = CGRect(x: 137, y: -241, width: 1440, height: 900)
 
-    func testTrackpadResizeSubmitsRealFramesBeforeRelease() async throws {
-        let fixture = try makeLayoutFixture(animationsEnabled: false)
-        let mouse = fixture.controller.mouseEventHandler
-        let resized = try XCTUnwrap(fixture.engine.findNode(for: fixture.left, in: fixture.workspaceId))
-        let frame = try XCTUnwrap(resized.renderedFrame ?? resized.frame)
-        let start = CGPoint(x: frame.maxX - FrameTolerance.frameWrite, y: frame.midY)
-        XCTAssertTrue(mouse.beginNiriResize(
-            window: resized, engine: fixture.engine, wsId: fixture.workspaceId, at: start, source: .trackpadGesture
-        ))
-        FrameApplyTrace.shared.beginCapture()
-        defer { FrameApplyTrace.shared.endCapture() }
-        fixture.controller.hasStartedServices = true
-
-        mouse.updateManagedResize(at: CGPoint(x: start.x - frame.width / 8, y: start.y))
-        try await completeRefreshes(fixture)
-
-        XCTAssertTrue(mouse.state.isResizing)
-        XCTAssertTrue(mouse.state.gestureOwnsWindowInteraction)
-        XCTAssertNil(mouse.state.activeInteractionButton)
-        XCTAssertLessThan(try XCTUnwrap(resized.renderedFrame ?? resized.frame).width, frame.width)
-        XCTAssertFalse(frameApplicationEvents(fixture).isEmpty)
-        mouse.completeActiveResize()
-        try await completeRefreshes(fixture)
-        XCTAssertFalse(mouse.state.isResizing)
-        XCTAssertNil(fixture.engine.interactiveResize)
-        XCTAssertFalse(fixture.controller.workspaceManager.animationDriver.hasMotion(in: fixture.workspaceId))
-    }
-
     func testKeyboardResizeSubmitsRealFramesDuringAnimation() async throws {
         let fixture = try makeLayoutFixture()
         let handler = fixture.controller.layoutRefreshController.niriHandler

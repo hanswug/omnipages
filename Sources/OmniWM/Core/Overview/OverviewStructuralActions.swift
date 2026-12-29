@@ -71,16 +71,11 @@ final class OverviewStructuralActions {
         switch command {
         case .move,
              .workspace(.moveToMonitor),
-             .windowMovement(.down),
-             .windowMovement(.up),
              .windowMovement(.downOrToWorkspaceDown),
              .windowMovement(.upOrToWorkspaceUp),
-             .windowMovement(.consumeIntoColumn),
-             .windowMovement(.expelFromColumn),
              .moveColumn,
              .column(.moveToFirst),
              .column(.moveToLast),
-             .column(.moveToIndex),
              .workspace(.moveTo),
              .workspace(.moveUp),
              .workspace(.moveDown),
@@ -102,18 +97,6 @@ extension OverviewStructuralActions {
         wmController: WMController
     ) -> StructuralMutationOutcome? {
         switch action {
-        case .down:
-            guard isNiri else { return .unchanged }
-            return wmController.niriLayoutHandler.moveWindowWithinContainer(
-                handle: selectedHandle,
-                direction: .down
-            )
-        case .up:
-            guard isNiri else { return .unchanged }
-            return wmController.niriLayoutHandler.moveWindowWithinContainer(
-                handle: selectedHandle,
-                direction: .up
-            )
         case .downOrToWorkspaceDown:
             guard isNiri else { return .unchanged }
             return wmController.niriLayoutHandler.moveWindowOrToAdjacentWorkspace(
@@ -126,12 +109,6 @@ extension OverviewStructuralActions {
                 handle: selectedHandle,
                 direction: .up
             )
-        case .consumeIntoColumn:
-            guard isNiri else { return .unchanged }
-            return wmController.niriLayoutHandler.consumeWindowIntoColumn(containing: selectedHandle)
-        case .expelFromColumn:
-            guard isNiri else { return .unchanged }
-            return wmController.niriLayoutHandler.expelWindowFromColumn(containing: selectedHandle)
         default: return nil
         }
     }
@@ -149,9 +126,6 @@ extension OverviewStructuralActions {
         case .moveToLast:
             guard isNiri else { return .unchanged }
             return wmController.niriLayoutHandler.moveOverviewColumn(containing: selectedHandle, target: .last)
-        case let .moveToIndex(index):
-            guard isNiri else { return .unchanged }
-            return wmController.niriLayoutHandler.moveOverviewColumn(containing: selectedHandle, target: .index(index))
         case let .moveToWorkspace(index):
             guard isNiri else { return .unchanged }
             return wmController.workspaceNavigationHandler.moveColumn(

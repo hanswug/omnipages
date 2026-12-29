@@ -5,21 +5,13 @@ enum CLICompletionGenerator {
     static func script(for shell: CLIShell) -> String {
         switch shell {
         case .bash:
-            #"complete -C 'omniwmctl __complete bash' omniwmctl"#
+            #"complete -C 'omnipagesctl __complete bash' omnipagesctl"#
         case .zsh:
             #"""
-            #compdef omniwmctl
-            _omniwmctl() { local -a matches; matches=(${(f)"$(omniwmctl __complete zsh "$CURRENT" "${words[@]}")"}); (( $#matches )) && compadd -- $matches }
-            if [[ $funcstack[1] == _omniwmctl ]]; then _omniwmctl "$@"; else compdef _omniwmctl omniwmctl; fi
+            #compdef omnipagesctl
+            _omnipagesctl() { local -a matches; matches=(${(f)"$(omnipagesctl __complete zsh "$CURRENT" "${words[@]}")"}); (( $#matches )) && compadd -- $matches }
+            if [[ $funcstack[1] == _omnipagesctl ]]; then _omnipagesctl "$@"; else compdef _omnipagesctl omnipagesctl; fi
             """#
-        case .fish:
-            #"complete -c omniwmctl -f -a '(omniwmctl __complete fish -- (commandline -xpc) "$(commandline -ct)")'"#
-        case .nu:
-            """
-            def "nu-complete omniwmctl" [place: record] { ^omniwmctl __complete nu ...$place.command | lines }
-            @complete "nu-complete omniwmctl"
-            export extern omniwmctl [...args: string]
-            """
         }
     }
 }

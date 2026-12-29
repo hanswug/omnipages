@@ -115,19 +115,10 @@ struct NiriLayoutViewport {
             fallback: selection.index == 0 ? .minimum : .maximum,
             hiddenPlacementMonitor: hiddenPlacementMonitor, hiddenPlacementMonitors: hiddenPlacementMonitors
         )
-        var (visibilityState, isEdgeHidden) = bottom?.isPicture == true ? (sampled, true) : resolveLiveEdgeVisibility(
+        let (visibilityState, isEdgeHidden) = bottom?.isPicture == true ? (sampled, true) : resolveLiveEdgeVisibility(
             (sampled, visibilityRect), column: (column, selection.isActive),
             monitor: hiddenPlacementMonitor, monitors: hiddenPlacementMonitors, pictures: edgePictures
         )
-        if orientation == .horizontal, edgePictures.isAvailable,
-           let source = hiddenPlacementMonitor,
-           let edge = NiriMonitorPlaneGeometry.sharedHorizontalOverflowEdge(
-               visibilityRect, source: source, monitors: hiddenPlacementMonitors
-           )
-        {
-            visibilityState = .hidden(edge)
-            isEdgeHidden = true
-        }
         return NiriColumnVisibility(
             canonicalRect: canonicalContainerRect, visibleRect: visibilityRect,
             state: visibilityState, isEdgeHidden: isEdgeHidden

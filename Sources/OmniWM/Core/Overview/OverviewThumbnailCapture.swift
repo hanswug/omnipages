@@ -29,7 +29,6 @@ final class OverviewThumbnailCapture {
         var lastRequestedUse: UInt64 = 0
         var output: OverviewPreviewStream?
         var control: (any OverviewPreviewStreamControl)?
-        var firstFrameReservation: PreviewCaptureCoordinator.Reservation?
 
         init(id: UInt64, generation: UInt64, request: OverviewPreviewRequest) {
             self.id = id
@@ -91,20 +90,12 @@ final class OverviewThumbnailCapture {
         coordinator.register(self)
     }
 
-    isolated deinit {
-        coordinator.retireCapture(swiping: usesStrictCoverage)
-    }
-
     var hasPendingFirstFrames: Bool {
         sources.values.contains { !$0.published && $0.status != .failed && $0.status != .completed }
     }
 
     var cachedByteCount: Int {
         previewCache.values.reduce(0) { $0 + $1.frame.surface.allocationSize }
-    }
-
-    var usesStrictCoverage: Bool {
-        consumer == .workspaceSwipe
     }
 
     func reconcile(
@@ -129,7 +120,6 @@ final class OverviewThumbnailCapture {
         var requests = OverviewThumbnailSizing.collectRequests(
             represented: represented, visible: visible, selectedHandle: selectedHandle, sourceOrder: &sourceOrder
         )
-        if usesStrictCoverage { discardInsufficientPreviews(for: requests.values) }
         adoptSharedPreviews(for: &requests) { firstFrameOnly || firstFrameHandles.contains($0) }
         retireStaleSources(for: requests, firstFrameOnly: firstFrameOnly, firstFrameHandles: firstFrameHandles)
         guard !requests.isEmpty, hasCaptureAccess() else {
@@ -168,14 +158,13 @@ final class OverviewThumbnailCapture {
         for (key, source) in sources {
             let request = requests[key]
             let live = request.map { !firstFrameOnly && !firstFrameHandles.contains($0.handle) } ?? false
-            guard let request, request.token == source.request.token, !(live && source.status == .completed),
-                  !usesStrictCoverage || request == source.request && source.status != .failed
+            guard let request, request.token == source.request.token, !(live && source.status == .completed)
             else {
                 retire(source)
                 sources.removeValue(forKey: key)
                 continue
             }
-            if usesStrictCoverage || firstFrameOnly || live { source.stopsAfterFirstFrame = !live }
+            if firstFrameOnly || live { source.stopsAfterFirstFrame = !live }
         }
     }
 
@@ -186,9 +175,6 @@ final class OverviewThumbnailCapture {
         sourceOrder.removeAll { $0 == key }
         removeCachedPreview(for: handle, reason: .removed)
         onPreview(handle, nil)
-        if usesStrictCoverage, let source, source.status == .running, source.stopsAfterFirstFrame, !source.published {
-            startQueuedSources()
-        }
         onReadinessChange()
     }
 
@@ -205,7 +191,6 @@ final class OverviewThumbnailCapture {
     }
 
     private func retire(_ source: Source) {
-        source.firstFrameReservation = nil
         source.output?.invalidate()
         if starts[source.id] != nil {
             starts[source.id]?.cancel()
@@ -219,48 +204,14 @@ final class OverviewThumbnailCapture {
 extension OverviewThumbnailCapture {
     private func startQueuedSources() {
         var occupied = starts.count
-        if usesStrictCoverage {
-            for source in sources.values
-                where source.status == .running && source.stopsAfterFirstFrame && !source.published
-            {
-                occupied += 1
-            }
-        }
         for key in sourceOrder {
             guard occupied < Self.concurrentStartsLimit else { return }
             guard let source = sources[key], source.status == .queued else { continue }
-            if usesStrictCoverage, !reserveFirstFrame(for: source) {
-                source.status = .failed
-                continue
-            }
             guard isCurrent(source) else { continue }
             occupied += 1
             source.status = .starting
             start(source, key: key)
         }
-    }
-
-    private func reserveFirstFrame(for source: Source) -> Bool {
-        guard !source.stopsAfterFirstFrame || !coordinator.isUnderMemoryPressure else { return false }
-        let request = source.request
-        let (pixels, tooManyPixels) = request.pixelWidth.multipliedReportingOverflow(by: request.pixelHeight)
-        let (bytes, tooManyBytes) = pixels.multipliedReportingOverflow(by: MemoryLayout<UInt32>.stride)
-        guard !tooManyPixels, !tooManyBytes,
-              let reservation = coordinator.reserve(
-                  bytes: bytes, prioritizingPresentation: !source.stopsAfterFirstFrame
-              )
-        else { return false }
-        source.firstFrameReservation = reservation
-        return true
-    }
-
-    func suspendSpeculativeSources() {
-        guard usesStrictCoverage else { return }
-        for (key, source) in sources where source.stopsAfterFirstFrame {
-            retire(source)
-            sources.removeValue(forKey: key)
-        }
-        onReadinessChange()
     }
 
     private func start(_ source: Source, key: ObjectIdentifier) {
@@ -306,16 +257,9 @@ extension OverviewThumbnailCapture {
     }
 
     private func expireStart(of source: Source, key: ObjectIdentifier) {
-        let start = starts[source.id]
-        if start == nil {
-            guard usesStrictCoverage, source.stopsAfterFirstFrame, !source.published,
-                  source.status == .running, isCurrent(source)
-            else { return }
-        }
-        start?.cancel()
-        FallbackFiringRecorder.shared.note(
-            .capture, start == nil ? "workspaceSwipeFirstFrameTimeout" : "overviewStreamStartTimeout"
-        )
+        guard let start = starts[source.id] else { return }
+        start.cancel()
+        FallbackFiringRecorder.shared.note(.capture, "overviewStreamStartTimeout")
         finishStarting(source, failed: true)
         if sources[key] === source { sources.removeValue(forKey: key) }
     }
@@ -326,7 +270,6 @@ extension OverviewThumbnailCapture {
             source.status = .running
             trace(.previewStarted, source: source)
         } else {
-            source.firstFrameReservation = nil
             source.output?.invalidate()
             source.control?.stop()
             source.control = nil
@@ -346,24 +289,6 @@ extension OverviewThumbnailCapture {
               isCurrent(source), source.status != .failed,
               let frame = source.output?.take()
         else { return }
-        if usesStrictCoverage {
-            guard frame.covers(source.request) else {
-                finishRefusedFirstFrame(source)
-                return
-            }
-            source.firstFrameReservation = nil
-        }
-        if usesStrictCoverage || coordinator.enforcesBudget {
-            guard coordinator.admitPreview(
-                frame, replacing: source.request.handle, in: self,
-                prioritizingPresentation: !source.stopsAfterFirstFrame
-            ) else {
-                finishRefusedFirstFrame(source)
-                return
-            }
-        } else {
-            coordinator.invalidateBudgetEstimate()
-        }
         previewCache[source.request.handle] = CachedPreview(
             frame: frame,
             token: source.request.token,
@@ -376,15 +301,6 @@ extension OverviewThumbnailCapture {
         }
         onPreview(source.request.handle, frame)
         completeFirstFrame(source)
-        if usesStrictCoverage, source.status == .completed { startQueuedSources() }
-        onReadinessChange()
-    }
-
-    private func finishRefusedFirstFrame(_ source: Source) {
-        guard source.stopsAfterFirstFrame, !source.published else { return }
-        retire(source)
-        source.status = .failed
-        startQueuedSources()
         onReadinessChange()
     }
 
@@ -396,13 +312,11 @@ extension OverviewThumbnailCapture {
 
     private func streamFailed(key: ObjectIdentifier, sourceId: UInt64) {
         guard let source = sources[key], source.id == sourceId, isCurrent(source) else { return }
-        source.firstFrameReservation = nil
         source.output?.invalidate()
         source.status = .failed
         if source.stopsAfterFirstFrame { source.control?.stop() }
         source.control = nil
         FallbackFiringRecorder.shared.note(.capture, "overviewStreamException")
-        if usesStrictCoverage { startQueuedSources() }
         onReadinessChange()
     }
 

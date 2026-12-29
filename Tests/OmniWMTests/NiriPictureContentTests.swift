@@ -44,7 +44,8 @@ final class NiriPictureContentTests: XCTestCase {
         let tile = display.offsetBy(dx: 0, dy: tileSize.height / 2)
         let visibleTile = tile.intersection(display)
         let geometry = try XCTUnwrap(NiriEdgePictureGeometry(
-            frame: tile, displayFrame: display, clipsToSourceDisplay: true
+            frame: tile, displayFrame: display,
+            otherDisplayFrames: [display.offsetBy(dx: 0, dy: tileSize.height)]
         ))
 
         panel.update(geometry: geometry, content: .image(image), activate: {})

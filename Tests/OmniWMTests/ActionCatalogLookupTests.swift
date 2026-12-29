@@ -34,7 +34,6 @@ final class ActionCatalogLookupTests: XCTestCase {
 
     func testUncataloguedCommandsKeepDisplayFallbacks() {
         let commands: [(HotkeyCommand, LayoutCompatibility)] = [
-            (.column(.moveToIndex(123)), .shared),
             (.sizing(.setContainerPrimarySpan(.setFixed(3.14159))), .niri)
         ]
         for (command, compatibility) in commands {
@@ -70,19 +69,9 @@ final class ActionCatalogLookupTests: XCTestCase {
     func testClarifiedTitlesNameTheirActualTargetsAndDirection() {
         let cases: [(HotkeyCommand, String)] = [
             (.focusNavigation(.previous), "Focus Previously Focused Window"),
-            (.focusNavigation(.windowTop), "Focus First Window in Column"),
-            (.focusNavigation(.windowDownOrTop), "Focus Next Window (Wrap)"),
-            (
-                .windowMovement(.consumeIntoColumn),
-                "Pull Top Window from Next Column into Focused Column"
-            ),
-            (
-                .windowMovement(.expelFromColumn),
-                "Push Bottom Window from Focused Column into New Column"
-            ),
             (.monitorFocus(.previous), "Focus Previous Monitor in Order"),
             (.monitorFocus(.last), "Focus Last Active Monitor"),
-            (.fullscreen(.managed), "Toggle OmniHW Fullscreen"),
+            (.fullscreen(.managed), "Toggle OmniPages Fullscreen"),
             (.column(.toggleTabbed), "Toggle Tabbed Mode for Focused Column"),
             (.workspace(.moveTo(1)), "Move Focused Window to Workspace 2")
         ]
@@ -90,14 +79,6 @@ final class ActionCatalogLookupTests: XCTestCase {
         for (command, expectedTitle) in cases {
             XCTAssertEqual(ActionCatalog.spec(for: command)?.title, expectedTitle)
         }
-    }
-
-    func testLegacyConsumeAndExpelTermsRemainSearchable() throws {
-        let consumeTerms = try XCTUnwrap(ActionCatalog.normalizedSearchTerms(for: "consumeWindowIntoColumn"))
-        let expelTerms = try XCTUnwrap(ActionCatalog.normalizedSearchTerms(for: "expelWindowFromColumn"))
-
-        XCTAssertTrue(consumeTerms.contains("consume"))
-        XCTAssertTrue(expelTerms.contains("expel"))
     }
 
     func testSearchNormalizationHandlesNativeCaseAndCombiningMarks() {

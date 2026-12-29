@@ -3,48 +3,13 @@
 
 import CoreGraphics
 @testable import OmniWM
+import QuartzCore
 import XCTest
 
 @MainActor
 final class NiriProjectionCommandTests: XCTestCase {
     private let workingFrame = CGRect(x: 0, y: 0, width: 1200, height: 800)
     private let gap: CGFloat = 12
-
-    func testAlignColumnMatchesEquivalentVisibleTree() {
-        for alignment in [ColumnAlignment.left, .right] {
-            let projected = makeColumnFixture(includeHidden: true)
-            let baseline = makeColumnFixture(includeHidden: false)
-            configureColumnSpans(projected.engine, workspaceId: projected.workspaceId, width: 420)
-            configureColumnSpans(baseline.engine, workspaceId: baseline.workspaceId, width: 420)
-            installProjection(projected)
-            installProjection(baseline)
-            var projectedState = ViewportState(activeColumnIndex: 2, selectedNodeId: projected.b.id)
-            var baselineState = ViewportState(activeColumnIndex: 1, selectedNodeId: baseline.b.id)
-            projectedState.jumpOffset(to: 137)
-            baselineState.jumpOffset(to: 137)
-            let context: (WorkspaceDescriptor.ID) -> NiriInteractionContext = { [workingFrame, gap] in
-                .init(
-                    workspaceId: $0,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: gap,
-                    orientation: .horizontal
-                )
-            }
-
-            XCTAssertTrue(
-                projected.engine.alignColumn(alignment, context: context(projected.workspaceId), state: &projectedState)
-            )
-            XCTAssertTrue(
-                baseline.engine.alignColumn(alignment, context: context(baseline.workspaceId), state: &baselineState)
-            )
-
-            XCTAssertEqual(projectedState.viewOffset, baselineState.viewOffset)
-            XCTAssertNotEqual(projectedState.viewOffset, 137)
-            XCTAssertEqual(projectedState.activeColumnIndex, 2)
-            XCTAssertEqual(projectedState.selectedNodeId, projected.b.id)
-        }
-    }
 
     func testViewportCommandsMatchEquivalentVisibleTree() throws {
         let projected = makeColumnFixture(includeHidden: true)
@@ -56,62 +21,6 @@ final class NiriProjectionCommandTests: XCTestCase {
 
         var projectedState = ViewportState(activeColumnIndex: 2, selectedNodeId: projected.b.id)
         var baselineState = ViewportState(activeColumnIndex: 1, selectedNodeId: baseline.b.id)
-        projectedState.jumpOffset(to: 137)
-        baselineState.jumpOffset(to: 137)
-
-        XCTAssertEqual(
-            projected.engine.alignColumn(
-                .center,
-                context: .init(
-                    workspaceId: projected.workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: gap,
-                    orientation: .horizontal
-                ),
-                state: &projectedState
-            ),
-            baseline.engine.alignColumn(
-                .center,
-                context: .init(
-                    workspaceId: baseline.workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: gap,
-                    orientation: .horizontal
-                ),
-                state: &baselineState
-            )
-        )
-        XCTAssertEqual(projectedState.viewOffset, baselineState.viewOffset)
-        XCTAssertEqual(projectedState.activeColumnIndex, 2)
-
-        projectedState.jumpOffset(to: -50)
-        baselineState.jumpOffset(to: -50)
-        XCTAssertEqual(
-            projected.engine.centerVisibleColumns(
-                context: .init(
-                    workspaceId: projected.workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: gap,
-                    orientation: .horizontal
-                ),
-                state: &projectedState
-            ),
-            baseline.engine.centerVisibleColumns(
-                context: .init(
-                    workspaceId: baseline.workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: gap,
-                    orientation: .horizontal
-                ),
-                state: &baselineState
-            )
-        )
-        XCTAssertEqual(projectedState.viewOffset, baselineState.viewOffset)
-
         projectedState.jumpOffset(to: 300)
         baselineState.jumpOffset(to: 300)
         XCTAssertEqual(
@@ -247,29 +156,6 @@ final class NiriProjectionCommandTests: XCTestCase {
             [mixed.a.token, mixed.b.token]
         )
         XCTAssertTrue(mixed.column.windowNodes.contains(where: { $0 === mixed.hidden }))
-    }
-
-    func testExpelUsesVisibleMemberAndLeavesHiddenMemberRetained() throws {
-        let fixture = try makeMixedColumnFixture()
-        var state = ViewportState(activeColumnIndex: 0, selectedNodeId: fixture.a.id)
-
-        XCTAssertTrue(
-            fixture.engine.expelWindowFromColumn(
-                focusedColumn: fixture.column,
-                context: .init(
-                    workspaceId: fixture.workspaceId,
-                    motion: .disabled,
-                    workingFrame: workingFrame,
-                    gaps: gap,
-                    orientation: .horizontal
-                ),
-                state: &state
-            )
-        )
-        XCTAssertEqual(
-            fixture.engine.columns(in: fixture.workspaceId).map { $0.windowNodes.map(\.token) },
-            [[fixture.hidden.token, fixture.a.token], [fixture.b.token]]
-        )
     }
 
     func testProjectedTransferMatchesEquivalentVisibleViewportAndAnimation() throws {

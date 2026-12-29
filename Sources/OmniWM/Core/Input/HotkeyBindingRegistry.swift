@@ -31,9 +31,9 @@ enum HotkeyBindingRegistry {
         return HotkeyBinding(id: id, command: command, binding: binding)
     }
 
-    static func makeBinding(id: String, trigger: HotkeyTrigger, modeKey: KeyBinding? = nil) -> HotkeyBinding? {
+    static func makeBinding(id: String, trigger: HotkeyTrigger) -> HotkeyBinding? {
         guard let command = command(for: id) else { return nil }
-        return HotkeyBinding(id: id, command: command, trigger: trigger, modeKey: modeKey)
+        return HotkeyBinding(id: id, command: command, trigger: trigger)
     }
 
     static func reconcilingWorkspaceNumberBindings(
@@ -48,9 +48,7 @@ enum HotkeyBindingRegistry {
                 existing[spec.id] ?? HotkeyBinding(id: spec.id, command: spec.command, binding: spec.defaultBinding)
             }
         var result = bindings.filter {
-            bindingsByID[$0.id] != nil || ActionCatalog.shellToggleSpec(for: $0.id) != nil
-                || ActionCatalog.openAppBundleID(for: $0.id) != nil
-                || ActionCatalog.shellAppSpec(for: $0.id) != nil
+            bindingsByID[$0.id] != nil || ActionCatalog.openAppBundleID(for: $0.id) != nil
         }
         let groups = Dictionary(grouping: workspaceBindings) { rowGroup(of: $0.id) }
         let insertions = groups.map { group, rows in
@@ -60,14 +58,6 @@ enum HotkeyBindingRegistry {
             result.insert(contentsOf: insertion.rows, at: insertion.index)
         }
         return result
-    }
-
-    static func reconcilingShellToggleBindings(_ bindings: [HotkeyBinding], names: [String]) -> [HotkeyBinding] {
-        reconcilingDynamicBindings(
-            bindings,
-            specs: names.compactMap(ActionCatalog.shellToggleSpec(name:)),
-            isMember: { ActionCatalog.shellToggleSpec(for: $0) != nil }
-        )
     }
 
     static func reconcilingOpenAppBindings(_ bindings: [HotkeyBinding], bundleIDs: [String]) -> [HotkeyBinding] {
@@ -87,7 +77,7 @@ enum HotkeyBindingRegistry {
         var rows = Dictionary(
             bindings
                 .filter {
-                    isMember($0.id) && (!$0.binding.isUnassigned || $0.modeKey != nil || current.contains($0.id))
+                    isMember($0.id) && (!$0.binding.isUnassigned || current.contains($0.id))
                 }
                 .map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
@@ -114,7 +104,7 @@ enum HotkeyBindingRegistry {
             guard overrides[entry.id] == nil else {
                 throw HotkeyBindingResolutionError.duplicateActionID(entry.id)
             }
-            try validateSavedTrigger(entry.binding, modeKey: entry.modeKey, command: command, id: entry.id)
+            try validateSavedTrigger(entry.binding, command: command, id: entry.id)
             overrides[entry.id] = entry
         }
         let takenTriggers = persisted.compactMap { entry in
@@ -124,13 +114,12 @@ enum HotkeyBindingRegistry {
             HotkeyBinding(
                 id: binding.id,
                 command: binding.command,
-                trigger: overrides[binding.id]?.binding ?? triggerForMissingEntry(binding, taken: takenTriggers),
-                modeKey: overrides[binding.id]?.modeKey
+                trigger: overrides[binding.id]?.binding ?? triggerForMissingEntry(binding, taken: takenTriggers)
             )
         }
         let workspaceNumberBindings = persisted
             .filter { bindingsByID[$0.id] == nil }
-            .compactMap { makeBinding(id: $0.id, trigger: $0.binding, modeKey: $0.modeKey) }
+            .compactMap { makeBinding(id: $0.id, trigger: $0.binding) }
         return staticBindings + workspaceNumberBindings
     }
 
@@ -147,10 +136,10 @@ enum HotkeyBindingRegistry {
     }
 
     static func validateSavedTrigger(
-        _ trigger: HotkeyTrigger, modeKey: KeyBinding?, command: HotkeyCommand, id: String
+        _ trigger: HotkeyTrigger, command: HotkeyCommand, id: String
     ) throws {
         if command.isPresentationLocal {
-            guard modeKey == nil, PresentationShortcuts.isValidLocalTrigger(trigger, for: command)
+            guard PresentationShortcuts.isValidLocalTrigger(trigger, for: command)
             else { throw HotkeyBindingResolutionError.invalidPresentationShortcut(id) }
         } else if trigger == .presentationDefault {
             throw HotkeyBindingResolutionError.invalidPresentationShortcut(id)
@@ -159,7 +148,6 @@ enum HotkeyBindingRegistry {
 
     static func canonicalizeSavedID(_ id: String) -> String {
         switch id {
-        case "centerColumn": "alignColumn.center"
         case "toggleTabWhenVCFull": "toggleJoinWhenVCFull"
         default: id
         }
@@ -177,11 +165,6 @@ enum HotkeyBindingRegistry {
         }
     }
 
-    static func canonicalizeModeKey(_ modeKey: KeyBinding?) -> KeyBinding? {
-        guard let modeKey, !modeKey.isUnassigned else { return nil }
-        return modeKey
-    }
-
     static func retargetingHyperChords(
         _ bindings: [HotkeyBinding],
         to composition: HyperKeyModifiers
@@ -192,7 +175,7 @@ enum HotkeyBindingRegistry {
             guard !binding.binding.isUnassigned,
                   let trigger = HotkeyTrigger.fromHumanReadable(string)
             else { return binding }
-            return HotkeyBinding(id: binding.id, command: binding.command, trigger: trigger, modeKey: binding.modeKey)
+            return HotkeyBinding(id: binding.id, command: binding.command, trigger: trigger)
         }
     }
 }

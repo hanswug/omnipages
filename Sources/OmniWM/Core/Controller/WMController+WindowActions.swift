@@ -6,13 +6,6 @@ import Foundation
 import OmniWMIPC
 
 extension WMController {
-    func closeFocusedWindow() -> ExternalCommandResult {
-        guard let token = focusedManagedTokenForCommand(),
-              let handle = workspaceManager.handle(for: token)
-        else { return .notFound }
-        return windowActionHandler.closeWindow(handle: handle) ? .executed : .windowActionFailed
-    }
-
     func toggleFocusedWindowFloating() -> ExternalCommandResult {
         guard let token = focusedManagedTokenForCommand() else { return .notFound }
         let result = toggleWindowFloating(token)
@@ -33,7 +26,6 @@ extension WMController {
     ) -> ExternalCommandResult {
         guard let entry = workspaceManager.entry(for: token) else { return .notFound }
         guard entry.target != .steamUpdater else { return .noChange }
-        guard entry.target.hostedMetadata?.role.parent == nil else { return .attachedWindow }
 
         let nextOverride: ManualWindowOverride?
         if workspaceManager.manualLayoutOverride(for: token) != nil {
@@ -59,7 +51,6 @@ extension WMController {
         preferredMonitor: Monitor? = nil,
         arrivesQuietly: Bool = false
     ) {
-        guard entry.target.hostedMetadata?.role.parent == nil else { return }
         workspaceManager.setManualLayoutOverride(override, for: token)
         let entry = workspaceManager.entry(for: token) ?? entry
         guard let axRef = entry.axRef else {
@@ -174,8 +165,8 @@ extension WMController {
             }
             guard let axRef = entry.axRef else {
                 workspaceManager.setHiddenState(nil, for: operation.token)
-                _ = shellAppWindowManager.setFrame(operation.targetFrame, for: operation.token)
-                _ = shellAppWindowManager.orderFront(operation.token)
+                _ = settingsWindowManager.setFrame(operation.targetFrame, for: operation.token)
+                _ = settingsWindowManager.orderFront(operation.token)
                 continue
             }
             if wasWorkspaceInactiveHidden {

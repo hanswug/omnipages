@@ -377,7 +377,6 @@ extension MouseEventHandler {
                 startLocation: start.origin,
                 in: workspaceId,
                 innerGap: controller.resolvedDwindleSettings(for: monitor).innerGap,
-                edgePolicy: .exact,
                 allowsCentered: allowsCentered
             ) else { return }
             controller.dwindleLayoutHandler.refreshEngineConstraints(workspaceId: workspaceId, monitor: monitor)

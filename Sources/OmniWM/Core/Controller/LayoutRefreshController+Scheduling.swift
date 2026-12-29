@@ -137,9 +137,7 @@ extension LayoutRefreshController {
     func collectUnusedWorkspacesIfIdle() {
         guard let controller,
               layoutState.activeRefresh == nil,
-              !controller.isOverviewOpen(),
-              workspaceSwipe.preparation == nil,
-              !workspaceSwipe.hasPresentation
+              !controller.isOverviewOpen()
         else { return }
         controller.workspaceManager.garbageCollectUnusedWorkspaces(
             focusedWorkspaceId: controller.activeWorkspace()?.id
@@ -152,7 +150,7 @@ extension LayoutRefreshController {
                 completedRefresh.kind != .visibilityRefresh && completedRefresh.needsVisibilityReconciliation
 
             for postLayoutAction in completedRefresh.postLayoutActions {
-                postLayoutAction.runIfCurrent(using: controller.workspaceManager, keyboardFocusController: controller)
+                postLayoutAction.runIfCurrent(using: controller.workspaceManager)
             }
             if shouldRequestWorkspaceBarRefresh {
                 controller.requestWorkspaceBarRefresh()

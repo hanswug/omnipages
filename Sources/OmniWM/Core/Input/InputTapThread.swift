@@ -7,15 +7,12 @@ import os
 
 struct TapFilterSnapshot: Sendable {
     var activeCapture: MouseEventHandler.MouseButton?
-    var ownsRightResizePress = false
     var claimedOtherButtonMask: UInt32 = 0
     var capturesNativeResizeBaseline = false
     var scrollModifier: CGEventFlags = []
-    var rightResizeModifier: CGEventFlags = []
     var minGestureFingers: Int = 3
     var gestureActiveOrLatched: Bool = false
     var isInputSuppressed: Bool = false
-    var scriptGeometryGeneration: UInt64 = 0
     var fusionDoubleClickArmedAt: CGPoint?
 }
 
@@ -95,7 +92,6 @@ final class InputTapThread: @unchecked Sendable {
     }
 
     func stop() {
-        clearRightResizePress()
         condition.lock()
         guard started, let targetThread = thread else {
             condition.unlock()
@@ -117,13 +113,6 @@ final class InputTapThread: @unchecked Sendable {
     nonisolated func evaluateTap(type: CGEventType, event: CGEvent) -> CGEvent? {
         let snap = filterSnapshot
         if snap.isInputSuppressed {
-            if snap.ownsRightResizePress {
-                if type == .rightMouseUp {
-                    releaseRightResizePress(at: ScreenCoordinateSpace.toAppKit(point: event.location))
-                    return nil
-                }
-                if type == .rightMouseDragged { return nil }
-            }
             return event
         }
 
@@ -147,7 +136,7 @@ final class InputTapThread: @unchecked Sendable {
         case .rightMouseDown,
              .rightMouseDragged,
              .rightMouseUp:
-            return evaluateRightMouse(type: type, event: event, snap: snap)
+            return evaluateRightMouse(type: type, event: event)
 
         case .otherMouseDown,
              .otherMouseDragged,
@@ -193,23 +182,12 @@ final class InputTapThread: @unchecked Sendable {
 
     private nonisolated func evaluateRightMouse(
         type: CGEventType,
-        event: CGEvent,
-        snap: TapFilterSnapshot
+        event: CGEvent
     ) -> CGEvent? {
         let location = ScreenCoordinateSpace.toAppKit(point: event.location)
         let flags = event.flags
         switch type {
         case .rightMouseDown:
-            if !snap.rightResizeModifier.isEmpty,
-               MouseEventHandler.modifierFlagsMatch(flags, required: snap.rightResizeModifier),
-               evaluateAuthoritativeTapOnMain(
-                   type: type, location: location, modifiers: flags, buttonNumber: 1, scrollPayload: nil,
-                   windowIdUnderPointer: MouseEventHandler.eventWindowIdUnderPointer(event)
-               )
-            {
-                updateFilterSnapshot { $0.ownsRightResizePress = true }
-                return nil
-            }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     _ = MouseEventHandler._instance?.receiveTapMouseDown(
@@ -221,17 +199,9 @@ final class InputTapThread: @unchecked Sendable {
             }
             return event
         case .rightMouseDragged:
-            if snap.ownsRightResizePress {
-                EventIntake.post(.modifierMouseResizeDragged(location))
-                return nil
-            }
             EventIntake.post(.mouseDragged(button: .right, location: location))
             return event
         case .rightMouseUp:
-            if snap.ownsRightResizePress {
-                releaseRightResizePress(at: location)
-                return nil
-            }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     MouseEventHandler._instance?.receiveTapMouseUp(at: location, button: .right)
@@ -241,15 +211,6 @@ final class InputTapThread: @unchecked Sendable {
         default:
             return event
         }
-    }
-
-    nonisolated func clearRightResizePress() {
-        updateFilterSnapshot { $0.ownsRightResizePress = false }
-    }
-
-    private nonisolated func releaseRightResizePress(at location: CGPoint) {
-        clearRightResizePress()
-        EventIntake.post(.modifierMouseResizeReleased(location))
     }
 
     private nonisolated func evaluateOtherMouse(
@@ -313,8 +274,7 @@ final class InputTapThread: @unchecked Sendable {
         modifiers: CGEventFlags,
         buttonNumber: Int64,
         scrollPayload: (payload: MouseScrollIntake, traceMetadata: TrackpadScrollTrace.ScrollMetadata?)?,
-        clickCount: Int64 = 1,
-        windowIdUnderPointer: Int? = nil
+        clickCount: Int64 = 1
     ) -> Bool {
         if Thread.isMainThread {
             return MainActor.assumeIsolated {
@@ -324,8 +284,7 @@ final class InputTapThread: @unchecked Sendable {
                     modifiers: modifiers,
                     buttonNumber: buttonNumber,
                     scrollPayload: scrollPayload,
-                    clickCount: clickCount,
-                    windowIdUnderPointer: windowIdUnderPointer
+                    clickCount: clickCount
                 ) ?? false
             }
         }
@@ -338,8 +297,7 @@ final class InputTapThread: @unchecked Sendable {
                     modifiers: modifiers,
                     buttonNumber: buttonNumber,
                     scrollPayload: scrollPayload,
-                    clickCount: clickCount,
-                    windowIdUnderPointer: windowIdUnderPointer
+                    clickCount: clickCount
                 ) ?? false
             }
         }
@@ -353,7 +311,6 @@ extension InputTapThread {
         timestamp: CGEventTimestamp,
         clickCount: Int64 = 1,
         snapshot: TapFilterSnapshot,
-        scriptGeometryWindowID: UInt32 = 0,
         captureWindowFrames: () -> [WindowToken: CGRect]
     ) {
         let needsNativeResizeBaseline = snapshot.capturesNativeResizeBaseline
@@ -364,9 +321,7 @@ extension InputTapThread {
             modifiers: modifiers,
             timestamp: timestamp,
             windowServerFrames: windowServerFrames,
-            clickCount: clickCount,
-            scriptGeometryGeneration: snapshot.scriptGeometryGeneration,
-            scriptGeometryWindowID: scriptGeometryWindowID
+            clickCount: clickCount
         )))
     }
 
@@ -406,20 +361,12 @@ extension InputTapThread {
             )
             return suppress ? nil : event
         }
-        let scriptGeometryWindowID: UInt32 = if snap.scriptGeometryGeneration != 0,
-                                                let id = MouseEventHandler.eventWindowIdUnderPointer(event)
-        {
-            UInt32(id)
-        } else {
-            0
-        }
         evaluateLeftMouseDown(
             at: location,
             modifiers: flags,
             timestamp: event.timestamp,
             clickCount: clickCount,
             snapshot: snap,
-            scriptGeometryWindowID: scriptGeometryWindowID,
             captureWindowFrames: Self.captureWindowFrames
         )
         return event

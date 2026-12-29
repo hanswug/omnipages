@@ -12,8 +12,6 @@ enum DwindleAction: Equatable, Hashable {
     case resizeAlongAxis(DwindleOrientation, Bool)
     case resizeFocusedWindow(Bool)
     case resizeInDirection(Direction)
-    case preselect(Direction)
-    case preselectClear
 }
 
 extension DwindleAction {
@@ -22,15 +20,13 @@ extension DwindleAction {
         case .moveToRoot: "Move to Root"
         case .toggleSplit: "Toggle Split"
         case .swapSplit: "Swap Split"
-        case .resizeAlongAxis(.horizontal, true): "Grow Horizontally"
-        case .resizeAlongAxis(.horizontal, false): "Shrink Horizontally"
-        case .resizeAlongAxis(.vertical, true): "Grow Vertically"
-        case .resizeAlongAxis(.vertical, false): "Shrink Vertically"
+        case .resizeAlongAxis(.horizontal, true): "Wider"
+        case .resizeAlongAxis(.horizontal, false): "Narrower"
+        case .resizeAlongAxis(.vertical, true): "Taller"
+        case .resizeAlongAxis(.vertical, false): "Shorter"
         case .resizeFocusedWindow(true): "Grow Focused Window"
         case .resizeFocusedWindow(false): "Shrink Focused Window"
         case let .resizeInDirection(direction): Self.resizeDisplayName(toward: direction)
-        case let .preselect(direction): Self.preselectDisplayName(toward: direction)
-        case .preselectClear: "Clear Preselection"
         }
     }
 
@@ -40,15 +36,6 @@ extension DwindleAction {
         case .right: "Resize Right"
         case .up: "Resize Up"
         case .down: "Resize Down"
-        }
-    }
-
-    private static func preselectDisplayName(toward direction: Direction) -> String {
-        switch direction {
-        case .left: "Preselect Left"
-        case .right: "Preselect Right"
-        case .up: "Preselect Up"
-        case .down: "Preselect Down"
         }
     }
 
@@ -66,23 +53,18 @@ extension DwindleAction {
             .dwindle(.resizeFocused)
         case .resizeInDirection:
             .dwindle(.resizeDirection)
-        case .preselect:
-            .dwindle(.preselect)
-        case .preselectClear:
-            .dwindle(.preselectClear)
         }
     }
 
     var compatibility: LayoutCompatibility {
         switch self {
+        case .resizeAlongAxis:
+            .shared
         case .moveToRoot,
              .toggleSplit,
              .swapSplit,
-             .resizeAlongAxis,
              .resizeFocusedWindow,
-             .resizeInDirection,
-             .preselect,
-             .preselectClear:
+             .resizeInDirection:
             .dwindle
         }
     }

@@ -23,27 +23,21 @@ public struct IPCCommandsQueryResult: Codable, Equatable, Sendable {
     public let commands: [IPCCommandDescriptor]
     public let workspaceActions: [IPCWorkspaceActionDescriptor]
     public let windowActions: [IPCWindowActionDescriptor]
-    public let windowMarkActions: [IPCWindowMarkActionDescriptor]
     public let windowGatherActions: [IPCWindowGatherActionDescriptor]
     public let dwindleActions: [IPCDwindleActionDescriptor]
-    public let shellActions: [IPCShellActionDescriptor]
 
     public init(
         commands: [IPCCommandDescriptor],
         workspaceActions: [IPCWorkspaceActionDescriptor],
         windowActions: [IPCWindowActionDescriptor],
-        windowMarkActions: [IPCWindowMarkActionDescriptor],
         windowGatherActions: [IPCWindowGatherActionDescriptor],
-        dwindleActions: [IPCDwindleActionDescriptor],
-        shellActions: [IPCShellActionDescriptor]
+        dwindleActions: [IPCDwindleActionDescriptor]
     ) {
         self.commands = commands
         self.workspaceActions = workspaceActions
         self.windowActions = windowActions
-        self.windowMarkActions = windowMarkActions
         self.windowGatherActions = windowGatherActions
         self.dwindleActions = dwindleActions
-        self.shellActions = shellActions
     }
 }
 
@@ -66,10 +60,8 @@ public struct IPCCapabilitiesQueryResult: Codable, Equatable, Sendable {
     public let ruleActions: [IPCRuleActionDescriptor]
     public let workspaceActions: [IPCWorkspaceActionDescriptor]
     public let windowActions: [IPCWindowActionDescriptor]
-    public let windowMarkActions: [IPCWindowMarkActionDescriptor]
     public let windowGatherActions: [IPCWindowGatherActionDescriptor]
     public let dwindleActions: [IPCDwindleActionDescriptor]
-    public let shellActions: [IPCShellActionDescriptor]
     public let subscriptions: [IPCSubscriptionDescriptor]
 
     public init(
@@ -83,10 +75,8 @@ public struct IPCCapabilitiesQueryResult: Codable, Equatable, Sendable {
         ruleActions: [IPCRuleActionDescriptor],
         workspaceActions: [IPCWorkspaceActionDescriptor],
         windowActions: [IPCWindowActionDescriptor],
-        windowMarkActions: [IPCWindowMarkActionDescriptor],
         windowGatherActions: [IPCWindowGatherActionDescriptor],
         dwindleActions: [IPCDwindleActionDescriptor],
-        shellActions: [IPCShellActionDescriptor],
         subscriptions: [IPCSubscriptionDescriptor]
     ) {
         self.protocolVersion = protocolVersion
@@ -99,10 +89,8 @@ public struct IPCCapabilitiesQueryResult: Codable, Equatable, Sendable {
         self.ruleActions = ruleActions
         self.workspaceActions = workspaceActions
         self.windowActions = windowActions
-        self.windowMarkActions = windowMarkActions
         self.windowGatherActions = windowGatherActions
         self.dwindleActions = dwindleActions
-        self.shellActions = shellActions
         self.subscriptions = subscriptions
     }
 }

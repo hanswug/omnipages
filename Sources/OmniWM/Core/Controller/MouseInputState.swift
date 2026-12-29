@@ -7,38 +7,11 @@ import Foundation
 let niriWheelScrollTickAmount: CGFloat = 120.0
 
 struct MouseInputState {
-    enum InteractionSource: Hashable {
-        case mouse(MouseEventHandler.MouseButton)
-        case trackpadGesture
-
-        var mouseButton: MouseEventHandler.MouseButton? {
-            if case let .mouse(button) = self { button } else { nil }
-        }
-    }
-
-    struct ModifierMouseResize {
-        let token: WindowToken
-        let workspaceId: WorkspaceDescriptor.ID
-        let monitorId: Monitor.ID
-        let monitorRevision: UInt64
-        let layout: ActiveLayoutKind
-        var appliedLocation: CGPoint
-        var pendingLocation: CGPoint?
-        var hasDisplayLink = false
-        var didChange = false
-    }
-
     struct LockedGestureContext {
         let workspaceId: WorkspaceDescriptor.ID
         let monitorId: Monitor.ID
         let fingerCount: Int
-        let columnScrollCandidate: Bool
-        let columnScrollAxis: WorkspaceSwipeAxis
-        let workspaceAxis: WorkspaceSwipeAxis?
-        let overviewAction: OverviewGestureAction?
-        let windowGestureTarget: WindowToken?
-        var waitsForFourthContact = false
-        let startLocation: CGPoint
+        let columnScrollAxis: SwipeAxis
         var contactSession: MultitouchContactSession?
     }
 
@@ -54,15 +27,6 @@ struct MouseInputState {
         case awaitingFrameChange
         case awaitingFrameWrite
         case awaitingCorrection
-    }
-
-    struct ScriptGeometryPress {
-        let generation: UInt64
-        let timestamp: CGEventTimestamp
-        var floatingToken: WindowToken?
-        var tiledToken: WindowToken?
-        var targetResolved = false
-        var released = false
     }
 
     struct NativeTitleBarDrag: Equatable {
@@ -173,28 +137,10 @@ struct MouseInputState {
     var moveTap: CFMachPort?
     var moveTapRunLoopSource: CFRunLoopSource?
     var moveTapDeliversMouseMoved = false
-    var currentHoveredEdges: ResizeEdge = []
-    var isResizing: Bool = false
-    var isMoving: Bool = false
     var liveDragTracedDecline: String?
     var liveDropScroll: LiveDropScroll?
     var deferredClickScroll: WindowToken?
-    var fusionDoubleClickSpans: [NodeId: FusionDoubleClickSpan] = [:]
     var liveDragLayoutStart: NiriLayoutChangeStart?
-    var activeInteractionSource: InteractionSource?
-    var activeInteractionButton: MouseEventHandler.MouseButton? {
-        get { activeInteractionSource?.mouseButton }
-        set { activeInteractionSource = newValue.map { .mouse($0) } }
-    }
-
-    var gestureOwnsWindowInteraction: Bool {
-        activeInteractionSource == .trackpadGesture
-    }
-
-    var parkingEdgePressButton: MouseEventHandler.MouseButton?
-    var resizeLayout: LayoutType?
-    var modifierMouseResize: ModifierMouseResize?
-    var moveLayout: LayoutType?
     var awaitsNativeTitleBarDragTarget = false
     var nativeTitleBarDragPressTimestamp: CGEventTimestamp?
     var nativeTitleBarDragFallbackToken: WindowToken?
@@ -204,7 +150,6 @@ struct MouseInputState {
     var leftPressModifiers: CGEventFlags = []
     var leftPressWasDragged = false
     var leftReleaseLocation: CGPoint?
-    var scriptGeometryPress: ScriptGeometryPress?
     var nativeResizeStart: NativeResizeStart?
     var nativeResizeStartRejections: [WindowToken: NativeResizeStartRejection] = [:]
     var nativeResizeCorrectionsByWindowId: [Int: NativeResizeCorrection] = [:]
@@ -221,17 +166,8 @@ struct MouseInputState {
     var gestureLastAverageY: CGFloat = 0.0
     var gestureLastTimestamp: TimeInterval = 0
     var lockedGestureContext: LockedGestureContext?
-    var activeGestureMode: TrackpadGestureMode?
-    var gestureFingerCountMismatchSince: TimeInterval?
     var viewportGestureSessionID: AnimationDriver.GestureSessionID?
-    var workspaceSwipeFired = false
-    var workspaceSwipeSensitivity: CGFloat = 1
-    let workspaceSwipeTracker = SwipeTracker()
-    var suppressGestureStartUntilAllTouchesLift = false {
-        didSet { droppedGestureContext = nil }
-    }
-
-    var droppedGestureContext: LockedGestureContext?
+    var suppressGestureStartUntilAllTouchesLift = false
     var contactSessions = MultitouchContactSessions()
     var consumedTrackpadSessions: [UInt64: MultitouchContactSession] = [:]
     var horizontalWheelTracker = NiriScrollTracker(tick: niriWheelScrollTickAmount)

@@ -28,8 +28,7 @@ extension NiriLayoutHandler {
         engine: NiriLayoutEngine,
         workspaceId: WorkspaceDescriptor.ID,
         monitor: LayoutMonitorSnapshot,
-        mode: TabRailMode,
-        showsSharedEdgePreviews: Bool = false
+        mode: TabRailMode
     ) -> [TabRailGeometryCommand] {
         guard mode != .hidden else { return [] }
         let columns = engine.columns(in: workspaceId)
@@ -40,10 +39,8 @@ extension NiriLayoutHandler {
         }
         guard firstTabbedIndex < columnSpan.count else { return [] }
         let tabbedColumns = columnSpan.extracting(droppingFirst: firstTabbedIndex)
-        let isPortrait = monitor.orientation == .vertical
-        if isPortrait || showsSharedEdgePreviews,
-           let pictures = controller?.niriEdgePictures,
-           isPortrait || !pictures.pictures.isEmpty
+        if monitor.orientation == .vertical,
+           let pictures = controller?.niriEdgePictures
         {
             return tabRailCommands(
                 columns: tabbedColumns, engine: engine, workspaceId: workspaceId,
@@ -127,8 +124,7 @@ extension NiriLayoutHandler {
                 tab.token.map { engine.isLiveDraggedWindow($0, in: workspaceId) } == true ? Self.blankTab(tab) : tab
             }
             let isPortrait = engine.monitor(for: monitor.id)?.orientation == .vertical
-            let usesPictures = isPortrait || controller.settings.niri.showSharedEdgePreviewsUntracked
-            let picture = usesPictures ? controller.niriEdgePictures.presentation(for: activeWindow.token) : nil
+            let picture = isPortrait ? controller.niriEdgePictures.presentation(for: activeWindow.token) : nil
             let tileInset = overlaysWindow || edge == .top
                 ? railTileInset(
                     column: column, activeWindow: activeWindow, edge: edge,

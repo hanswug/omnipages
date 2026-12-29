@@ -4,9 +4,9 @@
 import SwiftUI
 
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, appearance, styles, menuBar, network
+    case general, appearance, workspaceBar, menuBar
     case workspaces, layouts, monitors, appRules, overview
-    case hotkeys, mouseTrackpad, commandPalette, quakeTerminal, diagnostics, advanced
+    case hotkeys, mouseTrackpad, commandPalette, advanced
 
     var id: String {
         rawValue
@@ -48,25 +48,19 @@ enum SettingsSection: String, CaseIterable, Identifiable {
             Presentation(
                 "Appearance",
                 "paintpalette",
-                "Choose how OmniHW looks and moves."
+                "Choose how OmniPages looks and moves."
             )
-        case .styles:
+        case .workspaceBar:
             Presentation(
-                "Styles & Widgets",
-                "square.grid.2x2",
-                "Choose a style, then arrange its bar, island and drawers, and adjust its look."
+                "Workspace Bar",
+                "menubar.rectangle",
+                "Choose what the bar shows and how it looks."
             )
         case .menuBar:
             Presentation(
                 "Menu Bar",
                 "menubar.arrow.up.rectangle",
-                "Manage OmniHW’s status item and hidden menu-bar apps."
-            )
-        case .network:
-            Presentation(
-                "Network & Permissions",
-                "network.badge.shield.half.filled",
-                "Review what OmniShell widgets, native programs, and built-in services can reach."
+                "Manage OmniPages’s status item and its menu."
             )
         case .workspaces:
             Presentation(
@@ -84,7 +78,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
             Presentation(
                 "Displays",
                 "display.2",
-                "Set display arrangement, routing, and cross-display behavior."
+                "Set display roles, orientation, and cross-display behavior."
             )
         case .appRules:
             Presentation(
@@ -114,25 +108,13 @@ enum SettingsSection: String, CaseIterable, Identifiable {
             Presentation(
                 "Command Palette",
                 "magnifyingglass",
-                "Search and run OmniHW commands."
-            )
-        case .quakeTerminal:
-            Presentation(
-                "Quake Terminal",
-                "terminal",
-                "Configure your drop-down terminal’s placement and appearance."
-            )
-        case .diagnostics:
-            Presentation(
-                "Troubleshooting",
-                "stethoscope",
-                "Check app health and record a problem or performance capture."
+                "Search and run OmniPages commands."
             )
         case .advanced:
             Presentation(
                 "Advanced",
                 "slider.horizontal.3",
-                "Configuration files, scripting, and command-line tools."
+                "Configuration files and command-line tools."
             )
         }
     }
@@ -158,11 +140,11 @@ enum SettingsSectionGroup: String, CaseIterable, Identifiable {
     var sections: [SettingsSection] {
         switch self {
         case .app: [.general, .appearance]
-        case .desktop: [.styles, .menuBar, .network]
+        case .desktop: [.workspaceBar, .menuBar]
         case .windows: [.workspaces, .layouts, .monitors, .appRules, .overview]
         case .input: [.hotkeys, .mouseTrackpad]
-        case .tools: [.commandPalette, .quakeTerminal]
-        case .support: [.diagnostics, .advanced]
+        case .tools: [.commandPalette]
+        case .support: [.advanced]
         }
     }
 }

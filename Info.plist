@@ -5,46 +5,32 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>OmniHW</string>
+	<string>OmniPages</string>
 	<key>CFBundleExecutable</key>
-	<string>OmniHW</string>
+	<string>OmniPages</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.hanswug.OmniHW</string>
+	<string>com.hanswug.omnipages</string>
 	<key>CFBundleName</key>
-	<string>OmniHW</string>
+	<string>OmniPages</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.3.0</string>
+	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
 	<string>90</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>27.0</string>
+	<string>27.3</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>OmniHW opens command sessions in your chosen terminal and shows the macOS log out, restart and shut down confirmations from shell widgets.</string>
-	<key>NSAudioCaptureUsageDescription</key>
-	<string>OmniHW uses system audio recording to set the volume of individual apps and to show audio visualizers in shell widgets.</string>
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>OmniHW shows your Bluetooth devices and their battery levels in shell widgets.</string>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>OmniHW shows your upcoming events in shell widgets.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>OmniPages is a fork of OmniWM by OmniNull. GNU General Public License, version 2.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
-	<key>NSLocationUsageDescription</key>
-	<string>OmniHW shows the name of your Wi-Fi network in shell widgets.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>OmniHW shows the name of your Wi-Fi network in shell widgets.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>A program running within OmniHW's Quake Terminal would like to use your microphone.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
-	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>OmniHW shows your reminders in shell widgets and completes reminders you choose.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>OmniHW uses screen capture for Overview thumbnails, window drag previews, and Hidden Bar icons.</string>
+	<string>OmniPages uses screen capture for Overview thumbnails and window drag previews.</string>
 </dict>
 </plist>

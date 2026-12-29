@@ -2,132 +2,9 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 import Foundation
+import OmniWMAutomation
 
 extension IPCJSONWriter {
-    mutating func value(_ value: borrowing IPCCapabilitiesQueryResult) throws {
-        begin(123)
-        var first = true
-        if let fieldValue = value.appVersion {
-            self.key("appVersion", &first)
-            try self.value(fieldValue)
-        }
-        self.key("authorizationRequired", &first)
-        try self.value(value.authorizationRequired)
-        self.key("captureActions", &first)
-        try self.value(value.captureActions)
-        self.key("commands", &first)
-        try self.value(value.commands)
-        self.key("dwindleActions", &first)
-        try self.value(value.dwindleActions)
-        self.key("protocolVersion", &first)
-        try self.value(value.protocolVersion)
-        self.key("queries", &first)
-        try self.value(value.queries)
-        self.key("ruleActions", &first)
-        try self.value(value.ruleActions)
-        self.key("shellActions", &first)
-        try self.value(value.shellActions)
-        self.key("subscriptions", &first)
-        try self.value(value.subscriptions)
-        self.key("windowActions", &first)
-        try self.value(value.windowActions)
-        self.key("windowGatherActions", &first)
-        try self.value(value.windowGatherActions)
-        self.key("windowIdScope", &first)
-        try self.value(value.windowIdScope)
-        self.key("windowMarkActions", &first)
-        try self.value(value.windowMarkActions)
-        self.key("workspaceActions", &first)
-        try self.value(value.workspaceActions)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing [IPCSubscriptionChannel]) throws {
-        begin(91)
-        var first = true
-        let span = value.span
-        var index = 0
-        while index < span.count {
-            item(&first)
-            try self.value(span[index])
-            index += 1
-        }
-        end(93)
-    }
-
-    mutating func value(_ value: borrowing IPCSubscribeResult) throws {
-        begin(123)
-        var first = true
-        self.key("channels", &first)
-        try self.value(value.channels)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowMarkEntry) throws {
-        begin(123)
-        var first = true
-        self.key("app", &first)
-        try self.value(value.app)
-        self.key("id", &first)
-        try self.value(value.id)
-        self.key("name", &first)
-        try self.value(value.name)
-        if let fieldValue = value.title {
-            self.key("title", &first)
-            try self.value(fieldValue)
-        }
-        self.key("workspace", &first)
-        try self.value(value.workspace)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing [IPCWindowMarkEntry]) throws {
-        begin(91)
-        var first = true
-        let span = value.span
-        var index = 0
-        while index < span.count {
-            item(&first)
-            try self.value(span[index])
-            index += 1
-        }
-        end(93)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowMarksResult) throws {
-        begin(123)
-        var first = true
-        self.key("marks", &first)
-        try self.value(value.marks)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowGatherOutcome) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowGatherReason) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowGatherWindowStatus) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowGatherWindowResult) throws {
-        begin(123)
-        var first = true
-        if let fieldValue = value.reason {
-            self.key("reason", &first)
-            try self.value(fieldValue)
-        }
-        self.key("status", &first)
-        try self.value(value.status)
-        self.key("windowId", &first)
-        try self.value(value.windowId)
-        end(125)
-    }
-
     mutating func value(_ value: borrowing [IPCWindowGatherWindowResult]) throws {
         begin(91)
         var first = true
@@ -255,6 +132,125 @@ extension IPCJSONWriter {
         try self.value(value.completedRelayoutCycles)
         self.key("totalBuilds", &first)
         try self.value(value.totalBuilds)
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCProcessResourceMetrics) throws {
+        begin(123)
+        var first = true
+        self.key("energyNanojoules", &first)
+        try self.value(value.energyNanojoules)
+        self.key("interruptWakeups", &first)
+        try self.value(value.interruptWakeups)
+        self.key("packageIdleWakeups", &first)
+        try self.value(value.packageIdleWakeups)
+        self.key("physicalFootprintBytes", &first)
+        try self.value(value.physicalFootprintBytes)
+        self.key("residentSizeBytes", &first)
+        try self.value(value.residentSizeBytes)
+        self.key("systemTimeNanoseconds", &first)
+        try self.value(value.systemTimeNanoseconds)
+        self.key("userTimeNanoseconds", &first)
+        try self.value(value.userTimeNanoseconds)
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCMetricsQueryResult) throws {
+        begin(123)
+        var first = true
+        self.key("axWrites", &first)
+        try self.value(value.axWrites)
+        self.key("displayTicks", &first)
+        try self.value(value.displayTicks)
+        self.key("layoutBuilds", &first)
+        try self.value(value.layoutBuilds)
+        if let fieldValue = value.process {
+            self.key("process", &first)
+            try self.value(fieldValue)
+        }
+        self.key("traceCaptureActive", &first)
+        try self.value(value.traceCaptureActive)
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCDwindleNodeKind) throws {
+        try self.value(value.rawValue)
+    }
+
+    mutating func value(_ value: borrowing IPCResizeAxis) throws {
+        try self.value(value.rawValue)
+    }
+
+    mutating func value(_ value: borrowing IPCDwindleNode) throws {
+        begin(123)
+        var first = true
+        if let fieldValue = value.active {
+            self.key("active", &first)
+            try self.value(fieldValue)
+        }
+        self.key("kind", &first)
+        try self.value(value.kind)
+        if let fieldValue = value.members {
+            self.key("members", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.orientation {
+            self.key("orientation", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.ratio {
+            self.key("ratio", &first)
+            try self.value(fieldValue)
+        }
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing [IPCDwindleNode]) throws {
+        begin(91)
+        var first = true
+        let span = value.span
+        var index = 0
+        while index < span.count {
+            item(&first)
+            try self.value(span[index])
+            index += 1
+        }
+        end(93)
+    }
+
+    mutating func value(_ value: borrowing IPCDirection) throws {
+        try self.value(value.rawValue)
+    }
+
+    mutating func value(_ value: borrowing IPCDwindleTree) throws {
+        begin(123)
+        var first = true
+        self.key("nodes", &first)
+        try self.value(value.nodes)
+        if let fieldValue = value.preselect {
+            self.key("preselect", &first)
+            try self.value(fieldValue)
+        }
+        self.key("revision", &first)
+        try self.value(value.revision)
+        self.key("workspaceId", &first)
+        try self.value(value.workspaceId)
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCDwindleTreeQueryResult) throws {
+        begin(123)
+        var first = true
+        self.key("tooLarge", &first)
+        try self.value(value.tooLarge)
+        if let fieldValue = value.tree {
+            self.key("tree", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.workspace {
+            self.key("workspace", &first)
+            try self.value(fieldValue)
+        }
         end(125)
     }
 }

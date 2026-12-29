@@ -67,7 +67,7 @@ final class IPCResizeCommandTests: XCTestCase {
         XCTAssertEqual(descriptor.commandWords, ["resize"])
         XCTAssertEqual(descriptor.path, "command resize <horizontal|vertical> <grow|shrink>")
         XCTAssertEqual(descriptor.arguments.map(\.kind), [.resizeAxis, .resizeOperation])
-        XCTAssertEqual(descriptor.layoutCompatibility, .dwindle)
+        XCTAssertEqual(descriptor.layoutCompatibility, .shared)
         XCTAssertEqual(
             IPCAutomationManifest.commandDescriptors(matching: ["resize", "horizontal", "grow"]).first?.name,
             .dwindle(.resize)
@@ -82,7 +82,7 @@ final class IPCResizeCommandTests: XCTestCase {
         for axis in axes {
             for operation in operations {
                 let parsed = try CLIParser.parse(
-                    arguments: ["omniwmctl", "command", "resize", axis.rawValue, operation.rawValue]
+                    arguments: ["omnipagesctl", "command", "resize", axis.rawValue, operation.rawValue]
                 )
                 guard case let .command(request) = parsed.request.payload else {
                     return XCTFail("Expected command request")
@@ -109,7 +109,7 @@ final class IPCResizeCommandTests: XCTestCase {
 
         for arguments in invalidArguments {
             XCTAssertThrowsError(
-                try CLIParser.parse(arguments: ["omniwmctl", "command"] + arguments)
+                try CLIParser.parse(arguments: ["omnipagesctl", "command"] + arguments)
             )
         }
     }
@@ -117,14 +117,17 @@ final class IPCResizeCommandTests: XCTestCase {
     func testHelpAndCompletionsExposeBothAxesAndOperations() {
         XCTAssertTrue(
             CLIParser.usageText.contains(
-                "omniwmctl command resize <horizontal|vertical> <grow|shrink>"
+                "omnipagesctl command resize <horizontal|vertical> <grow|shrink>"
             )
         )
         let axes = ["horizontal", "vertical"]
-        XCTAssertEqual(Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "command", "resize", ""])), Set(axes))
+        XCTAssertEqual(
+            Set(CLICompletionSelector.suggestions(words: ["omnipagesctl", "command", "resize", ""])),
+            Set(axes)
+        )
         for axis in axes {
             XCTAssertEqual(
-                Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "command", "resize", axis, ""])),
+                Set(CLICompletionSelector.suggestions(words: ["omnipagesctl", "command", "resize", axis, ""])),
                 Set(["grow", "shrink"])
             )
         }

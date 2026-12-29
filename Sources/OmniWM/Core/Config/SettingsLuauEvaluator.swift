@@ -3,22 +3,19 @@
 
 import Foundation
 
-typealias SettingsFileVersions = [URL: ConfigScriptFileVersion]
+typealias SettingsFileVersions = [URL: SettingsFileVersion]
 
-extension Dictionary where Key == URL, Value == ConfigScriptFileVersion {
+extension Dictionary where Key == URL, Value == SettingsFileVersion {
     var isCurrent: Bool {
-        allSatisfy { ConfigScriptFileVersion(at: $0.key) == $0.value }
+        allSatisfy { SettingsFileVersion(at: $0.key) == $0.value }
     }
 }
 
 struct SettingsLuauInput: Sendable {
-    let source: Data
-    let modules: SettingsFileVersions
-    let result: Result<LuauTableDocument.Evaluation, any Error>
+    let result: Result<LuauTableDocument, any Error>
 }
 
 struct SettingsLuauLoad {
-    let modules: SettingsFileVersions
     let result: Result<SettingsLuauDocument, any Error>
 
     init(_ input: SettingsLuauInput) {
@@ -26,14 +23,8 @@ struct SettingsLuauLoad {
     }
 
     init(_ read: Result<SettingsLuauInput, any Error>) {
-        modules = (try? read.get().modules) ?? [:]
         result = read.flatMap { input in Result { try SettingsLuauDocument(input) } }
     }
-}
-
-extension SettingsLuauError {
-    static let changedHelper =
-        Self(message: "A settings helper was edited externally. Read the latest file before saving.")
 }
 
 actor SettingsLuauEvaluator {
@@ -46,14 +37,17 @@ actor SettingsLuauEvaluator {
     func read(_ url: URL, fingerprint: SettingsFileAccess.Fingerprint) -> Result<SettingsLuauInput, any Error> {
         Result {
             let target = try SettingsFileAccess.settingsTarget(for: url)
-            let contents = try SettingsFileAccess.readContents(at: target, maximumBytes: ConfigScriptLoader.sourceLimit)
+            let contents = try SettingsFileAccess.readContents(
+                at: target,
+                maximumBytes: SettingsReaderLimits.sourceBytes
+            )
             guard contents.fingerprint == fingerprint else { throw POSIXError(.ESTALE) }
-            return try evaluate(contents.data, at: url)
+            return try evaluate(contents.data)
         }
     }
 
-    func evaluate(_ data: Data, at url: URL) throws -> SettingsLuauInput {
+    func evaluate(_ data: Data) throws -> SettingsLuauInput {
         try Task.checkCancellation()
-        return SettingsLuauDocument.read(data, at: url)
+        return SettingsLuauDocument.read(data)
     }
 }

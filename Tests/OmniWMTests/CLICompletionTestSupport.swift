@@ -15,20 +15,15 @@ enum CLICompletionTestSupport {
         switch shell {
         case .zsh:
             executable = "/bin/zsh"
-            script = "omniwmctl __complete zsh \(words.count) \(encodedWords)"
+            script = "omnipagesctl __complete zsh \(words.count) \(encodedWords)"
         case .bash:
             executable = "/bin/bash"
             script = "complete() { builtin complete \"$@\"; completion_command=\"$2\"; }; " + registration
                 + "\nexport COMP_LINE=\(Self.quote(line)) COMP_POINT=\(line.utf8.count); "
                 + "eval \"$completion_command\""
-        case .fish:
-            executable = try fishExecutable()
-            script = registration + "\ncomplete -C " + Self.quote(line)
-        case .nu:
-            return try NuCompletionTestSupport.completions([line])[0]
         }
         return try run(executable, arguments: ["-c", script])
-            .split(separator: "\n").map { String($0.split(separator: "\t", maxSplits: 1)[0]) }
+            .split(separator: "\n").map(String.init)
     }
 
     static func run(_ executable: String, arguments: [String]) throws -> String {
@@ -51,13 +46,6 @@ enum CLICompletionTestSupport {
         XCTAssertEqual(process.terminationStatus, 0, errorText)
         XCTAssertTrue(errorText.isEmpty, errorText)
         return String(decoding: data, as: UTF8.self)
-    }
-
-    static func fishExecutable() throws -> String {
-        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        let executable = path.split(separator: ":").map { String($0) + "/fish" }
-            .first { FileManager.default.isExecutableFile(atPath: $0) }
-        return try XCTUnwrap(executable, "Fish must be available for registration checks")
     }
 
     private static func quote(_ value: String) -> String {

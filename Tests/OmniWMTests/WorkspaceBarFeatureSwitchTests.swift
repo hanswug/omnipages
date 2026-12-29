@@ -7,22 +7,6 @@ import Foundation
 import XCTest
 
 final class WorkspaceBarFeatureSwitchTests: XCTestCase {
-    func testHoverPreviewSettingRoundTripsAndDefaultsWhenMissing() throws {
-        var export = SettingsExport.defaults()
-        XCTAssertTrue(export.workspaceBar.hoverPreviewsEnabled)
-
-        export.workspaceBar.hoverPreviewsEnabled = false
-        let data = try SettingsLuauDocument.initialSource(export)
-        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("hoverPreviewsEnabled = false"))
-        XCTAssertFalse(try SettingsLuauFixture.decode(data).workspaceBar.hoverPreviewsEnabled)
-
-        let withoutKey = String(decoding: data, as: UTF8.self)
-            .split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.contains("hoverPreviewsEnabled") }
-            .joined(separator: "\n")
-        XCTAssertTrue(try SettingsLuauFixture.decode(Data(withoutKey.utf8)).workspaceBar.hoverPreviewsEnabled)
-    }
-
     @MainActor
     func testGlobalOffOverridesMonitorEnabledAndRestoresPreference() {
         let settings = makeSettingsStore()
@@ -64,47 +48,6 @@ final class WorkspaceBarFeatureSwitchTests: XCTestCase {
         settings.workspaceBar.enabled = false
         XCTAssertFalse(settings.workspaceBar.resolved(for: monitor).enabled)
         XCTAssertEqual(settings.workspaceBar.settings(for: monitor)?.enabled, true)
-    }
-
-    @MainActor
-    func testHoverCaptureFollowsGlobalAndPreviewSwitches() {
-        let settings = makeSettingsStore()
-        settings.workspaceBar.enabled = false
-        let controller = WMController(settings: settings)
-        let manager = controller.workspaceBarManager
-
-        controller.setWorkspaceBarEnabled(false)
-        XCTAssertNil(manager.hoverPreview)
-
-        controller.setWorkspaceBarEnabled(true)
-        weak let firstPreview = manager.hoverPreview
-        XCTAssertNotNil(firstPreview)
-
-        settings.workspaceBar.hoverPreviewsEnabled = false
-        controller.updateWorkspaceBarSettings()
-        XCTAssertNil(manager.hoverPreview)
-        XCTAssertNil(firstPreview)
-
-        settings.workspaceBar.hoverPreviewsEnabled = true
-        controller.updateWorkspaceBarSettings()
-        weak let secondPreview = manager.hoverPreview
-        XCTAssertNotNil(secondPreview)
-
-        controller.setWorkspaceBarEnabled(false)
-        XCTAssertNil(manager.hoverPreview)
-        XCTAssertNil(secondPreview)
-    }
-
-    @MainActor
-    func testRepeatedSetupKeepsThePermissionPromptCoordinator() throws {
-        let settings = makeSettingsStore()
-        settings.workspaceBar.enabled = false
-        let controller = WMController(settings: settings)
-        controller.setWorkspaceBarEnabled(false)
-        let prompts = try XCTUnwrap(controller.workspaceBarManager.shellPermissionPrompts)
-
-        controller.setWorkspaceBarEnabled(false)
-        XCTAssertTrue(controller.workspaceBarManager.shellPermissionPrompts === prompts)
     }
 
     @MainActor

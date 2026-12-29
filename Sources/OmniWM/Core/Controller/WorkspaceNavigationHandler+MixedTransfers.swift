@@ -74,7 +74,7 @@ extension WorkspaceNavigationHandler {
             var assignments: [CrossWorkspaceDropAssignment] = []
             for token in tokens {
                 guard let entry = manager.entry(for: token), entry.workspaceId == source, entry.mode == .tiling,
-                      entry.target.hostedMetadata?.role.parent == nil, !manager.isWindowSuppressedByMacOS(token),
+                      !manager.isWindowSuppressedByMacOS(token),
                       moveMixedToken(
                           token, capture: capture, placement: placement, controller: controller, state: &state
                       )
@@ -121,14 +121,10 @@ extension WorkspaceNavigationHandler {
             guard let monitor = manager.monitor(for: niriId),
                   dwindle.detachForHistoryTransfer(token: token, wholeTile: false, from: dwindleId) != nil
             else { return false }
-            let keptSizing = controller.niriLayoutHandler.keptPrimarySpanSizingState(
-                for: token, engine: niri, in: niriId,
-                geometry: controller.niriSizingGeometry(for: niriId, on: monitor), controller: controller
-            )
             let window = niri.addWindow(
                 token: token, to: niriId, afterSelection: state.selectedNodeId,
                 focusedToken: manager.lastFocusedToken(in: niriId),
-                containerSizingState: keptSizing ?? controller.admittedNiriContainerSizing(for: token),
+                containerSizingState: controller.admittedNiriContainerSizing(for: token),
                 placement: placement
             )
             restoreMixedNiriWindowState(window, engine: niri, controller: controller)

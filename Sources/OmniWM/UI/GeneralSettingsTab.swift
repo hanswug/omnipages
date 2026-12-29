@@ -31,15 +31,24 @@ struct GeneralSettingsTab: View {
                     }
                     .id("Open Login Items Settings...")
                     SettingsCaption(
-                        "macOS needs your approval before OmniHW can start at login. Approve it under System Settings > General > Login Items."
+                        "macOS needs your approval before OmniPages can start at login. Approve it under System Settings > General > Login Items."
                     )
                 }
                 if let loginItemError = loginItems.lastErrorDescription {
                     SettingsCaption("Could not update the login item: \(loginItemError)")
                 }
-                SettingsCaption("Launches OmniHW automatically when you log in.")
+                SettingsCaption("Launches OmniPages automatically when you log in.")
             }
             .id("Startup")
+            Section("About OmniPages") {
+                SettingsCaption(
+                    "OmniPages is a fork of OmniWM by OmniNull, free software under the GNU General Public License, version 2."
+                )
+                Link(destination: URL(string: "https://github.com/OmniNull/OmniWM")!) {
+                    Text(verbatim: "OmniWM on GitHub")
+                }
+            }
+            .id("About OmniPages")
         }
         .formStyle(.grouped)
     }

@@ -25,7 +25,6 @@ GAMMA_NEVER = "OmniWMTests.GammaTests/testNever"
 ALPHA_SUITE = ALPHA_ONE.partition("/")[0]
 BETA_SUITE = BETA_SKIPPED.partition("/")[0]
 GAMMA_SUITE = GAMMA_NEVER.partition("/")[0]
-CATALOG_SUITE = "OmniWMCatalogTests.AlphaTests"
 PROCESS_TIMEOUT_SECONDS = 10
 
 LOG = """Test Suite 'AlphaTests' started at 2026-11-29 15:00:00.000.
@@ -91,13 +90,6 @@ sys.exit(shards.main())
 """
 
 
-def queued(queue):
-    batches = []
-    while (batch := queue.take()) is not None:
-        batches.append(batch)
-    return batches
-
-
 class TestShardsTests(unittest.TestCase):
     def test_outcomes_read_every_finished_case_once(self):
         self.assertEqual(shards.outcomes(LOG), [(ALPHA_ONE, "passed"), (ALPHA_TWO, "failed"), (BETA_SKIPPED, "skipped")])
@@ -137,57 +129,6 @@ class TestShardsTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             shards.xctest_ids(f"{ALPHA_ONE}\nOmniWMTests.SwiftTestingSuite/example()\n")
 
-    def test_every_discovered_suite_is_one_unit_and_the_shell_suites_share_one(self):
-        shell = sorted(shards.ci_test_plan.SHELL_SUITES)[:2]
-        seconds_per_suite = 1.0
-        discovered = [ALPHA_ONE, ALPHA_TWO, BETA_SKIPPED] + [f"{name}/testShell" for name in shell]
-        self.assertEqual(shards.units(discovered, 1, lambda _: seconds_per_suite), [
-            (shell, len(shell) * seconds_per_suite),
-            ([ALPHA_SUITE], seconds_per_suite),
-            ([BETA_SUITE], seconds_per_suite),
-        ])
-
-    def test_a_cache_of_zero_second_suites_keeps_each_suite_whole(self):
-        cached_seconds = 0.0
-        suites = [ALPHA_SUITE, BETA_SUITE]
-        self.assertEqual(
-            shards.units([ALPHA_ONE, ALPHA_TWO, BETA_SKIPPED], len(suites), lambda _: cached_seconds),
-            [([suite], cached_seconds) for suite in suites],
-        )
-
-    def test_a_suite_heavier_than_a_batch_splits_into_parts_of_whole_tests(self):
-        shard_count = 2
-        expected_part_size = shards.MIN_TESTS_PER_PART
-        test_count = shard_count * expected_part_size
-        heavy_name, light_name = "OmniWMTests.HeavyTests", "OmniWMTests.LightTests"
-        heavy = [f"{heavy_name}/test{index:02}" for index in range(test_count)]
-        shell = sorted(shards.ci_test_plan.SHELL_SUITES)[0]
-        shell_tests = [f"{shell}/test{index:02}" for index in range(test_count)]
-        seconds = {heavy_name: 90.0, shell: 90.0, light_name: 10.0}
-        found = shards.units(heavy + shell_tests + [f"{light_name}/testOne"], shard_count, seconds.get)
-        expected_part_seconds = seconds[heavy_name] / shard_count
-        self.assertEqual(found, [
-            ([shell], seconds[shell]),
-            (heavy[:expected_part_size], expected_part_seconds),
-            (heavy[expected_part_size:], expected_part_seconds),
-            ([light_name], seconds[light_name]),
-        ])
-
-    def test_a_suite_never_splits_into_parts_smaller_than_the_minimum(self):
-        suite = "OmniWMTests.HeavyTests"
-        suite_seconds = 100.0
-        heavy = [f"{suite}/test{index:02}" for index in range(shards.MIN_TESTS_PER_PART * 2 - 1)]
-        self.assertEqual(shards.units(heavy, shards.SHARDS, lambda _: suite_seconds), [([suite], suite_seconds)])
-
-    def test_an_uneven_split_spreads_the_remainder_and_keeps_every_part_at_the_minimum(self):
-        part_count = 3
-        size = shards.MIN_TESTS_PER_PART
-        remainder = 1
-        heavy = [f"OmniWMTests.HeavyTests/test{index:02}" for index in range(size * part_count + remainder)]
-        parts = [part for part, _ in shards.units(heavy, part_count, lambda _: 100.0)]
-        self.assertEqual([len(part) for part in parts], [size + remainder] + [size] * (part_count - 1))
-        self.assertEqual([test for part in parts for test in part], heavy)
-
     def test_a_cancelled_queue_hands_out_nothing_more(self):
         heavy, light = ["Heavy"], ["Light"]
         queue = shards.SuiteQueue([(heavy, 60.0), (light, 6.0)], 1)
@@ -203,60 +144,6 @@ class TestShardsTests(unittest.TestCase):
         with patch.object(shards.subprocess, "Popen") as launch:
             self.assertIsNone(queue.run_child(command, {}, None))
         launch.assert_not_called()
-
-    def test_the_queue_hands_out_every_unit_once_heaviest_first(self):
-        shard_count = 2
-        heavy, shell = ["Heavy"], ["ShellA", "ShellB"]
-        test_units = [(["Light"], 6.0), (heavy, 60.0), (["Medium"], 20.0), (shell, 0.2)]
-        test_units += [([f"Tiny{index}"], 0.1) for index in range(30)]
-        batches = queued(shards.SuiteQueue(test_units, shard_count))
-        self.assertEqual(batches[0], heavy)
-        self.assertEqual(sorted(name for batch in batches for name in batch), sorted(name for unit, _ in test_units for name in unit))
-        shell_batch = next(batch for batch in batches if shell[0] in batch)
-        shell_start = shell_batch.index(shell[0])
-        self.assertEqual(shell_batch[shell_start:shell_start + len(shell)], shell)
-        self.assertLess(len(batches), len(test_units) / (shard_count * shards.BATCHES_PER_SHARD))
-
-    def test_the_queue_groups_small_suites_up_to_the_minimum_batch(self):
-        shard_count = 4
-        seconds_per_suite = 0.25
-        expected_batch_size = int(shards.MIN_BATCH_SECONDS / seconds_per_suite)
-        expected_batch_count = shard_count * shards.BATCHES_PER_SHARD - 1
-        test_units = [([f"Tiny{index:02}"], seconds_per_suite) for index in range(expected_batch_size * expected_batch_count)]
-        batches = queued(shards.SuiteQueue(test_units, shard_count))
-        self.assertEqual([len(batch) for batch in batches], [expected_batch_size] * expected_batch_count)
-
-    def test_the_xctest_environment_matches_what_swift_test_gives_xctest(self):
-        developer = Path("/Xcode/Platforms/MacOSX.platform/Developer")
-        bin_path, testing_library = Path("/build/Debug"), Path("/toolchain/testing")
-        base = {"PATH": "/bin"}
-        environment = shards.xctest_environment(base, bin_path, testing_library, developer.parent)
-        self.assertEqual(environment["PATH"], base["PATH"])
-        self.assertEqual(environment["DYLD_FRAMEWORK_PATH"],
-                         f"{developer}/Library/Frameworks:{developer}/Library/PrivateFrameworks")
-        self.assertEqual(environment["DYLD_LIBRARY_PATH"], f"{bin_path}:{testing_library}:{developer}/usr/lib")
-        self.assertEqual((environment["NO_COLOR"], environment["SWIFT_TESTING_ENABLED"],
-                          environment["SWIFT_TESTING_XCTEST_INTEROP_MODE"]), ("1", "0", "complete"))
-
-    def test_the_xctest_environment_prefers_inherited_search_paths_and_interop(self):
-        developer = Path("/Xcode/Platforms/MacOSX.platform/Developer")
-        bin_path, testing_library = Path("/build/Debug"), Path("/toolchain/testing")
-        base = {
-            "DYLD_FRAMEWORK_PATH": "/existing/frameworks",
-            "DYLD_LIBRARY_PATH": "/existing/libraries",
-            "SWIFT_TESTING_XCTEST_INTEROP_MODE": "minimal",
-        }
-        environment = shards.xctest_environment(base, bin_path, testing_library, developer.parent)
-        self.assertEqual(environment["DYLD_FRAMEWORK_PATH"],
-                         f"{base['DYLD_FRAMEWORK_PATH']}:{developer}/Library/Frameworks:{developer}/Library/PrivateFrameworks")
-        self.assertEqual(environment["DYLD_LIBRARY_PATH"],
-                         f"{base['DYLD_LIBRARY_PATH']}:{bin_path}:{testing_library}:{developer}/usr/lib")
-        self.assertEqual(environment["SWIFT_TESTING_XCTEST_INTEROP_MODE"], base["SWIFT_TESTING_XCTEST_INTEROP_MODE"])
-
-    def test_xctest_runs_the_queued_suites_and_tests_from_the_bundle(self):
-        command, specifiers, bundle = ["/x/xctest"], [ALPHA_SUITE, ALPHA_ONE], Path("/b/T.xctest")
-        self.assertEqual(shards.xctest_command(command, specifiers, bundle),
-                         [*command, "-XCTest", ",".join(specifiers), str(bundle)])
 
     def test_a_shard_runs_batches_until_the_queue_is_empty_and_keeps_each_exit_code(self):
         with tempfile.TemporaryDirectory() as raw:

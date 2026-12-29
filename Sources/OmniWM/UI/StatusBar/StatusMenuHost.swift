@@ -92,7 +92,7 @@ final class StatusMenuHost {
         motionPolicy = controller.motionPolicy
         ownedWindowRegistry = controller.ownedWindowRegistry
         focusPolicyEngine = controller.focusPolicyEngine
-        onVisibilityChanged = { [weak controller] in controller?.workspaceBarManager.refreshAutoHide() }
+        onVisibilityChanged = { [weak controller] in controller?.bar.refreshAutoHide() }
         self.sleep = sleep
     }
 
@@ -261,7 +261,7 @@ final class StatusMenuHost {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.isMovable = false
-        panel.title = "OmniHW Controls"
+        panel.title = "OmniPages Controls"
         let root = makeLevel()
         let submenu = makeLevel()
         submenu.scrollView.isHidden = true

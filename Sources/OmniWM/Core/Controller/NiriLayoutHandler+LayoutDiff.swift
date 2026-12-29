@@ -107,7 +107,6 @@ extension NiriLayoutHandler {
                     ? controller?.workspaceManager.animationDriver.navigationSpring(in: pass.wsId) ?? .none : .none
             )
         )
-        diff.showsSharedEdgePreviews = snapshot.showsSharedEdgePreviews
         diff.edgeHiddenFrames = edgeHiddenFrames(engine: pass.engine, snapshot: snapshot)
         if snapshot.edgePictures.isAvailable {
             diff.picturePreparation = picturePreparation(
@@ -208,11 +207,7 @@ extension NiriLayoutHandler {
         engine: NiriLayoutEngine,
         in workspaceId: WorkspaceDescriptor.ID
     ) -> (token: WindowToken, floatingFrame: CGRect?)? {
-        if let liveDrag = engine.liveDraggedWindow(in: workspaceId) { return liveDrag }
-        guard let move = engine.interactiveMove, move.workspaceId == workspaceId,
-              let frame = move.floatingFrame
-        else { return nil }
-        return (move.windowToken, frame)
+        engine.liveDraggedWindow(in: workspaceId)
     }
 
     private func appendLiveFloatingFrame(

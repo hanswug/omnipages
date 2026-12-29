@@ -8,7 +8,7 @@ struct LayoutHistoryHotkeyRow: View {
     let anchor: String
     @Bindable var settings: SettingsStore
     @Bindable var controller: WMController
-    @State private var recordingTarget: HotkeyRecordingTarget?
+    @State private var recordingActionId: String?
     @State private var conflictAlert: ConflictAlert?
     @State private var captureRejection: String?
 
@@ -16,18 +16,13 @@ struct LayoutHistoryHotkeyRow: View {
         if let binding = settings.hotkeyBindings.first(where: { $0.id == actionId }) {
             HotkeyBindingRow(
                 binding: binding,
-                recordingTarget: $recordingTarget,
+                recordingActionId: $recordingActionId,
                 failureReason: controller.hotkeyRegistrationFailures[binding.command],
-                modeKeyFailure: nil,
-                showsModeKey: false,
                 pausedDuringSecureInput: SecureInputShortcutRisk.isPaused(
                     binding.binding,
-                    hyperTriggerConfigured: settings.systemHyperTrigger != .none,
-                    hyperModifiers: settings.hyperKeyModifiers.carbonMask,
                     shiftedCharacters: SecureInputShortcutRisk.currentLayoutShiftedCharacters()
                 ),
-                isHyperActive: { controller.isHyperTriggerActive },
-                onStartChordRecording: { recordingTarget = .chord($0) },
+                onStartChordRecording: { recordingActionId = $0 },
                 onChordCaptured: handleChordCaptured,
                 onCancelRecording: cancelRecording,
                 onClearBinding: { actionId in
@@ -38,13 +33,11 @@ struct LayoutHistoryHotkeyRow: View {
                     settings.resetBindings(for: actionId)
                     applyBindings()
                 },
-                onSetSide: setSide,
-                onModeKeyCaptured: { _, _ in },
-                onClearModeKey: { _ in }
+                onSetSide: setSide
             )
             .id(anchor)
-            .onChange(of: recordingTarget) { _, _ in
-                controller.setHotkeyRecordingActive(recordingTarget != nil)
+            .onChange(of: recordingActionId) { _, _ in
+                controller.setHotkeyRecordingActive(recordingActionId != nil)
             }
             .modifier(HotkeyConflictAlerts(
                 conflictAlert: $conflictAlert,
@@ -84,7 +77,7 @@ struct LayoutHistoryHotkeyRow: View {
     }
 
     private func cancelRecording() {
-        recordingTarget = nil
+        recordingActionId = nil
         controller.setHotkeyRecordingActive(false)
     }
 }

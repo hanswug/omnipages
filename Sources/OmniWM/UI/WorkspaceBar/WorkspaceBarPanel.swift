@@ -4,9 +4,17 @@
 import AppKit
 
 @MainActor
-final class WorkspaceBarPanel: ShellFocusPanel {
+final class WorkspaceBarPanel: NSPanel {
     var targetScreen: NSScreen?
     var onPress: (() -> Void)?
+
+    override var canBecomeKey: Bool {
+        false
+    }
+
+    override var canBecomeMain: Bool {
+        false
+    }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown || event.type == .rightMouseDown {

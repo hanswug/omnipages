@@ -31,10 +31,7 @@ extension MouseEventHandler {
     var mouseMovesNeeded: Bool {
         guard let controller else { return true }
         return controller.focusFollowsMouseEnabled
-            || controller.workspaceBarManager.needsAutoHideMouseMoves
-            || controller.workspaceBarManager.needsShellEdgeMouseMoves
-            || (controller.settings.pointer.enabled && controller.workspaceManager.monitors.count > 1
-                && !controller.pointerEdgeBarrier.ownsCrossings)
+            || controller.bar.needsMouseMoves
     }
 
     func setup() {
@@ -48,13 +45,7 @@ extension MouseEventHandler {
             self?.reconcileMultitouchSource()
         }
         controller?.settings.onPointerSettingsChanged = { [weak self] in
-            guard let self else { return }
-            if controller?.settings.gestures.mouseResizeModifier == .off {
-                cancelModifierMouseResize()
-            }
-            reconcileMouseMoveSubscription()
-            syncTapFilterSnapshot()
-            controller?.publishPointerEdgeTopology()
+            self?.syncTapFilterSnapshot()
         }
         reconcileMultitouchSource()
         syncTapFilterSnapshot()
@@ -63,7 +54,6 @@ extension MouseEventHandler {
     func reconcileMouseMoveSubscription() {
         guard state.moveTap != nil, state.moveTapDeliversMouseMoved != mouseMovesNeeded else { return }
         state.latestFocusFollowsMouseSample = nil
-        controller?.resetMouseWarpTransientState()
         tearDownMoveEventTap()
         if !installAnnotatedMoveTap() {
             setup()
@@ -95,9 +85,7 @@ extension MouseEventHandler {
                 if handler.eventIntake.recordPendingLeftMouseDragTarget(
                     at: location, windowId: windowId, timestamp: timestamp, hasActivePress: activePressTimestamp != nil
                 ) { return }
-                handler.dispatchAnnotatedLeftMouseDragged(
-                    at: location, windowIdUnderPointer: windowId, timestamp: timestamp
-                )
+                handler.dispatchAnnotatedLeftMouseDragged(at: location, windowIdUnderPointer: windowId)
             }
         } else {
             _ = MouseEventHandler.processTapCallback(type: type, event: event)
@@ -236,8 +224,7 @@ extension MouseEventHandler {
         modifiers: CGEventFlags,
         buttonNumber: Int64,
         scrollPayload: (payload: MouseScrollIntake, traceMetadata: TrackpadScrollTrace.ScrollMetadata?)?,
-        clickCount: Int64 = 1,
-        windowIdUnderPointer: Int? = nil
+        clickCount: Int64 = 1
     ) -> Bool {
         if isCapturingPerformance { recordCGEvent(type) }
 
@@ -258,17 +245,11 @@ extension MouseEventHandler {
             let suppress = isCapturedInteraction(.left)
             receiveTapMouseUp(at: location, button: .left)
             return suppress
-        case .rightMouseDown:
-            return beginModifierMouseResize(
-                at: location,
-                modifiers: modifiers,
-                windowIdUnderPointer: windowIdUnderPointer
-            )
         case .otherMouseDown,
              .otherMouseDragged,
              .otherMouseUp:
             if type == .otherMouseDragged, !isInputSuppressed {
-                controller?.workspaceBarManager.handleAutoHideMouseMoved(at: location)
+                controller?.bar.handleAutoHideMouseMoved(at: location)
             }
             return receiveTapOtherMouseButton(type: type, button: buttonNumber, modifiers: modifiers)
         case .scrollWheel:

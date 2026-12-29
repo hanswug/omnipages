@@ -53,8 +53,7 @@ final class OpenAppHotkeyTests: XCTestCase {
     }
 
     private func makeController(
-        _ root: URL,
-        environment: CommandPaletteEnvironment = CommandPaletteEnvironment()
+        _ root: URL
     ) -> WMController {
         let controller = WMController(
             settings: makeSettings(root),
@@ -64,10 +63,6 @@ final class OpenAppHotkeyTests: XCTestCase {
                 focusSpecificWindow: { _, _, _ in },
                 raiseWindow: { _ in }
             )
-        )
-        controller.commandPaletteController = CommandPaletteController(
-            motionPolicy: MotionPolicy(animationsEnabled: false),
-            environment: environment
         )
         return controller
     }

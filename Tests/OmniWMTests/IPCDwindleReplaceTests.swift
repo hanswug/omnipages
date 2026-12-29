@@ -73,7 +73,7 @@ final class IPCDwindleReplaceTests: XCTestCase {
         XCTAssertNotEqual(nodes[first], nodes[last])
         nodes.swapAt(first, last)
         let split = try XCTUnwrap(nodes.firstIndex { $0.kind == .split })
-        let presets = DwindleSettings.splitRatioPresets.map { Double($0) }
+        let presets = [0.6, 1.0, 1.4]
         let ratio = try XCTUnwrap(presets.first { $0 != nodes[split].ratio })
         nodes[split] = try IPCDwindleNode(orientation: XCTUnwrap(nodes[split].orientation), ratio: ratio)
         return IPCDwindleTree(

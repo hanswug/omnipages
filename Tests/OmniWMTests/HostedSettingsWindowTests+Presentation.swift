@@ -28,7 +28,7 @@ extension HostedSettingsWindowTests {
         XCTAssertTrue(fixture.manager.windows.isEmpty)
 
         fixture.controller.hasStartedServices = true
-        fixture.manager.admitPendingSettingsWindow()
+        fixture.manager.admitPending()
 
         XCTAssertTrue(fixture.manager.windows[token] === window)
         let entry = try XCTUnwrap(fixture.controller.workspaceManager.entry(for: token))
@@ -97,7 +97,7 @@ extension HostedSettingsWindowTests {
         }
     }
 
-    func testShowingSettingsHiddenOnAnInactiveWorkspaceSwitchesToItRevealsAndFocusesIt() async throws {
+    func testShowingSettingsHiddenOnAnInactiveWorkspaceBringsItOverRevealsAndFocusesIt() async throws {
         for layout in [LayoutType.niri, .dwindle] {
             let fixture = try HostedSettingsWindowFixture(layout: layout)
             defer { fixture.close() }
@@ -121,7 +121,8 @@ extension HostedSettingsWindowTests {
 
             XCTAssertTrue(settings.window === window)
             XCTAssertEqual(fixture.manager.windows.count, 1)
-            XCTAssertEqual(controller.activeWorkspace()?.id, fixture.first)
+            XCTAssertEqual(controller.activeWorkspace()?.id, fixture.second)
+            XCTAssertEqual(controller.workspaceManager.entry(for: token)?.workspaceId, fixture.second)
             XCTAssertNil(controller.workspaceManager.hiddenState(for: token))
             XCTAssertTrue(window.isVisible)
             XCTAssertEqual(
@@ -172,11 +173,11 @@ extension HostedSettingsWindowTests {
         XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(fixture.first, on: fixture.monitor.id))
 
         controller.hasStartedServices = true
-        fixture.manager.admitPendingSettingsWindow()
+        fixture.manager.admitPending()
 
         XCTAssertTrue(fixture.manager.windows[token] === window)
         XCTAssertEqual(controller.workspaceManager.entry(for: token)?.workspaceId, fixture.second)
-        XCTAssertNil(fixture.manager.pendingSettingsWindow)
+        XCTAssertNil(fixture.manager.pending)
     }
 
     func testPendingKeySettingsWindowIsRevealedAndFocusedOnItsWorkspaceWhenServicesStart() async throws {
@@ -188,11 +189,11 @@ extension HostedSettingsWindowTests {
             XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(fixture.second, on: fixture.monitor.id))
             let window = fixture.makeWindow(reportsKey: true)
             window.orderFront(nil)
-            XCTAssertFalse(fixture.manager.showSettingsWindow(window, shouldClose: { true }))
+            XCTAssertFalse(fixture.manager.show(window, shouldClose: { true }))
             XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(fixture.first, on: fixture.monitor.id))
 
             controller.hasStartedServices = true
-            fixture.manager.admitPendingSettingsWindow()
+            fixture.manager.admitPending()
             await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
 
             let token = WindowToken(ownWindow: window)
@@ -214,12 +215,12 @@ extension HostedSettingsWindowTests {
         let window = fixture.makeWindow()
         let token = WindowToken(ownWindow: window)
         controller.hasStartedServices = false
-        XCTAssertFalse(fixture.manager.showSettingsWindow(window, shouldClose: { true }))
+        XCTAssertFalse(fixture.manager.show(window, shouldClose: { true }))
         window.reportsMiniaturized = true
 
         controller.hasStartedServices = true
         fixture.manager.reconcileManagementResume()
-        fixture.manager.admitPendingSettingsWindow()
+        fixture.manager.admitPending()
 
         let entry = try XCTUnwrap(controller.workspaceManager.entry(for: token))
         XCTAssertEqual(entry.workspaceId, fixture.first)

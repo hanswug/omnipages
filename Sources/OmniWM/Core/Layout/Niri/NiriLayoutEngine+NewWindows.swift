@@ -15,6 +15,11 @@ struct NiriArrivalStack: Equatable {
     let previousDisplay: ColumnDisplay
 }
 
+enum NiriLandingSpot: Equatable {
+    case newColumn(at: Int)
+    case joins(column: Int, IPCNewWindowJoin)
+}
+
 struct NiriArrivalNotes {
     var stacks: [NiriArrivalStack] = []
     var withoutRoom: Set<WindowToken> = []
@@ -79,21 +84,45 @@ extension NiriLayoutEngine {
         return joined.column.isTabbed || joined.windows.count < 2 ? .tabbed : .stacked
     }
 
+    // Where the next window would land, in projected columns. The bar's page map asks the same
+    // rule that places arrivals, so it can't say something else.
+    func landingSpot(for target: NiriInsertionTarget) -> NiriLandingSpot {
+        let columns = projectedColumns(in: target.workspaceId)
+        guard let current = referenceIndex(for: target, in: columns) else { return .newColumn(at: columns.count) }
+        return landingSpot(from: current, in: columns, workspaceId: target.workspaceId)
+    }
+
+    private func landingSpot(
+        from current: Int,
+        in columns: [NiriProjectedColumn],
+        workspaceId: WorkspaceDescriptor.ID
+    ) -> NiriLandingSpot {
+        let rule = newWindowRule(in: workspaceId)
+        let join = rule.join(
+            columnCount: columns.count,
+            visibleCount: effectiveVisibleContainerCount(in: workspaceId)
+        )
+        let index = joinIndex(for: rule.place, from: current, in: columns)
+        if join != .newColumn, !columns[index].column.windowNodes.contains(where: \.isFullscreen) {
+            return .joins(column: index, join)
+        }
+        return switch columnPlacement(for: rule.place, from: current) {
+        case .append: .newColumn(at: columns.count)
+        case let .position(position): .newColumn(at: position)
+        }
+    }
+
     private func arrivalSpot(for token: WindowToken, target: NiriInsertionTarget) -> ArrivalSpot {
         let columns = projectedColumns(in: target.workspaceId)
         guard let current = referenceIndex(for: target, in: columns) else { return .column(.append) }
-        let rule = newWindowRule(in: target.workspaceId)
-        let ownColumn = ArrivalSpot.column(columnPlacement(for: rule.place, from: current))
-        let join = rule.join(
-            columnCount: columns.count,
-            visibleCount: effectiveVisibleContainerCount(in: target.workspaceId)
+        let ownColumn = ArrivalSpot.column(
+            columnPlacement(for: newWindowRule(in: target.workspaceId).place, from: current)
         )
-        guard join != .newColumn, let context = target.join?.context,
+        guard case let .joins(index, join) = landingSpot(from: current, in: columns, workspaceId: target.workspaceId),
+              let context = target.join?.context,
               !isExcludedFromProjection(token, in: target.workspaceId)
         else { return ownColumn }
-        let index = joinIndex(for: rule.place, from: current, in: columns)
         let joined = columns[index]
-        guard !joined.column.windowNodes.contains(where: \.isFullscreen) else { return ownColumn }
         guard join == .tabbed || hasStackRoom(for: token, in: joined, target: target, context: context) else {
             arrivalNotes.withoutRoom.insert(token)
             return .column(.position(index + 1))
@@ -167,7 +196,6 @@ extension NiriLayoutEngine {
         column.setActiveTileIdx(index)
         updateTabbedColumnVisibility(column: column)
         requestAutoFit(in: target.workspaceId)
-        _ = takeOpeningWindow(token)
         if join == .stacked {
             arrivalNotes.stacks.append(
                 NiriArrivalStack(token: token, columnId: column.id, previousDisplay: previousDisplay)

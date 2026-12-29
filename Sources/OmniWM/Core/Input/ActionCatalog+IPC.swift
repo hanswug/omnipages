@@ -12,28 +12,16 @@ extension ActionCatalog {
         case let .monitorFocus(command): .monitorFocus(command)
         case .moveColumn: .column(.move)
         case .openCommandPalette: .openCommandPalette
-        case .openCommandPaletteMode: .openCommandPaletteMode
         case .raiseAllFloatingWindows: .raiseAllFloatingWindows
         case .toggleFloatingFocus: .toggleFloatingFocus
         case .rescueOffscreenWindows: .rescueOffscreenWindows
         case let .fullscreen(command): .fullscreen(command)
         case let .presentation(command): .presentation(command)
         case let .inactiveDimming(command): .inactiveDimming(command.name)
-        case let .media(command): .media(command)
-        case let .keyboardMode(command): .keyboardMode(command)
-        case .configFunction,
-             .namedKeyMode,
-             .runProgram,
-             .showNotice,
-             .shellToggle,
-             .openApp,
-             .windowMark,
+        case .openApp,
              .renameWorkspace,
-             .paletteShortcut,
              .overviewShortcut:
             nil
-        case .shellAppOpen: .shellAppOpen
-        case .shellAppNewWindow: .shellAppNewWindow
         case let .windowState(command): .windowState(command)
         case .openSettings: .openSettings
         case let .focusNavigation(action): action.ipcCommandName()

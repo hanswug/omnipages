@@ -365,7 +365,7 @@ final class WindowRelaunchRestoreTests: XCTestCase {
         XCTAssertEqual(fixture.manager.workspace(for: rekeyed), fixture.first)
     }
 
-    func testRelaunchRestoreBeatsTheInitialPlacementPolicy() async throws {
+    func testRelaunchRestoreBeatsTheNewWindowRule() async throws {
         let bundleId = "org.omniwm.fixture.relaunched"
         let fixture = try NiriInitialPlacementFixture()
         defer { fixture.stop() }
@@ -374,9 +374,7 @@ final class WindowRelaunchRestoreTests: XCTestCase {
         await fixture.admit(old)
         _ = try fixture.plan()
         fixture.handler.handleAppTerminated(pid: old.token.pid)
-        try await fixture.script.load("""
-        omniwm.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
-        """)
+        try fixture.use(.init(place: .focused, join: .tabbed))
 
         let relaunched = fixture.window(bundleId: bundleId)
         try fixture.handler.trackPreparedCreate(fixture.prepareLiveAdmission(relaunched))

@@ -62,22 +62,6 @@ final class NiriStackSwapFallbackTests: XCTestCase {
         try assertLoneWindowMovesSwapContainers(in: fixture)
     }
 
-    func testConsumeSwapsTheFocusedColumnWithTheNextOneWhenTheWindowCannotStack() throws {
-        for frame in [portrait, landscape] {
-            let fixture = try makeFixture(frame: frame, windowCount: 3)
-            require(fixture.stackingSpan, of: [0, 1, 2], in: fixture)
-            try select(0, in: fixture)
-            let original = fixture.order
-            let focused = try fixture.columnIndex(of: 0)
-            let handle = try fixture.handle(0)
-
-            XCTAssertTrue(fixture.controller.niriLayoutHandler.consumeWindowIntoColumn(containing: handle).didMutate)
-
-            XCTAssertEqual(fixture.order, swapped(original, focused, with: focused + 1))
-            try assertSelection(0, in: fixture)
-        }
-    }
-
     func testConsumeOrExpelSwapsALoneWindowThatCannotStack() throws {
         for frame in [portrait, landscape] {
             let fixture = try makeFixture(frame: frame, windowCount: 3)
@@ -194,8 +178,6 @@ final class NiriStackSwapFallbackTests: XCTestCase {
             let original = fixture.order
 
             XCTAssertEqual(fixture.controller.niriLayoutHandler.moveWindow(direction: forward), .atWorkspaceEdge)
-            let handle = try fixture.handle(last)
-            XCTAssertFalse(fixture.controller.niriLayoutHandler.consumeWindowIntoColumn(containing: handle).didMutate)
 
             XCTAssertEqual(fixture.order, original)
         }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
 import CoreGraphics
 import Foundation
 
@@ -34,10 +33,6 @@ final class NiriMonitor {
         workspaceRoots.count
     }
 
-    var hasWorkspaces: Bool {
-        !workspaceRoots.isEmpty
-    }
-
     init(monitor: Monitor, orientation: Monitor.Orientation? = nil) {
         id = monitor.id
         displayId = monitor.displayId
@@ -46,11 +41,7 @@ final class NiriMonitor {
         visibleFrame = monitor.visibleFrame
         self.orientation = orientation ?? monitor.autoOrientation
 
-        if let screen = NSScreen.screens.first(where: { $0.displayId == monitor.displayId }) {
-            scale = screen.backingScaleFactor
-        } else {
-            scale = 2.0
-        }
+        scale = Monitor.backingScaleFactor(for: monitor.displayId) ?? 2.0
         refreshRate = Monitor.refreshRate(for: monitor.displayId)
     }
 
@@ -61,8 +52,8 @@ final class NiriMonitor {
             self.orientation = orientation
         }
 
-        if let screen = NSScreen.screens.first(where: { $0.displayId == monitor.displayId }) {
-            scale = screen.backingScaleFactor
+        if let backingScale = Monitor.backingScaleFactor(for: monitor.displayId) {
+            scale = backingScale
         }
         refreshRate = Monitor.refreshRate(for: monitor.displayId)
     }

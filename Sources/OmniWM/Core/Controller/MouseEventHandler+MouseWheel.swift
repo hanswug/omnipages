@@ -74,7 +74,7 @@ extension MouseEventHandler {
             return false
         }
         if shouldBlockOwnWindowGestureInput(at: location) { return false }
-        guard !state.isResizing, !state.isMoving, !isLiveColumnDragActive else { return false }
+        guard !isLiveColumnDragActive else { return false }
 
         return true
     }

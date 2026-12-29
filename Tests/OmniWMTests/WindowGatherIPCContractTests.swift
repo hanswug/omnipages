@@ -52,7 +52,6 @@ final class WindowGatherIPCContractTests: XCTestCase {
         XCTAssertEqual(descriptors.map(\.arguments), [["window-id..."]])
         XCTAssertEqual(router.commandsResult().windowGatherActions, descriptors)
         XCTAssertEqual(router.capabilitiesResult().windowGatherActions, descriptors)
-        XCTAssertEqual(router.commandsResult().windowMarkActions, IPCAutomationManifest.windowMarkActionDescriptors)
     }
 
     func testDisabledAndOverviewStatesAreIgnoredWithoutAResult() throws {

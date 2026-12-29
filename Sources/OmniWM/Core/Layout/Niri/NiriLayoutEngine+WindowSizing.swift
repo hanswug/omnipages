@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 
 extension NiriLayoutEngine {
     func calculateVerticalPixelsPerWeightUnit(
@@ -71,8 +71,7 @@ extension NiriLayoutEngine {
         _ window: NiriWindow,
         forwards: Bool,
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        state: inout ViewportState
     ) {
         assertSanctionedMutation()
         guard let column = findColumn(containing: window, in: context.workspaceId) else { return }
@@ -80,8 +79,7 @@ extension NiriLayoutEngine {
             column,
             forwards: forwards,
             context: context,
-            state: &state,
-            readySharedEdgeTokens: readySharedEdgeTokens
+            state: &state
         )
     }
 
@@ -89,8 +87,7 @@ extension NiriLayoutEngine {
         _ window: NiriWindow,
         change: NiriSizeChange,
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        state: inout ViewportState
     ) {
         assertSanctionedMutation()
         guard let column = findColumn(containing: window, in: context.workspaceId) else { return }
@@ -98,8 +95,7 @@ extension NiriLayoutEngine {
             column,
             change: change,
             context: context,
-            state: &state,
-            readySharedEdgeTokens: readySharedEdgeTokens
+            state: &state
         )
     }
 
@@ -258,8 +254,20 @@ extension NiriLayoutEngine {
                 gaps: geometry.gaps,
                 orientation: geometry.orientation
             )
+            let others = column.isTabbed ? 0 : projectedWindows.filter { $0 !== window }
+                .reduce(CGFloat(0)) { $0 + max(1, $1.constraints.minSize.width) + geometry.gaps }
+            let room = max(1, availableWidth - geometry.gaps - others - geometry.gaps)
 
-            window.windowWidth = .preset(nextIndex)
+            window.windowWidth = .preset(showingPresetIndex(
+                from: nextIndex,
+                forwards: forwards,
+                current: window.windowWidth.presetIndex,
+                shown: window.currentWidthForSizing()
+            ) {
+                let preset = presetWindowSecondarySpans[$0]
+                let width = preset.secondarySpan(availableSpan: availableWidth, gaps: geometry.gaps)
+                return window.constraints.clampWidth(min(room, width))
+            })
             if window.sizingMode == .maximized {
                 window.sizingMode = .normal
             }
@@ -278,10 +286,37 @@ extension NiriLayoutEngine {
             orientation: geometry.orientation
         )
 
-        window.height = .preset(nextIdx)
+        let available = geometry.workingFrame.height
+        let others = column.isTabbed ? 0 : projectedWindows.filter { $0 !== window }
+            .reduce(CGFloat(0)) { $0 + max(1, $1.constraints.minSize.height) + geometry.gaps }
+        let room = max(1, available - geometry.gaps - others - geometry.gaps)
+
+        window.height = .preset(showingPresetIndex(
+            from: nextIdx,
+            forwards: forwards,
+            current: window.height.presetIndex,
+            shown: window.currentHeightForSizing()
+        ) {
+            let height = presetWindowSecondarySpans[$0].secondarySpan(availableSpan: available, gaps: geometry.gaps)
+            return window.constraints.clampHeight(min(room, height))
+        })
         window.savedHeight = nil
         if window.sizingMode == .maximized {
             window.sizingMode = .normal
         }
+    }
+
+    // Passes over presets that a minimum size would show no differently from now.
+    private func showingPresetIndex(
+        from index: Int,
+        forwards: Bool,
+        current: Int?,
+        shown: CGFloat,
+        size: (Int) -> CGFloat
+    ) -> Int {
+        let count = presetWindowSecondarySpans.count
+        let step = forwards ? 1 : count - 1
+        let showing = current.flatMap { presetWindowSecondarySpans.indices.contains($0) ? size($0) : nil } ?? shown
+        return (0 ..< count).lazy.map { (index + $0 * step) % count }.first { abs(size($0) - showing) > 1 } ?? index
     }
 }

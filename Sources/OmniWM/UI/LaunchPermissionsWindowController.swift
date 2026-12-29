@@ -22,7 +22,7 @@ enum LaunchPermissionKind: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .accessibility: "Accessibility"
+        case .accessibility: "System & App Protection Override"
         case .inputMonitoring: "Input Monitoring"
         case .screenRecording: "Screen Recording"
         }
@@ -39,11 +39,11 @@ enum LaunchPermissionKind: CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .accessibility:
-            "Lets OmniHW inspect, focus, move, and resize windows. Window management cannot start until OmniHW may control all apps."
+            "Lets OmniPages inspect, focus, move, and resize windows. Window management cannot start without it. \(AccessibilityAccess.remedy)"
         case .inputMonitoring:
-            "Lets OmniHW receive global keyboard, mouse, and trackpad input. Window management cannot start without it."
+            "Lets OmniPages receive global keyboard, mouse, and trackpad input. In System Settings, turn on OmniPages under Input Monitoring. Window management cannot start without it."
         case .screenRecording:
-            "Enables Overview thumbnails, drag previews, and captured Hidden Bar glyphs. These visuals are unavailable without it; a restart may be required after granting access."
+            "Enables Overview thumbnails and drag previews. These visuals are unavailable without it; a restart may be required after granting access."
         }
     }
 
@@ -90,6 +90,8 @@ struct LaunchPermissionEnvironment {
     let requestInputMonitoring: @MainActor () -> Void
     let screenRecordingGranted: @MainActor () -> Bool
     let requestScreenRecording: @MainActor () -> Void
+    let openSettings: @MainActor (URL) -> Void
+    let macOSWillAskForScreenRecording: @MainActor () -> Bool
 
     @MainActor
     static var live: Self {
@@ -99,8 +101,28 @@ struct LaunchPermissionEnvironment {
             inputMonitoringGranted: HotkeyCenter.inputMonitoringAccessGranted,
             requestInputMonitoring: { _ = HotkeyCenter.requestInputMonitoringAccess() },
             screenRecordingGranted: { ScreenCapturePermissionMonitor.shared.refresh() },
-            requestScreenRecording: { _ = CGRequestScreenCaptureAccess() }
+            requestScreenRecording: { _ = CGRequestScreenCaptureAccess() },
+            openSettings: { NSWorkspace.shared.open($0) },
+            macOSWillAskForScreenRecording: ScreenRecordingPreflight.isUndecided
         )
+    }
+
+    // The request lists the app on the settings page. For the first two macOS shows
+    // nothing, so the page is opened. For Screen Recording it shows its own dialog
+    // while undecided, which leads there itself.
+    @MainActor
+    func ask(for kind: LaunchPermissionKind) {
+        var macOSShowsADialog = false
+        switch kind {
+        case .accessibility: requestAccessibility()
+        case .inputMonitoring: requestInputMonitoring()
+        case .screenRecording:
+            macOSShowsADialog = macOSWillAskForScreenRecording()
+            requestScreenRecording()
+        }
+        if !macOSShowsADialog, let settingsURL = kind.settingsURL {
+            openSettings(settingsURL)
+        }
     }
 
     @MainActor
@@ -133,7 +155,7 @@ final class LaunchPermissionsModel {
 
     var primaryActionTitle: String {
         snapshot.screenRecordingGranted
-            ? "Start OmniHW"
+            ? "Start OmniPages"
             : "Continue Without Screen Recording"
     }
 
@@ -142,11 +164,7 @@ final class LaunchPermissionsModel {
     }
 
     func request(_ kind: LaunchPermissionKind) {
-        switch kind {
-        case .accessibility: environment.requestAccessibility()
-        case .inputMonitoring: environment.requestInputMonitoring()
-        case .screenRecording: environment.requestScreenRecording()
-        }
+        environment.ask(for: kind)
         refresh()
     }
 
@@ -186,7 +204,7 @@ final class LaunchPermissionsWindowController {
         quitAction = onQuit
         model.refresh()
         presenter.present(
-            title: "OmniHW Permissions",
+            title: "OmniPages Permissions",
             styleMask: [.titled, .resizable],
             contentSize: NSSize(width: 640, height: 500),
             minSize: NSSize(width: 640, height: 500),
@@ -234,10 +252,10 @@ struct LaunchPermissionsView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Label("OmniHW Permissions", systemImage: "checkmark.shield")
+                Label("OmniPages Permissions", systemImage: "checkmark.shield")
                     .font(.title2.bold())
                     .accessibilityHeading(.h1)
-                Text("Grant the required permissions to start OmniHW. Screen Recording is optional.")
+                Text("Grant the required permissions to start OmniPages. Screen Recording is optional.")
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -265,7 +283,7 @@ struct LaunchPermissionsView: View {
             Divider()
 
             HStack(spacing: 12) {
-                Button("Quit OmniHW", action: onQuit)
+                Button("Quit OmniPages", action: onQuit)
                 Spacer()
                 Button("Check Again", action: model.refresh)
                 Button(model.primaryActionTitle, action: onStart)
@@ -321,18 +339,10 @@ private struct LaunchPermissionRow: View {
                 .foregroundStyle(granted ? Color.green : Color.orange)
 
                 if !granted {
-                    HStack(spacing: 6) {
-                        Button("Grant Access", action: onRequest)
-                            .accessibilityLabel("Grant \(kind.title) access")
-                        if let settingsURL = kind.settingsURL {
-                            Button("Open Settings") {
-                                NSWorkspace.shared.open(settingsURL)
-                            }
-                            .accessibilityLabel("Open \(kind.title) settings")
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    Button("Open Settings", action: onRequest)
+                        .accessibilityLabel("Open \(kind.title) settings")
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 }
             }
         }

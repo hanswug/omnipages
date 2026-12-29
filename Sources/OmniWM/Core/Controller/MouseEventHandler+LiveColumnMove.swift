@@ -352,15 +352,8 @@ extension MouseEventHandler {
     }
 
     func endLiveDragSession() {
-        if isCarryingWindowByGesture {
-            controller?.layoutRefreshController.carriedWindowDrawStamp = nil
-            clearMoveInteractionState()
-            livePointer.location = nil
-            NSCursor.arrow.set()
-        } else {
-            controller?.pointerEdgeBarrier.publishLiveDragHold(nil)
-            controller?.syncLiveDragPointerHold(active: false)
-        }
+        controller?.pointerEdgeBarrier.publishLiveDragHold(nil)
+        controller?.syncLiveDragPointerHold(active: false)
         endLiveEdgeScroll()
         liveDragSession?.hoverTimer?.invalidate()
         liveDragSession?.followUp?.invalidate()
@@ -397,7 +390,6 @@ extension MouseEventHandler {
     func refreshLiveColumnLayout(in workspaceId: WorkspaceDescriptor.ID, engine: NiriLayoutEngine) {
         guard let controller else { return }
         let refresh = controller.layoutRefreshController
-        refresh.carriedWindowDrawStamp = nil
         refresh.requestLayoutCommandRelayout(affectedWorkspaceIds: [workspaceId])
         controller.niriLayoutHandler.startScrollAnimationIfNeeded(
             for: workspaceId,

@@ -34,7 +34,7 @@ extension NiriLayoutEngine {
         let viewStart = activePosition + state.viewOffset
         let settle = NiriViewportSettle(
             activePosition: activePosition, viewStart: viewStart, viewportSpan: context.primarySpan, gap: context.gaps,
-            centerMode: preservesCenteredView && state.hasExplicitAlignment ? .never : settings.centerFocusedColumn,
+            centerMode: settings.centerFocusedColumn,
             keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen, preservesCenteredView: preservesCenteredView
         )
         let scale = bounds == nil ? displayScale(in: context.workspaceId) : 2.0

@@ -88,10 +88,6 @@ final class WorkspaceProjectionCache {
         return descriptions
     }
 
-    func cachedAssignedMonitor(for workspace: WorkspaceDescriptor.ID) -> Monitor.ID? {
-        _cachedWorkspaceIdsByMonitor?.first(where: { $0.value.contains(workspace) })?.key
-    }
-
     func workspaceIdsByMonitor(
         context: @autoclosure () -> WorkspaceManager.MonitorResolutionContext? = nil
     ) -> [Monitor.ID: [WorkspaceDescriptor.ID]] {

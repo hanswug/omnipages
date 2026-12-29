@@ -1,56 +1,119 @@
-# OmniHW
+<p align="center">
+  <img src="assets/readme/hero.png" alt="A row of indigo panels in pairs, the pair in the middle lit" width="100%">
+</p>
 
-**OmniHW** is a very opinionated fork of [OmniWM](https://github.com/OmniNull/OmniWM). It breaks so many of Niri's rules that it should have been called OmniPages, but my initials happened to fit, and OmniHW made me laugh.
+<h1 align="center">OmniPages</h1>
 
-I made it for my own use. I struggled with, and almost regretted, buying an overpowered 55-inch 4K monitor (no, it's not a TV). This makes my life easier, and it will probably help others too: finance bros and sis, design engineers, architects, and everyone who bought all that screen real estate and forgot they still have a laptop.
+<p align="center">Lines up the windows on your Mac side by side, so you don't have to drag and resize them.<br>
+When the screen is full, the next window goes on the next page.</p>
 
-BSP is for the coders, Niri is for the artists, and Pages is for the overwhelmed.
+<p align="center">
+  <img src="assets/readme/before-after.svg" alt="Before: five windows on top of each other. With OmniPages: two windows side by side, the others one page further." width="100%">
+</p>
 
-## What's different from OmniWM
+## Pages
 
-- **Pages instead of an endless strip.** Columns are grouped into pages of up to Visible Containers. Moving focus past the last column shows the next page, whole. Nothing is ever half visible.
-- **The outer gaps are a hard edge.** Pages always fill the area inside them: opening, closing, moving or resizing a window refits the page, and changing pages never resizes anything.
-- **One resize rule.** A resized column keeps its size; the others on the page share what's left.
-- **Visible Containers per workspace**, remembered for each display: each workspace says how many columns fit on screen, and the layout fills them, so the ultrawide can show more than the laptop.
-- **Padding presets.** Named per-display edge padding that a workspace picks in its settings, plus a hotkey to cycle through them.
-- **Where and how new windows open**, per workspace and display. Where: first, last, left or right of the focused column, or on it. How: in their own column, tabbed or stacked. Out of the box they open last in their own column, so the pages before them stay put. With Join When VC Full they get their own column until the page is full, then join one.
-- **Floating windows inside the area.** A new floating window that would open over the margins opens centered in the area instead; turn on Center New Floating Windows and every new floating window opens centered. Three commands for the focused floating window, all measured inside its workspace's area: Size and Center (a share of the area, 60 % by default), Center, and Center at Bottom. A window you toggle to floating shrinks to 90 % and drops one title bar, so you can tell it's floating, and comes to the front.
-- **Scratchpads that place themselves.** With Auto Move on, each slot says where its windows go every time it's shown: left, middle or right, top, middle or bottom (or left where they are), with or without the outer gaps, so a scratchpad can live in a band a padding preset keeps free. Several windows cascade one title bar apart, the one you used last on top. Auto-fit gives each window the share of the area it had when you last hid it, so it scales between displays and presets. Your YouTube PWA parked in a corner, Obsidian sliding in on the right, five Finder windows cascaded on the left for Cmd+`: one row each.
-- **Scratchpad auto-hide is about your workspace.** With auto-hide on, a shown scratchpad hides when a tiled window gets focus, and only then: tiles are the workspace you're going back to. A floating window that appears (Settings, Calculator, a password popup) or that you click leaves it open, and so does the focus OmniHW restores after a workspace switch. OmniWM 0.9.6 has its own opt-in scratchpad auto-hide that hides for any newly focused window and then lists exceptions. OmniHW's came earlier and uses one rule instead.
-- **A HUD for state you can't see.** A short message in the middle of the display you're working on when a key or command changes something: fullscreen, full span, Visible Containers, padding preset, layout, the workspace ("Workspace 2 · 2 of 6"), the page ("Page 2 of 3"), floating or tiled, a new window landing as a tab or on another page, an app refusing a width ("Safari: minimum 640"). It only fires for keys and commands, never for swipes, and it replaces OmniWM's column toast.
-- **Dimming that dims.** Dim mode darkens everything behind the focused window with one dark layer per display, a real brightness change instead of macOS's per-window brightness offset, with one strength for Dark mode and one for Light mode.
-- **Smaller extras:** a hotkey to cycle the focus feedback (border, dim or off); scratchpad auto-hide; status-menu tiles for Center Floats, Hide Scratchpads and Move Scratchpads; a width floor for apps that refuse to shrink; bar widgets in [`config/`](config/) for the workspace on that display: its padding preset, its Visible Containers count, and where and how new windows open. Click one for the next value, or right-click for the list.
-- **Less app.** Settings that only make sense in a scrolling strip are greyed out. The updater, Window Switcher, Community, Welcome and Sponsors windows and the translations are gone; the UI is English only.
+Your windows stand in columns, and a page shows as many as you like, from 1 to 5. A window is on the page or it isn't, it never hangs half off the screen.
 
-Dwindle (BSP), the bar, scripting and the CLI work as in OmniWM. For those, [OmniWM's documentation](https://omniwm.app/guides/quick-start/) still applies.
+<p align="center">
+  <img src="assets/readme/pages.svg" alt="Pages of two columns slide past, each one stops whole on the screen" width="760">
+</p>
+
+You turn pages with the keyboard, by swiping on the trackpad, or with a click in the bar. A column can also hold several windows, stacked or as tabs.
+
+## A huge monitor
+
+**Padding presets** make a big screen act like a smaller one. Your windows use the part you choose, the rest shows your desktop, and one key takes you to the next preset.
+
+<p align="center">
+  <img src="assets/readme/one-screen.svg" alt="The same monitor three times: used whole, like a normal monitor, and like an ultrawide" width="100%">
+</p>
+
+New floating windows, like dialogs, can open in the center of that part instead of somewhere up in the empty space.
+
+## A laptop that gets docked
+
+Every workspace remembers its padding and its number of columns **for each monitor**. One column on the laptop, three on the big screen, and nothing to set up again when you plug it in.
+
+<p align="center">
+  <img src="assets/readme/dock.svg" alt="The same workspace on a laptop with one column, and on a big monitor with three" width="760">
+</p>
+
+## New windows
+
+You decide **where** a new window goes (first, last, left, right, or where you are) and **how** (its own column, a tab, or stacked).
+
+Turn on **Join When VC Full** to work on a single page. (VC, *Visible Containers*, is the number of columns on it.) New windows get their own column until the page is full, then they join one.
+
+<p align="center">
+  <img src="assets/readme/join.svg" alt="Columns fill the page one by one; when it is full, the next window joins a column as a tab" width="760">
+</p>
+
+## A window you need for a moment
+
+**Scratchpads** are workspaces for floating windows. One key shows them over your work, the same key hides them again.
+
+<p align="center">
+  <img src="assets/readme/scratchpad.svg" alt="A floating window appears over two columns and goes away again" width="760">
+</p>
+
+They aren't made to stay always on top. For that, see the [companion apps](#companion-apps).
+
+## Where am I?
+
+**Focus feedback** shows the window you're in: with a border, by dimming the others, or not at all. One key goes from one to the next, and you choose how dark the dimming gets.
+
+<p align="center">
+  <img src="assets/readme/focus.svg" alt="Two columns: first with a border around one, then with the other one dimmed, then without either" width="760">
+</p>
+
+The **Workspace Bar** shows your workspaces and the windows in them. Click an icon to go there, or drag it to another workspace.
+
+<p align="center">
+  <img src="assets/readme/bar.svg" alt="The bar with workspaces, a scratchpad, the padding preset and the page map" width="100%">
+</p>
+
+The little drawing at its end is the **page map**. White is where you are, blue is where the next window will open, and thin lines are other pages. Click it to change any of that.
+
+## If you know Niri or BSP
+
+- **Niri** is one endless strip that you scroll. OmniPages cuts the strip into pages: make one column wider, and the others on that page get narrower. Moving around never resizes anything.
+- **BSP** is here too. Give a workspace the Dwindle layout, and everything shares one screen as a tree.
+- **Join When VC Full** is the middle way: one page, like BSP, but in columns.
+
+## Companion apps
+
+- [**Quick Term**](https://github.com/hanswug/quick-term): one key drops a terminal over your work, the same key hides it.
+- [**Looker**](https://github.com/hanswug/looker): one key brings a small pane to look something up, on the web or in a PDF.
+
+They're separate because OmniPages should only arrange windows, and its scratchpads can't stay on top. Ghostty has a drop-down terminal too, but it only works while Ghostty is open.
 
 ## Install
 
-You need an Apple Silicon Mac on macOS 27 or later.
+You need a Mac with Apple silicon and macOS 27.3.
 
-**From a release.** Download `OmniHW.zip` from [Releases](https://github.com/hanswug/omnihw/releases), unzip it and move `OmniHW.app` to `~/Applications`. The app is self-signed, not notarized, so macOS blocks the first launch: clear the download flag with `xattr -dr com.apple.quarantine ~/Applications/OmniHW.app`, then open it. Grant Accessibility access when macOS asks.
+1. Download OmniPages from [Releases](https://github.com/hanswug/omnipages/releases), unzip it, and move it to Applications.
+2. The app isn't registered with Apple, so macOS blocks it at first. If you're fine with that, run this once in Terminal:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/OmniPages.app
+   ```
+3. Open it and allow Accessibility, which it needs to move windows. Screen Recording is optional, for the pictures in Overview.
 
-**From source.** You also need [Nix](https://nixos.org) or [Lix](https://lix.systems).
+If you quit OmniPages, all your windows stay on your screen.
 
-```bash
-make setup    # builds GhosttyKit and the pinned formatter and linter
-make run      # builds, signs and installs ~/Applications/OmniHW.app, then launches it
-```
+## First keys
 
-Without a code-signing identity the build is signed ad hoc, and macOS may ask for Accessibility again after each rebuild. To sign with a certificate of your own, set `OMNIWM_SIGNING_IDENTITY` to its name before `make run`.
+| | |
+|---|---|
+| <kbd>⌥</kbd> <kbd>←</kbd> <kbd>→</kbd> | Go to the next window, and on to the next page |
+| <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>←</kbd> <kbd>→</kbd> | Take the window along |
+| <kbd>⌥</kbd> <kbd>1</kbd> … <kbd>9</kbd> | Go to a workspace |
+| <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>Space</kbd> | Find any command by typing |
 
-OmniHW and OmniWM can't run at the same time; quit OmniWM first (`make run` does it for you).
+You can change every key in Settings, or in `~/.config/omnipages/settings.luau`.
 
-## Configure
+## Thanks and license
 
-Use the Settings window, or edit `~/.config/omnihw/settings.luau` directly. Scripts go in `~/.config/omnihw/init.luau`. The CLI ships inside the app at `OmniHW.app/Contents/MacOS/omnihwctl`.
+OmniPages is a fork of [OmniWM](https://github.com/OmniNull/OmniWM) by OmniNull and its contributors, and runs on its engine. OmniWM has much more: widgets, themes, scripting. The idea of columns comes from [Niri](https://github.com/YaLTeR/niri).
 
-[`config/`](config/) holds my own config, mostly for the hotkeys and the bar.
-
-## Feedback
-
-Issues are open if you run into something. OmniHW is a one-person project for my own use, so I don't take pull requests.
-
-## License
-
-GPL-2.0, like OmniWM. See [LICENSE](LICENSE). OmniHW is a fork of [OmniWM](https://github.com/OmniNull/OmniWM) by OmniNull, based on its v0.9.0 release; the license headers are kept. Built with my friend Claudio.
+GPL-2.0, see [LICENSE](LICENSE). I make this for my own Macs. Issues are welcome, but I don't take pull requests.

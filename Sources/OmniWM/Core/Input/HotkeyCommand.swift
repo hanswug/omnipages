@@ -37,11 +37,6 @@ enum LayoutCompatibility: String {
     ]
 }
 
-enum WindowMarkHotkeyAction: Equatable, Hashable {
-    case set
-    case remove
-}
-
 enum HotkeyCommand: Equatable, Hashable {
     case focus(Direction)
     case move(Direction)
@@ -50,8 +45,6 @@ enum HotkeyCommand: Equatable, Hashable {
     case moveColumn(Direction)
 
     case openCommandPalette
-    case openCommandPaletteMode(IPCCommandPaletteMode)
-    case paletteShortcut(PaletteShortcut)
     case overviewShortcut(OverviewShortcut)
 
     case raiseAllFloatingWindows
@@ -60,16 +53,10 @@ enum HotkeyCommand: Equatable, Hashable {
     case windowState(IPCWindowStateCommand)
 
     case openSettings
-    case windowMark(WindowMarkHotkeyAction)
     case renameWorkspace
 
     case presentation(IPCPresentationCommand)
     case inactiveDimming(IPCInactiveDimmingCommand)
-    case media(IPCMediaCommand)
-    case keyboardMode(IPCKeyboardModeCommand)
-    case shellToggle(String)
-    case shellAppOpen(String)
-    case shellAppNewWindow(String)
     case openApp(String)
     case focusNavigation(FocusNavigationAction)
     case windowMovement(WindowMovementAction)
@@ -78,53 +65,23 @@ enum HotkeyCommand: Equatable, Hashable {
     case sizing(SizingAction)
     case dwindle(DwindleAction)
     case scratchpad(ScratchpadAction)
-    case configFunction(Int)
-    case namedKeyMode(Int)
-    case runProgram([String])
-    case showNotice(String)
 
     var isPresentationLocal: Bool {
         switch self {
-        case .paletteShortcut,
-             .overviewShortcut: true
+        case .overviewShortcut: true
         default: false
         }
     }
 
     var displayName: String {
-        if case .configFunction = self { return "Script Function" }
         return ActionCatalog.title(for: self) ?? String(describing: self)
     }
 
     var layoutCompatibility: LayoutCompatibility {
         switch self {
-        case .configFunction,
-             .namedKeyMode,
-             .runProgram,
-             .showNotice: .shared
         case let .sizing(action): action.compatibility
         case let .workspace(action): action.compatibility
         default: ActionCatalog.layoutCompatibility(for: self) ?? .shared
-        }
-    }
-
-    var repeatsInPrefix: Bool {
-        switch self {
-        case .move,
-             .moveColumn,
-             .windowMovement(.down),
-             .windowMovement(.up),
-             .windowMovement(.downOrToWorkspaceDown),
-             .windowMovement(.upOrToWorkspaceUp),
-             .sizing(.resizeContainerPrimarySpan),
-             .sizing(.resizeWindowPrimarySpan),
-             .sizing(.resizeWindowSecondarySpan),
-             .dwindle(.resizeAlongAxis),
-             .dwindle(.resizeFocusedWindow),
-             .dwindle(.resizeInDirection):
-            true
-        default:
-            false
         }
     }
 }

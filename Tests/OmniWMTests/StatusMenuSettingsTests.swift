@@ -71,19 +71,19 @@ final class StatusMenuSettingsTests: XCTestCase {
         let settings = StatusMenuSettings()
         settings.showControls = true
         settings.setControl(StatusMenuControl.bordersEnabled.rawValue, isVisible: true)
-        settings.setControl(StatusMenuControl.mouseWarpEnabled.rawValue, isVisible: false)
-        XCTAssertFalse(settings.isControlVisible(StatusMenuControl.mouseWarpEnabled.rawValue))
+        settings.setControl(StatusMenuControl.focusFollowsMouse.rawValue, isVisible: false)
+        XCTAssertFalse(settings.isControlVisible(StatusMenuControl.focusFollowsMouse.rawValue))
         XCTAssertTrue(settings.isControlVisible(StatusMenuControl.bordersEnabled.rawValue))
-        XCTAssertEqual(settings.export().hiddenControls, [StatusMenuControl.mouseWarpEnabled.rawValue])
+        XCTAssertEqual(settings.export().hiddenControls, [StatusMenuControl.focusFollowsMouse.rawValue])
 
-        settings.setControl(StatusMenuControl.mouseWarpEnabled.rawValue, isVisible: true)
-        XCTAssertTrue(settings.isControlVisible(StatusMenuControl.mouseWarpEnabled.rawValue))
+        settings.setControl(StatusMenuControl.focusFollowsMouse.rawValue, isVisible: true)
+        XCTAssertTrue(settings.isControlVisible(StatusMenuControl.focusFollowsMouse.rawValue))
         XCTAssertTrue(settings.export().hiddenControls?.isEmpty ?? false)
     }
 
     func testApplyKeepsOnlyNonEmptyHiddenControls() {
         let settings = StatusMenuSettings()
-        let controls = [StatusMenuControl.bordersEnabled.rawValue, StatusMenuControl.hiddenBarEnabled.rawValue]
+        let controls = [StatusMenuControl.bordersEnabled.rawValue, StatusMenuControl.focusFollowsMouse.rawValue]
         let items = [StatusMenuItem.helpLinks.rawValue, StatusMenuItem.appRules.rawValue]
         settings.apply(
             SettingsExport.StatusMenu(
@@ -228,7 +228,7 @@ final class StatusMenuSettingsLuauTests: XCTestCase {
         var export = SettingsExport.defaults()
         let defaults = SettingsExport.StatusMenu.defaults()
         let showControls = !(try XCTUnwrap(defaults.showControls))
-        let controls = [StatusMenuControl.bordersEnabled.rawValue, StatusMenuControl.hiddenBarEnabled.rawValue]
+        let controls = [StatusMenuControl.bordersEnabled.rawValue, StatusMenuControl.focusFollowsMouse.rawValue]
         let items = [StatusMenuItem.diagnostics.rawValue, StatusMenuItem.helpLinks.rawValue]
         export.statusMenu.showControls = showControls
         export.statusMenu.hiddenControls = controls

@@ -21,10 +21,6 @@ extension WMController {
         workspaceManager.activeLayoutKind(for: workspaceId) == .niri
     }
 
-    func isLandscapeNiriStrip(_ workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        isNiriStrip(workspaceId) && isOnLandscapeDisplay(workspaceId)
-    }
-
     func isOnLandscapeDisplay(_ workspaceId: WorkspaceDescriptor.ID) -> Bool {
         guard let monitor = workspaceManager.monitor(for: workspaceId) else { return false }
         return settings.monitors.effectiveOrientation(for: monitor) == .horizontal
@@ -70,7 +66,6 @@ extension WMController {
     }
 
     func updateAppRules() {
-        configScript?.refreshRuleConflicts()
         windowRuleEngine.rebuild(rules: settings.effectiveAppRules)
         reloadRuleShortcutYields()
         layoutRefreshController.requestFullRescan(reason: .appRulesChanged)
@@ -93,26 +88,14 @@ extension WMController {
     func updateNiriConfig(
         visibleContainerCount: Int? = nil,
         infiniteLoop: Bool? = nil,
-        centerFocusedColumn: CenterFocusedColumn? = nil,
-        alwaysCenterSingleColumn: Bool? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
-        edgeOverscroll: NiriEdgeOverscroll? = nil,
-        containerPrimarySpanPresets: [Double]? = nil,
-        defaultContainerPrimarySpan: Double?? = nil,
-        shrinkToFit: Bool? = nil,
-        edgePeekShare: CGFloat?? = nil
+        sizePresets: [Double]? = nil,
+        defaultContainerPrimarySpan: Double?? = nil
     ) {
         niriLayoutHandler.updateNiriConfig(
             visibleContainerCount: visibleContainerCount,
             infiniteLoop: infiniteLoop,
-            centerFocusedColumn: centerFocusedColumn,
-            alwaysCenterSingleColumn: alwaysCenterSingleColumn,
-            singleWindowFit: singleWindowFit,
-            edgeOverscroll: edgeOverscroll,
-            containerPrimarySpanPresets: containerPrimarySpanPresets,
-            defaultContainerPrimarySpan: defaultContainerPrimarySpan,
-            shrinkToFit: shrinkToFit,
-            edgePeekShare: edgePeekShare
+            sizePresets: sizePresets,
+            defaultContainerPrimarySpan: defaultContainerPrimarySpan
         )
     }
 
@@ -128,14 +111,12 @@ extension WMController {
         smartSplit: Bool? = nil,
         defaultSplitRatio: CGFloat? = nil,
         splitWidthMultiplier: CGFloat? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
         innerGap: CGFloat? = nil
     ) {
         dwindleLayoutHandler.updateDwindleConfig(
             smartSplit: smartSplit,
             defaultSplitRatio: defaultSplitRatio,
             splitWidthMultiplier: splitWidthMultiplier,
-            singleWindowFit: singleWindowFit,
             innerGap: innerGap
         )
     }

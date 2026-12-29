@@ -169,8 +169,7 @@ final class NiriShrinkToFitTests: XCTestCase {
             XCTAssertTrue(fixture.setSpan(.setProportion(100.0 / 3), onColumn: index))
         }
         try fixture.focus(column: 0)
-        fixture.controller.settings.niri.shrinkToFit = true
-        fixture.controller.updateNiriConfig(shrinkToFit: true)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
 
         XCTAssertTrue(fixture.setSpan(.setProportion(50), onColumn: 1))
         fixture.settle()
@@ -216,8 +215,9 @@ final class NiriShrinkToFitTests: XCTestCase {
         let fixture = try makeFixture(shrinkToFit: true)
         try fixture.addWindow()
         try fixture.focus(column: 1)
-        XCTAssertTrue(fixture.controller.niriLayoutHandler.consumeWindowIntoColumn(
-            containing: try fixture.handle(ofColumn: 1)
+        XCTAssertTrue(fixture.controller.niriLayoutHandler.consumeOrExpelWindow(
+            handle: try fixture.handle(ofColumn: 2),
+            direction: .left
         ).didMutate)
         XCTAssertTrue(fixture.controller.niriLayoutHandler.toggleColumnTabbed(
             target: .window(try fixture.handle(ofColumn: 1))
@@ -251,26 +251,6 @@ final class NiriShrinkToFitTests: XCTestCase {
         let portrait = CGRect(x: 0, y: 0, width: monitorFrame.height, height: monitorFrame.width)
         XCTAssertEqual(frames.map(\.minY).min() ?? 0, padding, accuracy: pixel)
         XCTAssertEqual(frames.map(\.maxY).max() ?? 0, portrait.height - padding, accuracy: pixel)
-    }
-
-    func testSettingDefaultsOffAndRoundTrips() throws {
-        var legacy = SettingsExport.defaults()
-        legacy.niri.shrinkToFit = nil
-        let settings = NiriSettings()
-        settings.shrinkToFit = true
-        settings.apply(
-            try SettingsLuauFixture.decode(SettingsLuauDocument.initialSource(legacy)).niri,
-            baseline: .defaults()
-        )
-        XCTAssertFalse(settings.shrinkToFit)
-
-        var export = SettingsExport.defaults()
-        export.niri.shrinkToFit = true
-        let decoded = try SettingsLuauFixture.decode(SettingsLuauDocument.initialSource(export))
-        XCTAssertEqual(decoded, export)
-        settings.apply(decoded.niri, baseline: .defaults())
-        XCTAssertTrue(settings.shrinkToFit)
-        XCTAssertEqual(settings.export(), decoded.niri)
     }
 
     func testColumnModeMessageShowsOnceTheLayoutSettles() throws {
@@ -341,12 +321,8 @@ final class NiriShrinkToFitTests: XCTestCase {
         settings.gaps.outerGapBottom = portrait ? Double(padding) : 0
         settings.niri.edgeGaps = false
         settings.niri.visibleContainerCount = 2
-        settings.niri.shrinkToFit = shrinkToFit
         if singleWindowFill {
-            settings.niri.singleWindowFit = .fullScreen
             settings.niri.defaultContainerPrimarySpan = 0.5
-            settings.niri.alwaysCenterSingleColumn = false
-            settings.niri.centerFocusedColumn = .never
         }
         let monitor = Monitor(
             id: .init(displayId: 1),
@@ -370,7 +346,7 @@ final class NiriShrinkToFitTests: XCTestCase {
         controller.workspaceManager.applySettings()
         controller.niriLayoutHandler.enableNiriLayout()
         controller.syncMonitorsToNiriEngine()
-        controller.updateNiriConfig(shrinkToFit: shrinkToFit)
+        controller.niriLayoutHandler.applyPagesLockDefaults()
         let workspaceId = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "1"))
         XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(workspaceId, on: monitor.id))
         let fixture = Fixture(controller: controller, monitor: monitor, workspaceId: workspaceId)

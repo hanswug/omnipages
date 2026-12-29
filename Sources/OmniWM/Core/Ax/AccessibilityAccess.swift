@@ -5,12 +5,8 @@
 import Foundation
 
 enum AccessibilityAccess {
-    static let allApps: (option: String, target: String)? = {
-        guard let option = constant("kAXTrustedCheckOptionTargetBundleIdentifier"),
-              let target = constant("kAXTrustedCheckTargetAllApplications")
-        else { return nil }
-        return (option, target)
-    }()
+    static let remedy =
+        "On the System & App Protection Override page, click the info button beside OmniPages and give it Control Your Entire Mac and All Apps. If OmniPages is not listed, add it with +."
 
     static var isGranted: Bool {
         AXIsProcessTrustedWithOptions(options(prompts: false))
@@ -21,13 +17,9 @@ enum AccessibilityAccess {
     }
 
     static func options(prompts: Bool) -> CFDictionary {
-        var options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompts]
-        if let allApps { options[allApps.option] = allApps.target }
-        return options as CFDictionary
-    }
-
-    private static func constant(_ name: String) -> String? {
-        dlsym(UnsafeMutableRawPointer(bitPattern: -2), name)
-            .map { $0.assumingMemoryBound(to: CFString.self).pointee as String }
+        [
+            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompts,
+            kAXTrustedCheckOptionTargetBundleIdentifier as String: kAXTrustedCheckTargetAllApplications
+        ] as CFDictionary
     }
 }

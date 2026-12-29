@@ -44,9 +44,7 @@ final class WorkspaceBarMenuModelTests: XCTestCase {
         title: String = "Doc",
         workspace: WorkspaceDescriptor.ID? = nil,
         canMove: Bool = true,
-        canSummon: Bool = true,
-        canMark: Bool = true,
-        hasMarks: Bool = false
+        canSummon: Bool = true
     ) -> WorkspaceBarWindowMenuTarget {
         WorkspaceBarWindowMenuTarget(
             token: token,
@@ -55,9 +53,7 @@ final class WorkspaceBarMenuModelTests: XCTestCase {
             monitorId: mainMonitor,
             isFloating: false,
             canMove: canMove,
-            canSummon: canSummon,
-            canMark: canMark,
-            hasMarks: hasMarks
+            canSummon: canSummon
         )
     }
 
@@ -169,11 +165,6 @@ final class WorkspaceBarMenuModelTests: XCTestCase {
             action(items, titled: "Summon to the Right"),
             .action("Summon to the Right", .summonRight(windowA), isEnabled: false)
         )
-        XCTAssertEqual(action(items, titled: "Mark Window…"), .action("Mark Window…", .windowMark(windowA, .set)))
-        XCTAssertEqual(
-            action(items, titled: "Remove Mark…"),
-            .action("Remove Mark…", .windowMark(windowA, .remove), isEnabled: false)
-        )
         XCTAssertEqual(items.last, .action("Close Window", .closeWindow(windowA)))
     }
 
@@ -214,7 +205,7 @@ final class WorkspaceBarMenuModelTests: XCTestCase {
 
     func testGroupedWindowMenuMovesAllAndOffersPerWindowSubmenus() {
         let items = WorkspaceBarMenuBuilder.windowMenu(
-            for: [windowTarget(windowA, title: "First"), windowTarget(windowB, title: "Second", hasMarks: true)],
+            for: [windowTarget(windowA, title: "First"), windowTarget(windowB, title: "Second")],
             facts: facts(displays: 1)
         )
 
@@ -228,15 +219,6 @@ final class WorkspaceBarMenuModelTests: XCTestCase {
             return XCTFail("missing per-window submenus")
         }
         XCTAssertEqual(firstItems.last, .action("Close Window", .closeWindow(windowA)))
-        XCTAssertEqual(action(firstItems, titled: "Mark Window…"), .action("Mark Window…", .windowMark(windowA, .set)))
-        XCTAssertEqual(action(secondItems, titled: "Mark Window…"), .action("Mark Window…", .windowMark(windowB, .set)))
-        XCTAssertEqual(
-            action(firstItems, titled: "Remove Mark…"),
-            .action("Remove Mark…", .windowMark(windowA, .remove), isEnabled: false)
-        )
-        XCTAssertEqual(
-            action(secondItems, titled: "Remove Mark…"),
-            .action("Remove Mark…", .windowMark(windowB, .remove))
-        )
+        XCTAssertEqual(secondItems.last, .action("Close Window", .closeWindow(windowB)))
     }
 }

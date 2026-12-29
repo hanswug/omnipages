@@ -147,29 +147,32 @@ final class WindowTargetedActionIPCContractTests: XCTestCase {
             ["window", "toggle-floating"]
         ]
         for invocation in invocations {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + invocation), "\(invocation)") { error in
+            XCTAssertThrowsError(
+                try CLIParser.parse(arguments: ["omnipagesctl"] + invocation),
+                "\(invocation)"
+            ) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
     }
 
     func testHelpAndCompletionsExposeTargetedActions() throws {
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl window move-column <opaque-id> <left|right|up|down>"))
+        XCTAssertTrue(CLIParser.usageText.contains("omnipagesctl window move-column <opaque-id> <left|right|up|down>"))
         XCTAssertTrue(
             CLIParser.usageText
-                .contains("omniwmctl window cycle-window-primary-span <opaque-id> <forward|backward>")
+                .contains("omnipagesctl window cycle-window-primary-span <opaque-id> <forward|backward>")
         )
 
         let names = try parseCases().map { $0.0[0] }
-        let suggestions = CLICompletionSelector.suggestions(words: ["omniwmctl", "window", ""])
+        let suggestions = CLICompletionSelector.suggestions(words: ["omnipagesctl", "window", ""])
         for name in names {
-            XCTAssertTrue(CLIParser.usageText.contains("omniwmctl window \(name) <opaque-id>"), name)
+            XCTAssertTrue(CLIParser.usageText.contains("omnipagesctl window \(name) <opaque-id>"), name)
             XCTAssertTrue(suggestions.contains(name), name)
         }
     }
 
     private func parseWindowRequest(_ arguments: [String]) throws -> IPCWindowRequest {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + arguments)
+        let parsed = try CLIParser.parse(arguments: ["omnipagesctl"] + arguments)
         guard case let .window(request) = parsed.request.payload else {
             throw TestFailure.unexpectedPayload
         }

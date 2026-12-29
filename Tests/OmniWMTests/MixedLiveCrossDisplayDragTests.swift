@@ -229,9 +229,6 @@ extension CrossDisplayDragTests {
         base.controller.motionPolicy.animationsEnabled = false
         base.controller.settings.focus.followsWindowToMonitor = false
         base.controller.settings.niri.defaultContainerPrimarySpan = 1 / 4
-        base.controller.settings.niri.centerFocusedColumn = .never
-        base.controller.settings.niri.alwaysCenterSingleColumn = false
-        base.controller.settings.niri.keepExistingWindowWidth = false
         base.controller.settings.niri.opensNewWindowsAtAppWidth = false
         base.controller.niriLayoutHandler.syncMonitorsToNiriEngine()
         let stays = addWindow(1, to: base.source, base)

@@ -12,17 +12,8 @@
         private let center = HotkeyCenter()
         private let disabled = XCTestExpectation(description: "Quartz delivered the disable notification")
 
-        func testModesOnlyTapReportsOneDisable() async throws {
-            let modeKey = try XCTUnwrap(KeySymbolMapper.fromHumanReadable("W"))
-            center.updateBindings(
-                [HotkeyBinding(
-                    id: "workspace",
-                    command: .workspace(.switchTo(2)),
-                    trigger: .unassigned,
-                    modeKey: modeKey
-                )],
-                systemHyperTrigger: .none
-            )
+        func testIdleTapDisableReportsOneDisable() async throws {
+            center.updateBindings([])
             try await withKeyboardTap { _ in self.center.updateEventTapEnablement() }
         }
 
@@ -42,8 +33,8 @@
             ) else { throw MissingTestPrerequisite("Needs a listen-only Quartz tap") }
             defer { CFMachPortInvalidate(tap) }
             let source = try XCTUnwrap(CFMachPortCreateRunLoopSource(nil, tap, 0))
-            center.hyperTriggerTap = tap
-            defer { center.hyperTriggerTap = nil }
+            center.keyTap = tap
+            defer { center.keyTap = nil }
             CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
             defer { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
             disable(tap)
@@ -51,13 +42,13 @@
         }
 
         private func receiveDisable(_ event: CGEvent) {
-            guard let tap = center.hyperTriggerTap else { return }
+            guard let tap = center.keyTap else { return }
             let pendingBefore = pendingMessages(on: tap)
             XCTAssertFalse(CGEvent.tapIsEnabled(tap: tap))
-            _ = center.handleHyperTriggerEvent(type: .tapDisabledByUserInput, event: event)
+            _ = center.handleKeyTapEvent(type: .tapDisabledByUserInput, event: event)
             XCTAssertFalse(CGEvent.tapIsEnabled(tap: tap))
             XCTAssertEqual(pendingMessages(on: tap), pendingBefore)
-            center.hyperTriggerTap = nil
+            center.keyTap = nil
             disabled.fulfill()
         }
 

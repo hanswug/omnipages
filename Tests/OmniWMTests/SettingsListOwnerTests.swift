@@ -79,26 +79,10 @@ final class SettingsListOwnerTests: XCTestCase {
             + "monitorAssignment = { type = 'main' }, layoutType = 'default' }, " + comment
     }
 
-    func testEditingSavedShortcutsAndRulesExcludesScriptEntriesFromBothLists() async throws {
+    func testEditingSavedShortcutsAndRulesSavesBothLists() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = try makeStore(in: directory, source: SettingsLuauDocument.initialSource(.defaults()))
-        let script = ConfigScriptController(
-            fileURL: directory.appendingPathComponent("init.luau"),
-            settings: settings
-        ) {
-            _ in
-        }
-        let scriptBundle = "example.script"
-        let source = """
-        omniwm.keymap.set('Control+Option+J', omniwm.cmd.openCommandPalette())
-        omniwm.rule { bundleId = '\(scriptBundle)', layout = 'float' }
-        """
-        let mask = settings.hyperKeyModifiers.carbonMask
-        let evaluation = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: mask)
-        XCTAssertTrue(script.apply(.init(versions: [:], result: .success(evaluation)), hyperMask: mask))
-        let scriptShortcut = try XCTUnwrap(script.effectiveBindings.first)
-        XCTAssertTrue(settings.effectiveAppRules.contains { $0.bundleId == scriptBundle })
         let shortcut = try XCTUnwrap(settings.hotkeyBindings.first { !$0.binding.isUnassigned })
         settings.clearBinding(for: shortcut.id)
         let rule = AppRule(bundleId: "example.saved", layout: .tile)
@@ -106,34 +90,32 @@ final class SettingsListOwnerTests: XCTestCase {
         XCTAssertNil(settings.configNotice)
         let saved = try SettingsLuauDocument(Data(contentsOf: settings.settingsFileURL)).export
         XCTAssertTrue(try XCTUnwrap(saved.hotkeyBindings.first { $0.id == shortcut.id }).binding.isUnassigned)
-        XCTAssertFalse(saved.hotkeyBindings.contains { $0.id == scriptShortcut.id })
         XCTAssertTrue(saved.appRules.contains(rule))
-        XCTAssertFalse(saved.appRules.contains { $0.bundleId == scriptBundle })
     }
 
     func testDeletingFirstEqualPresetKeepsTheSecondSourceRow() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let lines = [
-            "return { niri = { containerPrimarySpanPresets = {",
+            "return { sizing = { presets = {",
             "    0.50, -- remove this preset",
             "    .5, -- keep this preset",
             "    .75,",
             "} } }"
         ]
         let settings = try makeStore(in: directory, source: Data(lines.joined(separator: "\n").utf8))
-        let first = settings.niri.containerPrimarySpanPresets.startIndex
-        let survivors = settings.niri.containerPrimarySpanPresets.indices.dropFirst()
-        let expected = Array(settings.niri.containerPrimarySpanPresets.dropFirst())
-        settings.editList(at: ["niri", "containerPrimarySpanPresets"], keeping: survivors.map(Optional.some)) {
-            settings.niri.containerPrimarySpanPresets.remove(at: first)
+        let first = settings.sizing.presets.startIndex
+        let survivors = settings.sizing.presets.indices.dropFirst()
+        let expected = Array(settings.sizing.presets.dropFirst())
+        settings.editList(at: ["sizing", "presets"], keeping: survivors.map(Optional.some)) {
+            settings.sizing.presets.remove(at: first)
         }
         XCTAssertNil(settings.configNotice)
         let saved = try String(contentsOf: settings.settingsFileURL, encoding: .utf8)
         XCTAssertTrue(saved.contains(".5, -- keep this preset"), saved)
         XCTAssertTrue(saved.contains("-- remove this preset"), saved)
         XCTAssertFalse(saved.contains("0.50,"), saved)
-        XCTAssertEqual(try SettingsLuauDocument(Data(saved.utf8)).export.niri.containerPrimarySpanPresets, expected)
+        XCTAssertEqual(try SettingsLuauDocument(Data(saved.utf8)).export.sizing.presets, expected)
     }
 
     private func makeDirectory() throws -> URL {

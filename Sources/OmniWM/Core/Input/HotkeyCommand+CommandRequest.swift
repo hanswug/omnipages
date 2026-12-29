@@ -25,16 +25,11 @@ extension HotkeyCommand {
         case let .fullscreen(command): self = .fullscreen(command)
         case let .presentation(command): self = .presentation(command)
         case let .inactiveDimming(command): self = .inactiveDimming(command)
-        case let .media(command): self = .media(command)
-        case let .keyboardMode(command): self = .keyboardMode(command)
         case let .windowState(command): self = .windowState(command)
         case .openSettings: self = .openSettings
-        case let .shellAppOpen(appID): self = .shellAppOpen(appID)
-        case let .shellAppNewWindow(appID): self = .shellAppNewWindow(appID)
         case let .workspace(action): self.init(workspace: action)
         case let .monitorFocus(action): self = .monitorFocus(action)
         case let .swapWorkspaceWithMonitor(direction): self = .workspace(.swapWithMonitor(Direction(ipc: direction)))
-        case let .openCommandPaletteMode(mode): self = .openCommandPaletteMode(mode)
         case .raiseAllFloatingWindows: self = .raiseAllFloatingWindows
         case .rescueOffscreenWindows: self = .rescueOffscreenWindows
         case let .workspaceLayout(.set(layout)): self = .workspace(.setLayout(LayoutType(ipc: layout)))
@@ -76,44 +71,14 @@ extension HotkeyCommand {
             self = .focus(Direction(ipc: ipcDirection))
         case .previous:
             self = .focusNavigation(.previous)
-        case .downOrLeft:
-            self = .focusNavigation(.downOrLeft)
-        case .upOrRight:
-            self = .focusNavigation(.upOrRight)
-        case let .windowInColumn(windowIndex):
-            guard windowIndex >= 0 else {
-                return nil
-            }
-            self = .focusNavigation(.windowInColumn(windowIndex))
-        case .windowTop:
-            self = .focusNavigation(.windowTop)
-        case .windowBottom:
-            self = .focusNavigation(.windowBottom)
-        case .windowDownOrTop:
-            self = .focusNavigation(.windowDownOrTop)
-        case .windowUpOrBottom:
-            self = .focusNavigation(.windowUpOrBottom)
         case .windowOrWorkspaceDown:
             self = .focusNavigation(.windowOrWorkspaceDown)
         case .windowOrWorkspaceUp:
             self = .focusNavigation(.windowOrWorkspaceUp)
-        case let .column(columnIndex):
-            guard let zeroBasedIndex = IPCWorkspaceCommand.zeroBasedIndex(from: columnIndex) else {
-                return nil
-            }
-            self = .focusNavigation(.column(zeroBasedIndex))
         case .columnFirst:
             self = .focusNavigation(.columnFirst)
         case .columnLast:
             self = .focusNavigation(.columnLast)
-        case .alignColumnCenter:
-            self = .focusNavigation(.alignColumn(.center))
-        case .alignColumnLeft:
-            self = .focusNavigation(.alignColumn(.left))
-        case .alignColumnRight:
-            self = .focusNavigation(.alignColumn(.right))
-        case .centerVisibleColumns:
-            self = .focusNavigation(.centerVisibleColumns)
         }
     }
 
@@ -121,10 +86,6 @@ extension HotkeyCommand {
         switch command {
         case let .spatial(ipcDirection):
             self = .move(Direction(ipc: ipcDirection))
-        case .down:
-            self = .windowMovement(.down)
-        case .up:
-            self = .windowMovement(.up)
         case .downOrToWorkspaceDown:
             self = .windowMovement(.downOrToWorkspaceDown)
         case .upOrToWorkspaceUp:
@@ -133,10 +94,6 @@ extension HotkeyCommand {
             self = .windowMovement(.consumeOrExpelLeft)
         case .consumeOrExpelRight:
             self = .windowMovement(.consumeOrExpelRight)
-        case .consumeIntoColumn:
-            self = .windowMovement(.consumeIntoColumn)
-        case .expelFromColumn:
-            self = .windowMovement(.expelFromColumn)
         }
     }
 
@@ -148,11 +105,6 @@ extension HotkeyCommand {
             self = .column(.moveToFirst)
         case .moveToLast:
             self = .column(.moveToLast)
-        case let .moveToIndex(columnIndex):
-            guard columnIndex >= 0 else {
-                return nil
-            }
-            self = .column(.moveToIndex(columnIndex))
         case let .moveToWorkspace(workspaceNumber):
             guard let workspaceIndex = IPCWorkspaceCommand.zeroBasedIndex(from: workspaceNumber) else {
                 return nil
@@ -214,10 +166,6 @@ extension HotkeyCommand {
             self = .dwindle(.resizeFocusedWindow(operation == .grow))
         case let .resizeDirection(ipcDirection):
             self = .dwindle(.resizeInDirection(Direction(ipc: ipcDirection)))
-        case let .preselect(ipcDirection):
-            self = .dwindle(.preselect(Direction(ipc: ipcDirection)))
-        case .preselectClear:
-            self = .dwindle(.preselectClear)
         }
     }
 
@@ -281,15 +229,6 @@ extension LayoutType {
             self = .niri
         case .dwindle:
             self = .dwindle
-        }
-    }
-}
-
-extension CommandPaletteMode {
-    init(ipc value: IPCCommandPaletteMode) {
-        switch value {
-        case .commands:
-            self = .commands
         }
     }
 }

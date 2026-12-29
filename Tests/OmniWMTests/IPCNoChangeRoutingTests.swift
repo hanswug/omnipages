@@ -35,25 +35,9 @@ final class IPCNoChangeRoutingTests: XCTestCase {
         counted += 1
         XCTAssertEqual(controller.userActionCount, counted)
 
-        _ = await IPCApplicationBridge.shellResponse(
-            for: .toggle(widget: "clock"),
-            id: "test",
-            controller: fixture.controller
-        )
-        counted += 1
-        XCTAssertEqual(controller.userActionCount, counted)
-
         _ = IPCWindowGatherRequestExecutor(controller: fixture.controller, sessionToken: "")
             .response(for: IPCWindowGatherRequest(windowIds: [], from: .workspace), id: "test")
         counted += 1
-        XCTAssertEqual(controller.userActionCount, counted)
-
-        let marks = IPCWindowMarkRequestExecutor(controller: fixture.controller)
-        _ = marks.response(for: .focus(name: "missing"), id: "test")
-        counted += 1
-        XCTAssertEqual(controller.userActionCount, counted)
-
-        _ = marks.response(for: .list, id: "test")
         XCTAssertEqual(controller.userActionCount, counted)
 
         _ = await IPCRuleRouter(controller: fixture.controller, sessionToken: "").handle(.remove(id: "missing"))
@@ -110,35 +94,6 @@ final class IPCNoChangeRoutingTests: XCTestCase {
             XCTAssertTrue(returned)
             XCTAssertEqual(controller.activeWorkspace()?.id, fixture.workspace1)
         }
-    }
-
-    func testRelativeWorkspaceResultUsesTheActiveWorkspaceWhileASwipeIsPending() throws {
-        let fixture = try makeFixture()
-        let controller = fixture.controller
-        let swipe = controller.layoutRefreshController.workspaceSwipe
-        let monitor = fixture.monitor
-        defer { controller.layoutRefreshController.resetState() }
-        controller.settings.workspaceBar.hideEmptyWorkspaces = false
-        controller.settings.slideWorkspaceSwitches = true
-        controller.motionPolicy.animationsEnabled = false
-        let source = WorkspaceSwipePresentation.Workspace(id: fixture.workspace1, items: [])
-        let destination = WorkspaceSwipePresentation.Workspace(id: fixture.workspace2, items: [])
-        let flight = WorkspaceSwipePresentation.Flight(
-            preparation: .init(
-                monitor: monitor,
-                frame: monitor.visibleFrame,
-                source: source,
-                previous: nil,
-                next: destination
-            ),
-            destination: destination, axis: .vertical, cumulative: .zero, isNext: true, timestamp: .zero,
-            recognitionMovement: nil
-        )
-        swipe.install(flight, after: nil)
-        flight.motion.animateToDestination(startTime: .zero, motion: controller.motionPolicy.snapshot())
-        XCTAssertEqual(swipe.pendingSwitchTarget(on: monitor.id), destination.id)
-        XCTAssertEqual(controller.commandHandler.performCommand(.workspace(.next)), .noChange)
-        XCTAssertEqual(controller.activeWorkspace()?.id, source.id)
     }
 
     func testSequentialWorkspaceCommandsReportNoChangeAtBoundariesWhenWrappingIsOff() throws {
@@ -202,32 +157,22 @@ final class IPCNoChangeRoutingTests: XCTestCase {
         XCTAssertEqual(fixture.controller.workspaceManager.workspace(for: token), fixture.workspace1)
     }
 
-    func testLoadedWorkspaceBindingsRejectTargetsRemovedAfterLoad() async throws {
+    func testWorkspaceRequestsRejectTargetsRemovedSinceSetup() throws {
         let fixture = try makeFixture()
         let controller = fixture.controller
         defer { controller.layoutRefreshController.resetState() }
         let manager = controller.workspaceManager
         let target = try XCTUnwrap(manager.descriptor(for: fixture.workspace2)?.name)
-        let source = """
-        local wm = omniwm
-        wm.keymap.set("Control+Option+W", wm.cmd.switchWorkspace("\(target)"))
-        wm.keymap.set("Control+Option+N", wm.cmd.switchWorkspace("anywhere", "\(target)"))
-        """
-        let loaded = try await ConfigScriptLoader().evaluate(
-            Data(source.utf8), hyperMask: controller.settings.hyperKeyModifiers.carbonMask
-        )
         let number = try XCTUnwrap(Int(target))
         let requests: [IPCCommandRequest] = [
             .init(.workspace(.switchTo(workspaceNumber: number))),
             .init(.workspace(.switchAnywhere(workspaceNumber: number)))
         ]
-        XCTAssertEqual(loaded.bindings.count, requests.count)
         controller.settings.workspaces.configurations.removeAll { $0.name == target }
         controller.updateWorkspaceConfig()
         XCTAssertNil(manager.workspaceId(named: target))
 
-        for (binding, request) in zip(loaded.bindings, requests) {
-            XCTAssertEqual(controller.commandHandler.performCommand(binding.command), .notFound)
+        for request in requests {
             XCTAssertEqual(fixture.router.handle(request), .notFound)
         }
         XCTAssertEqual(controller.activeWorkspace()?.id, fixture.workspace1)

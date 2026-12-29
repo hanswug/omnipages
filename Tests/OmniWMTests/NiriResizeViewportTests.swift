@@ -322,28 +322,6 @@ final class NiriResizeViewportTests: XCTestCase {
         XCTAssertEqual(fixture.state.viewOffset, fixture.rightAlignedOffset)
     }
 
-    func testCenteredFirstAndLastColumnsSurviveRelayoutViewportPasses() throws {
-        var fixture = makeFixture(columnCount: 3)
-        let context = NiriInteractionContext(
-            workspaceId: fixture.workspaceId,
-            motion: .disabled,
-            workingFrame: fixture.workingFrame,
-            gaps: fixture.gap,
-            orientation: .horizontal
-        )
-        let centeredOffset = -(fixture.workingFrame.width - fixture.columnSpan) / 2
-
-        for index in [0, fixture.columns.count - 1] {
-            fixture.state.activeColumnIndex = index
-            fixture.state.selectedNodeId = fixture.columns[index].windowNodes.first?.id
-            XCTAssertTrue(fixture.engine.alignColumn(.center, context: context, state: &fixture.state))
-            XCTAssertEqual(fixture.state.viewOffset, centeredOffset)
-
-            XCTAssertFalse(applyRelayoutViewportPasses(&fixture))
-            XCTAssertEqual(fixture.state.viewOffset, centeredOffset)
-        }
-    }
-
     func testRemovalFitsAutoCenteredColumnOnceItsOverflowingPairIsGone() throws {
         var fixture = makeFixture(columnCount: 2, gap: 0, viewportWidth: 1_000)
         fixture.engine.updateConfiguration(centerFocusedColumn: .onOverflow)

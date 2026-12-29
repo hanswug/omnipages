@@ -56,15 +56,8 @@ struct MonitorNiriSettings: MonitorSettingsType {
     var monitorDisplayId: CGDirectDisplayID?
 
     var visibleContainerCount: Int?
-    var fitToVisibleContainerCount: Bool?
     var defaultContainerPrimarySpan: NiriContainerPrimarySpanOverride?
-    var centerFocusedColumn: CenterFocusedColumn?
-    var alwaysCenterSingleColumn: Bool?
-    var singleWindowFit: SingleWindowFit?
     var infiniteLoop: Bool?
-    var allowOverscroll: Bool?
-    var overscrollVisibleStripPercent: Int?
-    var edgePeekPercent: Double?
 
     var hasOverrides: Bool {
         var identity = Self(id: id, monitorName: monitorName)
@@ -79,41 +72,22 @@ struct MonitorNiriSettings: MonitorSettingsType {
         monitorDisplayUUID: String? = nil,
         monitorDisplayId: CGDirectDisplayID? = nil,
         visibleContainerCount: Int? = nil,
-        fitToVisibleContainerCount: Bool? = nil,
         defaultContainerPrimarySpan: NiriContainerPrimarySpanOverride? = nil,
-        centerFocusedColumn: CenterFocusedColumn? = nil,
-        alwaysCenterSingleColumn: Bool? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
-        infiniteLoop: Bool? = nil,
-        allowOverscroll: Bool? = nil,
-        overscrollVisibleStripPercent: Int? = nil,
-        edgePeekPercent: Double? = nil
+        infiniteLoop: Bool? = nil
     ) {
         self.id = id
         self.monitorName = monitorName
         self.monitorDisplayUUID = DisplayUUID.canonical(monitorDisplayUUID)
         self.monitorDisplayId = monitorDisplayId
         self.visibleContainerCount = visibleContainerCount
-        self.fitToVisibleContainerCount = fitToVisibleContainerCount
         self.defaultContainerPrimarySpan = defaultContainerPrimarySpan
-        self.centerFocusedColumn = centerFocusedColumn
-        self.alwaysCenterSingleColumn = alwaysCenterSingleColumn
-        self.singleWindowFit = singleWindowFit
         self.infiniteLoop = infiniteLoop
-        self.allowOverscroll = allowOverscroll
-        self.overscrollVisibleStripPercent = overscrollVisibleStripPercent
-            .map(NiriSettings.validatedOverscrollVisibleStripPercent)
-        self.edgePeekPercent = edgePeekPercent.map(NiriSettings.validatedEdgePeekPercent)
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, monitorName, monitorDisplayUUID, monitorDisplayId, visibleContainerCount
-        case fitToVisibleContainerCount
         case defaultContainerPrimarySpan
-        case centerFocusedColumn, alwaysCenterSingleColumn
-        case singleWindowFit
-        case infiniteLoop, allowOverscroll, overscrollVisibleStripPercent
-        case edgePeekPercent
+        case infiniteLoop
     }
 
     init(from decoder: Decoder) throws {
@@ -123,7 +97,6 @@ struct MonitorNiriSettings: MonitorSettingsType {
         monitorDisplayUUID = try DisplayUUID.decode(from: container, forKey: .monitorDisplayUUID)
         monitorDisplayId = try container.decodeIfPresent(CGDirectDisplayID.self, forKey: .monitorDisplayId)
         visibleContainerCount = try container.decodeIfPresent(Int.self, forKey: .visibleContainerCount)
-        fitToVisibleContainerCount = try container.decodeIfPresent(Bool.self, forKey: .fitToVisibleContainerCount)
         defaultContainerPrimarySpan = try container.decodeIfPresent(
             NiriContainerPrimarySpanOverride.self,
             forKey: .defaultContainerPrimarySpan
@@ -135,15 +108,7 @@ struct MonitorNiriSettings: MonitorSettingsType {
                 debugDescription: NiriContainerPrimarySpanOverride.expectedValues
             )
         }
-        centerFocusedColumn = try container.decodeIfPresent(CenterFocusedColumn.self, forKey: .centerFocusedColumn)
-        alwaysCenterSingleColumn = try container.decodeIfPresent(Bool.self, forKey: .alwaysCenterSingleColumn)
-        singleWindowFit = try container.decodeIfPresent(SingleWindowFit.self, forKey: .singleWindowFit)
         infiniteLoop = try container.decodeIfPresent(Bool.self, forKey: .infiniteLoop)
-        allowOverscroll = try container.decodeIfPresent(Bool.self, forKey: .allowOverscroll)
-        overscrollVisibleStripPercent = try container.decodeIfPresent(Int.self, forKey: .overscrollVisibleStripPercent)
-            .map(NiriSettings.validatedOverscrollVisibleStripPercent)
-        edgePeekPercent = try container.decodeIfPresent(Double.self, forKey: .edgePeekPercent)
-            .map(NiriSettings.validatedEdgePeekPercent)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -158,29 +123,9 @@ struct MonitorNiriSettings: MonitorSettingsType {
             displayIdKey: .monitorDisplayId
         )
         try container.encodeIfPresent(visibleContainerCount, forKey: .visibleContainerCount)
-        try container.encodeIfPresent(fitToVisibleContainerCount, forKey: .fitToVisibleContainerCount)
         try container.encodeIfPresent(defaultContainerPrimarySpan, forKey: .defaultContainerPrimarySpan)
-        try container.encodeIfPresent(centerFocusedColumn, forKey: .centerFocusedColumn)
-        try container.encodeIfPresent(alwaysCenterSingleColumn, forKey: .alwaysCenterSingleColumn)
-        try container.encodeIfPresent(singleWindowFit, forKey: .singleWindowFit)
         try container.encodeIfPresent(infiniteLoop, forKey: .infiniteLoop)
-        try container.encodeIfPresent(allowOverscroll, forKey: .allowOverscroll)
-        try container.encodeIfPresent(overscrollVisibleStripPercent, forKey: .overscrollVisibleStripPercent)
-        try container.encodeIfPresent(edgePeekPercent, forKey: .edgePeekPercent)
     }
-}
-
-struct ResolvedNiriSettings: Equatable {
-    let visibleContainerCount: Int
-    let defaultContainerPrimarySpan: Double?
-    let centerFocusedColumn: CenterFocusedColumn
-    let alwaysCenterSingleColumn: Bool
-    let singleWindowFit: SingleWindowFit
-    let infiniteLoop: Bool
-    var edgeOverscroll: NiriEdgeOverscroll = .disabled
-    var edgePeekShare: CGFloat?
-    var fitsVisibleContainerCount = true
-    var opensNewWindowsAtAppWidth = false
 }
 
 extension NiriContainerPrimarySpanOverride: SettingsWireVariants {

@@ -59,19 +59,17 @@ final class SettingsFilePersistenceTests: XCTestCase {
     }
 
     @MainActor
-    func testUnrelatedSavePreservesExplicitAndOmittedDwindleIncrement() throws {
-        try checkUnrelatedSave(dwindleStep: BuiltInSettingsDefaults.dwindleResizeStepPercent)
-        try checkUnrelatedSave(dwindleStep: nil)
+    func testUnrelatedSavePreservesExplicitAndOmittedResizeStep() throws {
+        try checkUnrelatedSave(step: 9)
+        try checkUnrelatedSave(step: nil)
     }
 
     @MainActor
-    private func checkUnrelatedSave(dwindleStep: Int?) throws {
+    private func checkUnrelatedSave(step: Int?) throws {
         let fixture = try makeFixture()
         defer { fixture.remove() }
         var model = SettingsExport.defaults()
-        let niriStep = 9
-        model.dwindle.resizeStepPercent = dwindleStep
-        model.niri.resizeStepPercent = niriStep
+        model.sizing.stepPercent = step
         let file = settingsURL(in: fixture)
         try SettingsLuauFixture.source(SettingsLuauFixture.fields(model)).write(to: file)
         let settings = SettingsStore(
@@ -79,14 +77,12 @@ final class SettingsFilePersistenceTests: XCTestCase {
             runtimeState: RuntimeStateStore(directory: fixture.root.appendingPathComponent("state"), deferSaves: false),
             autosaveEnabled: true
         )
-        XCTAssertEqual(settings.dwindle.resizeStepPercent, BuiltInSettingsDefaults.dwindleResizeStepPercent)
-        XCTAssertEqual(settings.niri.resizeStepPercent, niriStep)
+        XCTAssertEqual(settings.sizing.stepPercent, step ?? BuiltInSettingsDefaults.resizeStepPercent)
         settings.ipcEnabled = true
         settings.flushNow()
 
         let fields = try SettingsLuauFixture.fields(in: Data(contentsOf: file))
-        XCTAssertEqual(fields["dwindle"]?["resizeStepPercent"], dwindleStep.map { .integer(Int64($0)) })
-        XCTAssertEqual(fields["niri"]?["resizeStepPercent"], .integer(Int64(niriStep)))
+        XCTAssertEqual(fields["sizing"]?["stepPercent"], step.map { .integer(Int64($0)) })
         let reloaded = makePersistence(in: fixture).loadOutcome()
         XCTAssertNil(reloaded.notice)
         XCTAssertEqual(reloaded.export?.ipcEnabled, true)
@@ -161,7 +157,7 @@ final class SettingsFilePersistenceTests: XCTestCase {
         XCTAssertEqual(
             reason,
             "The settings symlink at \(linkURL.path) points to a missing file; "
-                + "create its target or replace the symlink, then restart OmniHW."
+                + "create its target or replace the symlink, then restart OmniPages."
         )
         XCTAssertEqual(outcome.export, SettingsExport.defaults())
         XCTAssertTrue(persistence.settingsWritesBlocked)

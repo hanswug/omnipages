@@ -12,7 +12,7 @@ extension WMController {
               let configuration = settings.workspaces.configurations.first(where: { $0.name == workspace.name })
         else { return .notFound }
         if let monitorId = workspaceManager.monitorId(for: workspace.id),
-           workspaceBarManager.beginRename(workspaceId: workspace.id, monitorId: monitorId)
+           bar.beginRename(workspaceId: workspace.id, monitorId: monitorId)
         {
             return .executed
         }
@@ -111,9 +111,7 @@ extension WMController {
             monitorId: monitorId,
             isFloating: entry.mode == .floating,
             canMove: canMove,
-            canSummon: canMove && entry.mode == .tiling && anchor != nil && anchor != token,
-            canMark: entry.layoutReason == .standard,
-            hasMarks: !windowMarkRegistry.names(for: token).isEmpty
+            canSummon: canMove && entry.mode == .tiling && anchor != nil && anchor != token
         )
     }
 
@@ -124,9 +122,7 @@ extension WMController {
         case let .moveFocusedWindow(workspaceId):
             workspaceNavigationHandler.moveFocusedWindowFromBar(toWorkspaceId: workspaceId)
         case .renameWorkspace,
-             .editShellWidget,
-             .openBarWidgetSettings,
-             .openNetworkPermissions:
+             .bar:
             return
         case let .setLayout(workspaceId, layout):
             guard let name = workspaceManager.descriptor(for: workspaceId)?.name else { return }
@@ -146,8 +142,6 @@ extension WMController {
             )
         case let .summonRight(token):
             summonWindowRightFromBar(token, barMonitorId: barMonitorId)
-        case let .windowMark(token, action):
-            _ = commandHandler.performWindowMarkAction(action, for: token)
         case let .assignToScratchpad(token, index):
             assignWindowToScratchpadFromBar(token, to: index)
         case let .createAppRule(token):

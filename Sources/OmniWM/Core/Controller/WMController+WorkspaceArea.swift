@@ -118,7 +118,7 @@ extension WMController {
             monitorId: monitor.id,
             displayId: monitor.displayId,
             frames: frames,
-            niriWorkingFrame: niriWorkingFrame(frames.workingFrame, roomGapLimits: frames.roomGapLimits, gap: gap),
+            niriWorkingFrame: niriWorkingFrame(frames.workingFrame, gap: gap),
             innerGap: gap,
             scale: scale
         )

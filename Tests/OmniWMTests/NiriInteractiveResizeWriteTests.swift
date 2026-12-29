@@ -44,11 +44,19 @@ final class NiriInteractiveResizeWriteTests: XCTestCase {
         let resized = try XCTUnwrap(fixture.engine.findNode(for: fixture.tokens[0], in: fixture.workspaceId))
         let frame = try XCTUnwrap(resized.renderedFrame ?? resized.frame)
         let start = CGPoint(x: frame.maxX - 2, y: frame.midY)
-        let mouse = fixture.controller.mouseEventHandler
-        XCTAssertTrue(mouse.beginNiriResize(
-            window: resized, engine: fixture.engine, wsId: fixture.workspaceId, at: start, source: .mouse(.right)
+        XCTAssertTrue(fixture.engine.interactiveResizeBegin(
+            windowId: resized.id, edges: [.right], startLocation: start, in: fixture.workspaceId,
+            orientation: .horizontal
         ))
-        mouse.updateManagedResize(at: CGPoint(x: start.x + 120, y: start.y))
+        let geometry = fixture.controller.niriInteractionGeometry(for: fixture.workspaceId, on: fixture.monitor)
+        XCTAssertTrue(fixture.engine.interactiveResizeUpdate(
+            currentLocation: CGPoint(x: start.x + 120, y: start.y),
+            monitorFrame: geometry.workingFrame,
+            gaps: LayoutGaps(horizontal: geometry.innerGap, vertical: geometry.innerGap),
+            viewportState: { mutate in
+                fixture.controller.workspaceManager.withNiriViewportState(for: fixture.workspaceId, mutate)
+            }
+        ))
 
         let interactive = try fixture.plan()
         XCTAssertTrue(interactive.isInteractiveResize)

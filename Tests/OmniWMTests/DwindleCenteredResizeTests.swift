@@ -329,7 +329,7 @@ private extension DwindleCenteredResizeTests {
             engine.interactiveResizeBegin(
                 token: target, edges: edges ?? pairedEdges, startLocation: start,
                 in: workspace, innerGap: engine.settings.innerGap,
-                edgePolicy: .exact, allowsCentered: true
+                allowsCentered: true
             )
         }
 

@@ -4,11 +4,6 @@
 import Carbon
 import Foundation
 
-enum PaletteShortcut: Hashable {
-    case mode(CommandPaletteMode)
-    case nextResult, previousResult
-}
-
 enum OverviewShortcut: Hashable, CaseIterable {
     case nextDisplay, previousDisplay, nextSelection, previousSelection, closeSelection
 }
@@ -18,38 +13,17 @@ extension ActionCatalog {
         let command = UInt32(cmdKey)
         let control = UInt32(controlKey)
         let shift = UInt32(shiftKey)
-        for (index, mode) in CommandPaletteMode.allCases.enumerated() {
-            appendPalette(.mode(mode), "mode.\(mode.rawValue)", key: Int(digitCodes[index]), modifiers: command)
-        }
-        appendPalette(.nextResult, "nextResult", key: kVK_ANSI_N, modifiers: control)
-        appendPalette(.previousResult, "previousResult", key: kVK_ANSI_P, modifiers: control)
         appendOverview(.nextDisplay, "nextDisplay", key: kVK_Tab, modifiers: control)
         appendOverview(.previousDisplay, "previousDisplay", key: kVK_Tab, modifiers: control | shift)
         appendOverview(.nextSelection, "nextSelection", key: kVK_Tab)
         appendOverview(.previousSelection, "previousSelection", key: kVK_Tab, modifiers: shift)
         appendOverview(.closeSelection, "closeSelection", key: kVK_ANSI_W, modifiers: command)
 
-        func appendPalette(_ shortcut: PaletteShortcut, _ id: String, key: Int, modifiers: UInt32 = 0) {
-            specs.append(action(
-                id: "palette.\(id)", command: .paletteShortcut(shortcut), category: .commandPalette,
-                binding: KeyBinding(keyCode: UInt32(key), modifiers: modifiers)
-            ))
-        }
         func appendOverview(_ shortcut: OverviewShortcut, _ id: String, key: Int, modifiers: UInt32 = 0) {
             specs.append(action(
                 id: "overview.\(id)", command: .overviewShortcut(shortcut), category: .overview,
                 binding: KeyBinding(keyCode: UInt32(key), modifiers: modifiers)
             ))
-        }
-    }
-}
-
-extension PaletteShortcut {
-    var title: String {
-        switch self {
-        case let .mode(mode): "Switch to \(mode.localizedDisplayName) mode"
-        case .nextResult: "Next result"
-        case .previousResult: "Previous result"
         }
     }
 }

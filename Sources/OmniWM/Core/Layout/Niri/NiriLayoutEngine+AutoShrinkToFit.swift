@@ -83,19 +83,3 @@ struct NiriAutoFitBasis: Equatable {
     let visibleCount: Int
     let columnCount: Int
 }
-
-extension NiriLayoutEngine {
-    func hasSettledAutoFit(context: NiriInteractionContext, admittedColumns: Int) -> Bool {
-        guard shrinkToFit else { return true }
-        guard let state = states[context.workspaceId], !state.autoFitRequested else { return false }
-        let count = pageVisibleCount(in: context.workspaceId)
-        let expectedBasis = NiriAutoFitBasis(
-            geometry: NiriShrinkToFitGeometry(
-                context.workingFrame, gaps: context.gaps, orientation: context.orientation
-            ),
-            visibleCount: count,
-            columnCount: admittedColumns
-        )
-        return state.autoFitBasis == expectedBasis
-    }
-}

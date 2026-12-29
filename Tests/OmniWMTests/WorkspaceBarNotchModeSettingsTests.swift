@@ -11,15 +11,12 @@ final class WorkspaceBarNotchModeSettingsTests: XCTestCase {
 
         var export = SettingsExport.defaults()
         export.workspaceBar.notchMode = .splitActiveLeft
-        export.workspaceBar.notchActiveZoneWidth = 220
         let data = try SettingsLuauDocument.initialSource(export)
         let source = String(decoding: data, as: UTF8.self)
 
         XCTAssertTrue(source.contains("notchMode = \"splitActiveLeft\""))
-        XCTAssertTrue(source.contains("notchActiveZoneWidth = 220"))
         let decoded = try SettingsLuauFixture.decode(data)
         XCTAssertEqual(decoded.workspaceBar.notchMode, .splitActiveLeft)
-        XCTAssertEqual(decoded.workspaceBar.notchActiveZoneWidth, 220)
     }
 
     func testMonitorOverrideNotchModeRoundTrips() throws {
@@ -27,8 +24,7 @@ final class WorkspaceBarNotchModeSettingsTests: XCTestCase {
         export.monitorBarSettings = [
             MonitorBarSettings(
                 monitorName: "Built-in",
-                notchMode: .splitActiveRight,
-                notchActiveZoneWidth: 240
+                notchMode: .splitActiveRight
             ),
             MonitorBarSettings(monitorName: "External")
         ]
@@ -37,33 +33,13 @@ final class WorkspaceBarNotchModeSettingsTests: XCTestCase {
         let decoded = try SettingsLuauFixture.decode(data)
         XCTAssertEqual(decoded.monitorBarSettings.count, 2)
         XCTAssertEqual(decoded.monitorBarSettings[0].notchMode, .splitActiveRight)
-        XCTAssertEqual(decoded.monitorBarSettings[0].notchActiveZoneWidth, 240)
         XCTAssertNil(decoded.monitorBarSettings[1].notchMode)
-        XCTAssertNil(decoded.monitorBarSettings[1].notchActiveZoneWidth)
-    }
-
-    @MainActor
-    func testApplyExportClampsNotchActiveZoneWidth() {
-        let settings = makeSettingsStore()
-
-        var export = SettingsExport.defaults()
-        export.workspaceBar.notchMode = .rightOfNotch
-        export.workspaceBar.notchActiveZoneWidth = 12
-        settings.applyExport(export)
-        XCTAssertEqual(settings.workspaceBar.notchActiveZoneWidth, 100)
-        XCTAssertEqual(settings.workspaceBar.notchMode, .rightOfNotch)
-        XCTAssertEqual(settings.workspaceBar.export().notchMode, .rightOfNotch)
-
-        export.workspaceBar.notchActiveZoneWidth = 9999
-        settings.applyExport(export)
-        XCTAssertEqual(settings.workspaceBar.notchActiveZoneWidth, 400)
     }
 
     @MainActor
     func testResolvedBarSettingsMergesNotchOverrides() {
         let settings = makeSettingsStore()
         settings.workspaceBar.notchMode = .splitActiveLeft
-        settings.workspaceBar.notchActiveZoneWidth = 180
         let monitor = Monitor(
             id: .init(displayId: 7),
             displayId: 7,
@@ -75,21 +51,18 @@ final class WorkspaceBarNotchModeSettingsTests: XCTestCase {
 
         let global = settings.workspaceBar.resolved(for: monitor)
         XCTAssertEqual(global.notchMode, .splitActiveLeft)
-        XCTAssertEqual(global.notchActiveZoneWidth, 180)
 
         settings.workspaceBar.update(
             MonitorBarSettings(
                 monitorName: "Built-in",
                 monitorDisplayId: 7,
-                notchMode: .off,
-                notchActiveZoneWidth: 300
+                notchMode: .off
             ),
             for: monitor
         )
 
         let resolved = settings.workspaceBar.resolved(for: monitor)
         XCTAssertEqual(resolved.notchMode, .off)
-        XCTAssertEqual(resolved.notchActiveZoneWidth, 300)
     }
 
     func testFillWidthRoundTripsAsAutoOrPoints() throws {
@@ -109,7 +82,6 @@ final class WorkspaceBarNotchModeSettingsTests: XCTestCase {
         let decoded = try SettingsLuauFixture.decode(data)
         XCTAssertEqual(decoded.workspaceBar.fillLeftOfNotchWidth, .points(width))
         XCTAssertEqual(decoded.monitorBarSettings[0].fillLeftOfNotchWidth, .auto)
-        XCTAssertEqual(decoded.monitorBarSettings[0].overriddenKeys, ["fillLeftOfNotchWidth"])
         XCTAssertNil(decoded.monitorBarSettings[1].fillLeftOfNotchWidth)
     }
 

@@ -19,15 +19,11 @@ extension StatusBarController {
 
     static func statusButtonTitle(
         workspaceLabel: String?,
-        focusedAppName: String?,
-        modeTitle: String? = nil
+        focusedAppName: String?
     ) -> String {
         var title = workspaceLabel.map { " \($0)" } ?? ""
         if let focusedAppName, !focusedAppName.isEmpty {
             title += " \u{2013} \(truncatedStatusBarAppName(focusedAppName))"
-        }
-        if let modeTitle {
-            title = " \(modeTitle)" + (title.isEmpty ? "" : " \u{00B7}" + title)
         }
         return title
     }

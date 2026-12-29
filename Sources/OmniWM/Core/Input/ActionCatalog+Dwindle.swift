@@ -13,7 +13,7 @@ extension ActionCatalog {
                 category: .layout,
                 binding: .unassigned,
                 visibility: .advanced,
-                keywords: ["resize", "grow"]
+                keywords: ["resize", "grow", "Grow Horizontally"]
             ),
             action(
                 id: "resizeGrow.vertical",
@@ -21,7 +21,7 @@ extension ActionCatalog {
                 category: .layout,
                 binding: .unassigned,
                 visibility: .advanced,
-                keywords: ["resize", "grow"]
+                keywords: ["resize", "grow", "Grow Vertically"]
             ),
             action(
                 id: "resizeShrink.horizontal",
@@ -29,7 +29,7 @@ extension ActionCatalog {
                 category: .layout,
                 binding: .unassigned,
                 visibility: .advanced,
-                keywords: ["resize", "shrink"]
+                keywords: ["resize", "shrink", "Shrink Horizontally"]
             ),
             action(
                 id: "resizeShrink.vertical",
@@ -37,7 +37,7 @@ extension ActionCatalog {
                 category: .layout,
                 binding: .unassigned,
                 visibility: .advanced,
-                keywords: ["resize", "shrink"]
+                keywords: ["resize", "shrink", "Shrink Vertically"]
             )
         ])
     }
@@ -96,46 +96,6 @@ extension ActionCatalog {
                 binding: .unassigned,
                 visibility: .advanced,
                 keywords: ["resize", "down"]
-            )
-        ])
-    }
-
-    static func appendPreselectionBindings(_ specs: inout [ActionSpec]) {
-        specs.append(contentsOf: [
-            action(
-                id: "preselect.left",
-                command: .dwindle(.preselect(.left)),
-                category: .layout,
-                binding: .unassigned,
-                visibility: .advanced
-            ),
-            action(
-                id: "preselect.right",
-                command: .dwindle(.preselect(.right)),
-                category: .layout,
-                binding: .unassigned,
-                visibility: .advanced
-            ),
-            action(
-                id: "preselect.up",
-                command: .dwindle(.preselect(.up)),
-                category: .layout,
-                binding: .unassigned,
-                visibility: .advanced
-            ),
-            action(
-                id: "preselect.down",
-                command: .dwindle(.preselect(.down)),
-                category: .layout,
-                binding: .unassigned,
-                visibility: .advanced
-            ),
-            action(
-                id: "preselectClear",
-                command: .dwindle(.preselectClear),
-                category: .layout,
-                binding: .unassigned,
-                visibility: .advanced
             )
         ])
     }

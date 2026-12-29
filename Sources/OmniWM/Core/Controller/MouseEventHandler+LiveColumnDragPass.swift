@@ -6,9 +6,9 @@ import Foundation
 
 extension MouseEventHandler {
     @discardableResult
-    func updateLiveColumnDrag(at location: CGPoint, immediate: Bool = false, drawing frame: CGRect? = nil) -> Bool {
+    func updateLiveColumnDrag(at location: CGPoint, immediate: Bool = false) -> Bool {
         cancelLiveDragFollowUp()
-        return runLiveColumnDragPass(at: location, immediate: immediate, drawing: frame)
+        return runLiveColumnDragPass(at: location, immediate: immediate)
     }
 
     private func scheduleLiveDragFollowUp() {
@@ -30,7 +30,7 @@ extension MouseEventHandler {
         liveDragSession?.followUp = nil
     }
 
-    private func runLiveColumnDragPass(at location: CGPoint, immediate: Bool, drawing frame: CGRect?) -> Bool {
+    private func runLiveColumnDragPass(at location: CGPoint, immediate: Bool) -> Bool {
         guard isLiveColumnDragActive,
               let controller,
               let engine = controller.niriEngine,
@@ -40,20 +40,12 @@ extension MouseEventHandler {
             endLiveDragSession()
             return false
         }
-        let (workspaceId, token) = (move.workspaceId, move.windowToken)
+        let workspaceId = move.workspaceId
         let slowed = livePointerHasSlowed(at: liveDragClock())
         let updateLabel = slowed ? "update slowed=1" : "update slowed=0"
         guard let monitor = liveDragMonitor(in: workspaceId, at: location, label: updateLabel, controller: controller)
         else { return false }
         let context = liveColumnContext(for: workspaceId, engine: engine, monitor: monitor, controller: controller)
-        var refreshed = false
-        defer {
-            if let frame, !refreshed {
-                controller.layoutRefreshController.renderCarriedWindow(
-                    token, frame: frame, engine: engine, monitor: monitor, context: context
-                )
-            }
-        }
         trackLiveEdgeZone(at: location, monitorFrame: monitor.frame, orientation: context.orientation)
         let reference = liveDragReference(location, orientation: context.orientation)
         let manager = controller.workspaceManager
@@ -80,8 +72,7 @@ extension MouseEventHandler {
             strip: strip
         )
         scheduleLiveHoverCheck(for: step, at: now)
-        refreshed = settleLiveDragStep(step, immediate: immediate, at: location, in: workspaceId, engine: engine)
-        return refreshed
+        return settleLiveDragStep(step, immediate: immediate, at: location, in: workspaceId, engine: engine)
     }
 
     private func scheduleLiveHoverCheck(for step: LiveColumnMove.Step, at now: TimeInterval) {
@@ -105,7 +96,7 @@ extension MouseEventHandler {
             cancelLiveColumnDrag()
             return nil
         }
-        if !state.gestureOwnsWindowInteraction, pointerHasLeft(monitor, at: location) {
+        if pointerHasLeft(monitor, at: location) {
             traceLiveDrag(label, at: location)
             if !carryLiveColumnDrag(from: workspaceId, at: location) {
                 MouseTrace.record("live-drag carry refused at=\(TraceFormat.point(location)) from=\(workspaceId)")

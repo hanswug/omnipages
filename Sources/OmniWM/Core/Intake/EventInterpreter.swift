@@ -39,10 +39,6 @@ final class EventInterpreter: EventIntakeSink {
         case let .application(event):
             handleApplicationIntakeEvent(event, sequence: stamped.seq, controller: controller)
 
-        case let .observedApplication(event, identity):
-            handleApplicationIntakeEvent(event, sequence: stamped.seq, controller: controller)
-            ConfigScriptEventObservers.applicationChanged(event, identity: identity, controller: controller)
-
         case let .axWindow(event):
             handleAXWindowIntakeEvent(event, sequence: stamped.seq, controller: controller)
 
@@ -65,17 +61,9 @@ final class EventInterpreter: EventIntakeSink {
         case .leftMouseDown,
              .leftMouseUp,
              .mouseDragged,
-             .modifierMouseResizeDragged,
-             .modifierMouseResizeReleased,
              .mouseMoved,
              .mouseScroll:
             handleMouseIntakeEvent(stamped.event, handler: controller.mouseEventHandler)
-
-        case let .pointerEdgeCrossed(target):
-            controller.mouseWarpHandler.notePointerEdgeCrossing(to: target)
-
-        case .pointerEdgeOwnershipChanged:
-            controller.mouseEventHandler.reconcileMouseMoveSubscription()
 
         case let .windowConstraintsResolved(fact):
             controller.layoutRefreshController.applyResolvedConstraints(fact)
@@ -100,12 +88,6 @@ final class EventInterpreter: EventIntakeSink {
 
         case let .mouseDragged(button, location):
             handler.dispatchQueuedMouseDragged(at: location, button: button)
-
-        case let .modifierMouseResizeDragged(location):
-            handler.queueModifierMouseResize(at: location)
-
-        case let .modifierMouseResizeReleased(location):
-            handler.endModifierMouseResize(at: location)
 
         case let .mouseMoved(location, modifiersRawValue, windowIdUnderPointer):
             handler.dispatchMouseMoved(
@@ -142,11 +124,9 @@ final class EventInterpreter: EventIntakeSink {
         case .systemSleep:
             _ = controller.workspaceManager.recordReconcileEvent(.systemSleep(source: .service))
             controller.mouseEventHandler.suspendMultitouchForSleep()
-            ConfigScriptEventObservers.systemSlept(controller: controller)
 
         case .systemWake:
             controller.serviceLifecycleManager.handleSystemWake()
-            ConfigScriptEventObservers.systemWoke(controller: controller)
 
         default:
             preconditionFailure("Unexpected non-lifecycle intake event")

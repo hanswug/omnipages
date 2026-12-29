@@ -85,11 +85,6 @@ final class MissionControlGestureProbe {
         status = foundNonnegativeValue ? .disabled : .unknown
     }
 
-    func shouldWarn(axis: WorkspaceSwipeAxis, fingerCount: GestureFingerCount) -> Bool {
-        guard status == .enabled, axis == .vertical else { return false }
-        return fingerCount == .three || fingerCount == .four
-    }
-
     func openTrackpadSettings() {
         guard let url = URL(string: Self.trackpadSettingsURLString) else { return }
         urlOpener(url)

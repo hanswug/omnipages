@@ -504,7 +504,6 @@ final class FullyVisibleHoverFocusTests: XCTestCase {
         defer { controller.layoutRefreshController.resetState() }
         controller.settings.focus.followsMouseOnlyFullyVisible = true
         controller.mouseEventHandler.nativeWindowFrameProvider = { recorder.appliedFrames[$0.windowId] }
-        controller.settings.niri.centerFocusedColumn = .never
         controller.motionPolicy.animationsEnabled = false
         let frame = CGRect(origin: origin, size: CGSize(width: 1_000, height: 800))
         let monitor = Monitor(

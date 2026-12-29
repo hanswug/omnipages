@@ -83,8 +83,8 @@ struct MonitorConfigurationHandler {
             controller.layoutRefreshController.noteScratchpadsHiddenBeforeDisplayChange()
         }
         controller.workspaceManager.applyMonitorConfigurationChange(currentMonitors)
-        controller.resetMouseWarpTransientState()
-        controller.syncMouseWarpPolicy(for: controller.workspaceManager.monitors)
+        controller.stopPointerEdgeBarrier()
+        controller.mouseEventHandler.reconcileMouseMoveSubscription()
         if topologyChanged {
             controller.publishDisplayChanged()
         }
@@ -99,7 +99,5 @@ struct MonitorConfigurationHandler {
         controller.workspaceManager.garbageCollectUnusedWorkspaces(focusedWorkspaceId: focusedWsId)
 
         inventory.schedule(reason: .monitorConfigurationChanged)
-        controller.reapplyQuakeTerminalGeometryForMonitorChange()
-        controller.refreshKeyboardModeIndicator()
     }
 }

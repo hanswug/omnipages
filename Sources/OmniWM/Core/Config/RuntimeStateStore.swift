@@ -1,40 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import CoreGraphics
 import Darwin
 import Foundation
-
-struct RuntimeQuakeTerminalFrame: Codable, Equatable, Sendable {
-    var x: Double
-    var y: Double
-    var width: Double
-    var height: Double
-
-    init(x: Double, y: Double, width: Double, height: Double) {
-        self.x = x
-        self.y = y
-        self.width = width
-        self.height = height
-    }
-
-    init(frame: CGRect) {
-        x = frame.origin.x
-        y = frame.origin.y
-        width = frame.size.width
-        height = frame.size.height
-    }
-
-    var frame: CGRect {
-        CGRect(x: x, y: y, width: width, height: height)
-    }
-}
-
-enum MonitorSetupStatus: String, Codable, Equatable, Sendable {
-    case notPresented
-    case dismissed
-    case completed
-}
 
 struct InactiveDimmingRecord: Codable, Equatable, Sendable {
     let windowId: UInt32
@@ -46,13 +14,8 @@ struct RuntimeState: Codable, Equatable, Sendable {
     var windowRestoreCatalog: PersistedWindowRestoreCatalog?
     var updaterLastCheckedAt: Date?
     var updaterSkippedReleaseTag: String?
-    var commandPaletteLastMode: String?
-    var quakeTerminalUseCustomFrame: Bool?
-    var quakeTerminalCustomFrame: RuntimeQuakeTerminalFrame?
     var screenRecordingPromptDeclined: Bool?
-    var monitorSetupStatus: MonitorSetupStatus?
     var launchOverlayPlayedVersion: String?
-    var appVolumes: [String: AppVolumeSetting]?
     var menuBarHideHold: MenuBarHideHold?
     var inactiveDimmingRecords: [InactiveDimmingRecord]?
 }
@@ -61,9 +24,6 @@ struct RuntimeState: Codable, Equatable, Sendable {
 final class RuntimeStateStore {
     nonisolated static let defaultDirectoryURL = OmniWMStoragePaths.live.stateDirectory
     nonisolated static let fileName = "runtime-state.json"
-    nonisolated static let defaultCommandPaletteLastMode = CommandPaletteMode.commands
-    nonisolated static let defaultQuakeTerminalUseCustomFrame = false
-    nonisolated static let defaultMonitorSetupStatus = MonitorSetupStatus.notPresented
     let directoryURL: URL
     let fileURL: URL
 
@@ -172,52 +132,6 @@ final class RuntimeStateStore {
         }
     }
 
-    var commandPaletteLastMode: CommandPaletteMode {
-        get {
-            state.commandPaletteLastMode.flatMap(CommandPaletteMode.init(rawValue:)) ?? Self
-                .defaultCommandPaletteLastMode
-        }
-        set {
-            guard commandPaletteLastMode != newValue else { return }
-            state.commandPaletteLastMode = newValue.rawValue
-            scheduleSave()
-        }
-    }
-
-    var quakeTerminalUseCustomFrame: Bool {
-        get { state.quakeTerminalUseCustomFrame ?? Self.defaultQuakeTerminalUseCustomFrame }
-        set {
-            guard quakeTerminalUseCustomFrame != newValue else { return }
-            state.quakeTerminalUseCustomFrame = newValue
-            if !newValue {
-                state.quakeTerminalCustomFrame = nil
-            }
-            scheduleSave()
-        }
-    }
-
-    var quakeTerminalCustomFrame: CGRect? {
-        get { state.quakeTerminalCustomFrame?.frame }
-        set {
-            let frame = newValue.map(RuntimeQuakeTerminalFrame.init(frame:))
-            guard state.quakeTerminalCustomFrame != frame else { return }
-            state.quakeTerminalCustomFrame = frame
-            if frame == nil {
-                state.quakeTerminalUseCustomFrame = false
-            }
-            scheduleSave()
-        }
-    }
-
-    var monitorSetupStatus: MonitorSetupStatus {
-        get { state.monitorSetupStatus ?? Self.defaultMonitorSetupStatus }
-        set {
-            guard monitorSetupStatus != newValue else { return }
-            state.monitorSetupStatus = newValue
-            scheduleSave()
-        }
-    }
-
     var menuBarHideHold: MenuBarHideHold? {
         get { state.menuBarHideHold }
         set {
@@ -232,16 +146,6 @@ final class RuntimeStateStore {
         set {
             guard state.launchOverlayPlayedVersion != newValue else { return }
             state.launchOverlayPlayedVersion = newValue
-            scheduleSave()
-        }
-    }
-
-    var appVolumes: [String: AppVolumeSetting] {
-        get { state.appVolumes ?? [:] }
-        set {
-            let stored = newValue.isEmpty ? nil : newValue
-            guard state.appVolumes != stored else { return }
-            state.appVolumes = stored
             scheduleSave()
         }
     }
@@ -311,10 +215,6 @@ final class RuntimeStateStore {
 extension RuntimeStateStore {
     var latestRevision: UInt64 {
         saveRevision
-    }
-
-    func hasPersisted(through revision: UInt64) -> Bool {
-        persistedRevision >= revision
     }
 
     var inactiveDimmingRecords: [InactiveDimmingRecord] {

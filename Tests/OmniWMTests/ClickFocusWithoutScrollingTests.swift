@@ -74,36 +74,25 @@ final class ClickFocusWithoutScrollingTests: XCTestCase {
     }
 
     func testClickScrollsWindowIntoViewByDefault() throws {
-        try withFixture(clickFocusWithoutScrolling: false) { fixture in
+        try withFixture { fixture in
             try fixture.activateTarget(afterClick: true)
             XCTAssertEqual(fixture.state.selectedNodeId, fixture.target.id)
             XCTAssertTrue(try fixture.isFullyVisible(fixture.target, in: fixture.relayout()))
-        }
-    }
-
-    func testAClickRevealsTheClickedWindowEvenWithTheStoredSettingOn() throws {
-        try withFixture(clickFocusWithoutScrolling: true) { fixture in
-            try fixture.activateTarget(afterClick: true)
-            XCTAssertEqual(fixture.state.selectedNodeId, fixture.target.id)
-            XCTAssertTrue(try fixture.isFullyVisible(fixture.target, in: fixture.relayout()))
-            XCTAssertTrue(fixture.controller.settings.focus.clickFocusWithoutScrolling)
         }
     }
 
     func testActivationWithoutClickStillScrolls() throws {
-        try withFixture(clickFocusWithoutScrolling: true) { fixture in
+        try withFixture { fixture in
             try fixture.activateTarget(afterClick: false)
             XCTAssertTrue(try fixture.isFullyVisible(fixture.target, in: fixture.relayout()))
         }
     }
 
     private func withFixture(
-        clickFocusWithoutScrolling: Bool,
         _ body: (Fixture) throws -> Void
     ) throws {
         let controller = WindowAdmissionTestSupport.controller(prefix: "ClickFocusWithoutScrollingTests")
         defer { controller.layoutRefreshController.resetState() }
-        controller.settings.focus.clickFocusWithoutScrolling = clickFocusWithoutScrolling
         controller.motionPolicy.animationsEnabled = false
         let frame = CGRect(x: 0, y: 0, width: 1_000, height: 800)
         let monitor = Monitor(

@@ -14,7 +14,7 @@ extension NiriLayoutEngine {
         state: inout ViewportState
     ) -> Bool {
         assertSanctionedMutation()
-        guard liveColumnMove == nil, interactiveMove == nil, interactiveResize == nil,
+        guard liveColumnMove == nil, interactiveResize == nil,
               let window = findNode(by: windowId, in: context.workspaceId) as? NiriWindow,
               !window.isFullscreen,
               !isExcludedFromProjection(windowToken, in: context.workspaceId),
@@ -24,7 +24,7 @@ extension NiriLayoutEngine {
         else {
             MouseTrace.record(
                 "live-drag begin refused live=\(liveColumnMove != nil) stackDrop=\(liveStackDrop != nil) "
-                    + "move=\(interactiveMove != nil) resize=\(interactiveResize != nil) "
+                    + "resize=\(interactiveResize != nil) "
                     + "orientation=\(context.orientation) "
                     + "window=\(findNode(by: windowId, in: context.workspaceId) is NiriWindow) "
                     + "excluded=\(isExcludedFromProjection(windowToken, in: context.workspaceId))"

@@ -26,15 +26,11 @@ extension IPCAutomationManifest {
         command: IPCCommandName
     ) -> IPCCommandArgumentDescriptor {
         switch kind {
-        case .appID: .appID
         case .direction: .direction
-        case .columnIndex: .columnIndex
-        case .windowIndex: .windowIndex
         case .scratchpadIndex: .scratchpadIndex
         case .visibleContainerCount: .visibleContainerCount
         case .paddingPosition: .paddingPosition
         case .layout: .layout
-        case .paletteMode: .paletteMode
         case .resizeAxis: .resizeAxis
         case .resizeOperation: .resizeOperation
         case .sizeChange: .sizeChange
@@ -54,31 +50,15 @@ extension IPCAutomationManifest {
     private static let commandSummaries: [IPCCommandName: String] = [
         .focus(.spatial): "Focus spatially; Dwindle Up/Down traverse grouped tabs before edge fallback.",
         .focus(.previous): "Focus the previously focused window.",
-        .focus(.downOrLeft): "Traverse backward through the active Niri workspace.",
-        .focus(.upOrRight): "Traverse forward through the active Niri workspace.",
-        .focus(.windowInColumn): "Focus a window in the focused Niri column by one-based index.",
-        .focus(.windowTop): "Focus the top window in the focused Niri column.",
-        .focus(.windowBottom): "Focus the bottom window in the focused Niri column.",
-        .focus(.windowDownOrTop): "Focus the next window in the active Niri column or Dwindle group, wrapping to the top.",
-        .focus(.windowUpOrBottom): "Focus the previous window in the active Niri column or Dwindle group, wrapping to the bottom.",
         .focus(.windowOrWorkspaceDown): "Focus down using the active Niri orientation; if no target exists, switch without wrapping to the workspace below.",
         .focus(.windowOrWorkspaceUp): "Focus up using the active Niri orientation; if no target exists, switch without wrapping to the workspace above.",
-        .focus(.column): "Focus a Niri column by one-based index.",
         .focus(.columnFirst): "Focus the first Niri column.",
         .focus(.columnLast): "Focus the last Niri column.",
-        .focus(.centerVisibleColumns): "Center the current block of fully visible Niri columns in the viewport.",
-        .focus(.alignColumnLeft): "Move the focused Niri column to the left edge of the viewport, or the bottom of a vertical strip, without changing focus.",
-        .focus(.alignColumnCenter): "Center the focused Niri column without changing focus.",
-        .focus(.alignColumnRight): "Move the focused Niri column to the right edge of the viewport, or the top of a vertical strip, without changing focus.",
         .windowMovement(.spatial): "Move with layout-aware consume/expel or Dwindle join/extract behavior.",
-        .windowMovement(.down): "Reorder the focused window down by one without wrapping within its Niri column or Dwindle group.",
-        .windowMovement(.up): "Reorder the focused window up by one without wrapping within its Niri column or Dwindle group.",
         .windowMovement(.downOrToWorkspaceDown): "Move the focused Niri window down, or to the workspace below at the column edge.",
         .windowMovement(.upOrToWorkspaceUp): "Move the focused Niri window up, or to the workspace above at the column edge.",
         .windowMovement(.consumeOrExpelLeft): "Consume the focused Niri window into the column to the left, or expel it left from its column.",
         .windowMovement(.consumeOrExpelRight): "Consume the focused Niri window into the column to the right, or expel it right from its column.",
-        .windowMovement(.consumeIntoColumn): "Consume the top window from the next Niri column into the focused column.",
-        .windowMovement(.expelFromColumn): "Expel the bottom window from the focused Niri column into a new following column.",
         .workspace(.switchTo): "Switch to a workspace by workspace ID on its assigned monitor.",
         .workspace(.next): "Switch to the next workspace on the current monitor.",
         .workspace(.previous): "Switch to the previous workspace on the current monitor.",
@@ -97,17 +77,16 @@ extension IPCAutomationManifest {
         .column(.move): "Move a Niri column horizontally or a complete Dwindle tile/group without monitor fallback.",
         .column(.moveToFirst): "Move the focused Niri column to the first position.",
         .column(.moveToLast): "Move the focused Niri column to the last position.",
-        .column(.moveToIndex): "Move the focused Niri column to a one-based index.",
         .column(.moveToWorkspace): "Move the focused Niri column to a Niri workspace by workspace ID.",
         .column(.moveToWorkspaceUp): "Move the focused Niri column to the adjacent workspace above.",
         .column(.moveToWorkspaceDown): "Move the focused Niri column to the adjacent workspace below.",
         .column(.toggleTabbed): "Toggle tabbed mode for the focused Niri column.",
         .sizing(.cycleSizeForward): "Cycle layout sizing presets forward.",
         .sizing(.cycleSizeBackward): "Cycle layout sizing presets backward.",
-        .sizing(.cycleWindowPrimarySpanForward): "Cycle Niri window primary-span presets forward.",
-        .sizing(.cycleWindowPrimarySpanBackward): "Cycle Niri window primary-span presets backward.",
-        .sizing(.cycleWindowSecondarySpanForward): "Cycle Niri window secondary-span presets forward.",
-        .sizing(.cycleWindowSecondarySpanBackward): "Cycle Niri window secondary-span presets backward.",
+        .sizing(.cycleWindowPrimarySpanForward): "Step the focused window to the next width preset.",
+        .sizing(.cycleWindowPrimarySpanBackward): "Step the focused window to the previous width preset.",
+        .sizing(.cycleWindowSecondarySpanForward): "Step the focused window to the next height preset.",
+        .sizing(.cycleWindowSecondarySpanBackward): "Step the focused window to the previous height preset.",
         .sizing(.toggleContainerFullPrimarySpan): "Toggle full-primary-span mode for the focused Niri container.",
         .sizing(.expandContainerToAvailablePrimarySpan): "Expand the focused Niri container into available primary-axis space.",
         .sizing(.resetWindowSecondarySpan): "Reset the focused Niri window secondary span.",
@@ -120,27 +99,21 @@ extension IPCAutomationManifest {
         .dwindle(.moveToRoot): "Move the selected Dwindle window to the root split.",
         .dwindle(.toggleSplit): "Toggle the active Dwindle split orientation.",
         .dwindle(.swapSplit): "Swap the active Dwindle split.",
-        .dwindle(.resize): "Resize the selected Dwindle window.",
+        .dwindle(.resize): "Make the focused window one step wider, narrower, taller or shorter.",
         .dwindle(.resizeFocused): "Grow or shrink the focused Dwindle window.",
         .dwindle(.resizeDirection): "Move the focused Dwindle window's right or bottom border toward a direction, or its opposite border when it has none.",
-        .dwindle(.preselect): "Set the Dwindle preselection direction.",
-        .dwindle(.preselectClear): "Clear the Dwindle preselection.",
         .openCommandPalette: "Toggle the command palette.",
-        .openCommandPaletteMode: "Open the command palette in a mode; switch to it if open, close it if already there.",
         .raiseAllFloatingWindows: "Raise all visible floating windows.",
         .toggleFloatingFocus: "Toggle focus between the floating and tiled windows of the active workspace.",
         .rescueOffscreenWindows: "Clamp tracked floating windows back onto their visible monitors.",
         .windowState(.toggleFloating): "Toggle the focused managed window between tiled and floating.",
-        .windowState(.close): "Close the focused managed window through its close button.",
         .windowState(.sizeAndCenterFloating): "Size the focused floating window to a share of its workspace's area and center it there.",
         .windowState(.centerFloating): "Center the focused floating window in its workspace's area, keeping its size.",
         .windowState(.centerFloatingAtBottom): "Center the focused floating window at the bottom of its workspace's area, keeping its size.",
         .scratchpad(.assign): "Assign the focused managed window to a scratchpad, or remove it when already there.",
         .scratchpad(.toggle): "Show or hide a scratchpad's windows.",
-        .openSettings: "Open OmniHW Settings, or bring it forward if it's open.",
+        .openSettings: "Open OmniPages Settings, or bring it forward if it's open.",
         .presentation(.workspaceBar): "Toggle runtime workspace bar visibility.",
-        .presentation(.hiddenBar): "Toggle the hidden-bar items panel.",
-        .presentation(.quakeTerminal): "Toggle the configured Quake terminal.",
         .workspaceLayout(.toggle): "Toggle the current workspace between Niri and Dwindle.",
         .workspaceLayout(.set): "Set the current workspace layout explicitly.",
         .workspaceLayout(.cyclePadding): "Cycle the current workspace through the padding presets on its display.",
@@ -154,21 +127,8 @@ extension IPCAutomationManifest {
         .inactiveDimming(.setFocusFeedback): "Set focus feedback to border, dim or off, and save it.",
         .inactiveDimming(.setDarkModeStrength): "Set the Dim Inactive Windows strength used in Dark mode, from 0 to 1, and save it.",
         .inactiveDimming(.setLightModeStrength): "Set the Dim Inactive Windows strength used in Light mode, from 0 to 1, and save it.",
-        .fullscreen(.managed): "Toggle OmniHW-managed fullscreen.",
+        .fullscreen(.managed): "Toggle OmniPages-managed fullscreen.",
         .fullscreen(.native): "Toggle native macOS fullscreen.",
-        .presentation(.overview): "Toggle the overview surface.",
-        .presentation(.systemStats): "Toggle the system stats popup when a workspace-bar System Stats button is available.",
-        .media(.volumeUp): "Raise the output volume by one step.",
-        .media(.volumeDown): "Lower the output volume by one step.",
-        .media(.volumeMute): "Mute or unmute the output.",
-        .media(.playPause): "Play or pause what is playing.",
-        .media(.next): "Skip to the next track.",
-        .media(.previous): "Go back to the previous track.",
-        .keyboardMode(.togglePause): "Pause or resume OmniHW shortcuts so their keys reach the focused app.",
-        .keyboardMode(.beginPrefix): "Arm the prefix: the next mode key runs its OmniHW command.",
-        .keyboardMode(.toggleWindowMode): "Enter or leave Window mode, where mode keys run OmniHW commands until Escape.",
-        .keyboardMode(.exit): "Leave Pause, Prefix, or Window mode.",
-        .shellAppOpen: "Open or focus a hosted OmniShell app window.",
-        .shellAppNewWindow: "Create a new hosted OmniShell app window."
+        .presentation(.overview): "Toggle the overview surface."
     ]
 }

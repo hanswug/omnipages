@@ -55,7 +55,7 @@ final class WindowCloseFloatingFocusTests: XCTestCase {
     }
 
     private func makeFixture() throws -> Fixture {
-        let controller = WindowAdmissionTestSupport.controller(prefix: "OmniHWWindowCloseFloatingFocusTests")
+        let controller = WindowAdmissionTestSupport.controller(prefix: "OmniPagesWindowCloseFloatingFocusTests")
         controller.motionPolicy.animationsEnabled = false
         let manager = controller.workspaceManager
         let local = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))

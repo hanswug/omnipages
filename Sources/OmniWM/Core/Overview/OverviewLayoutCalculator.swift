@@ -29,9 +29,6 @@ enum OverviewLayoutMetrics {
     static let workspaceSectionPadding: CGFloat = 16
     static let windowSpacing: CGFloat = 16
     static let windowPadding: CGFloat = 24
-    static let minThumbnailWidth: CGFloat = 200
-    static let maxThumbnailWidth: CGFloat = 400
-    static let thumbnailAspectRatio: CGFloat = 16.0 / 10.0
     static let closeButtonSize: CGFloat = 20
     static let closeButtonPadding: CGFloat = 6
     static let contentTopPadding: CGFloat = 20

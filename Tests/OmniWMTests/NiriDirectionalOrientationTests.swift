@@ -101,14 +101,14 @@ final class NiriDirectionalOrientationTests: XCTestCase {
         assertSelection(fixture.firstNode, in: fixture)
     }
 
-    func testVerticalLogicalMoveWindowCommandsRemainWithinContainer() throws {
+    func testVerticalCrossAxisMovesRemainWithinContainer() throws {
         let fixture = try makeFixture(
             frame: CGRect(x: 0, y: 0, width: 900, height: 1_600),
             topology: .siblings
         )
 
         XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.windowMovement(.up)),
+            fixture.controller.commandHandler.performCommand(.move(.right)),
             .executed
         )
         XCTAssertEqual(fixture.engine.columns(in: fixture.workspaceId).count, 1)
@@ -119,7 +119,7 @@ final class NiriDirectionalOrientationTests: XCTestCase {
         )
 
         XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.windowMovement(.down)),
+            fixture.controller.commandHandler.performCommand(.move(.left)),
             .executed
         )
         XCTAssertEqual(fixture.engine.columns(in: fixture.workspaceId).count, 1)
@@ -386,20 +386,6 @@ final class NiriDirectionalOrientationTests: XCTestCase {
         }
         XCTAssertEqual(fixture.engine.columns(in: fixture.workspaceId).map { $0.windowNodes.count }, [1, 1])
         assertSelection(fixture.firstNode, in: fixture)
-    }
-
-    func testConsumeAndExpelReportOnlyActualChanges() throws {
-        let fixture = try makeFixture(
-            frame: CGRect(x: 0, y: 0, width: 1_600, height: 900),
-            topology: .containers
-        )
-        let controller = fixture.controller
-        _ = try executeIPCCommand("expel-window-from-column", on: controller, expecting: .noChange)
-        _ = try executeIPCCommand("consume-window-into-column", on: controller)
-        _ = try executeIPCCommand("consume-window-into-column", on: controller, expecting: .noChange)
-        XCTAssertEqual(fixture.engine.columns(in: fixture.workspaceId).count, 1)
-        _ = try executeIPCCommand("expel-window-from-column", on: controller)
-        XCTAssertEqual(fixture.engine.columns(in: fixture.workspaceId).count, 2)
     }
 
     func testExplicitConsumeOrExpelIPCCommandDispatchesToNiri() throws {

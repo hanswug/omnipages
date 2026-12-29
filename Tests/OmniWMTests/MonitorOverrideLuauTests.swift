@@ -340,11 +340,11 @@ extension MonitorOverrideLuauTests {
         )
         let uuid = UUID(), gap = UUID(), niri = UUID(), dwindle = UUID(), bar = UUID(), sibling = UUID()
         let source = """
-        local function gap() return 9 end
+        local gap = 9
         return {
           monitorGapOverrides = {
-            { id = '\(gap)', monitorName = 'Panel', monitorDisplayUUID = '\(uuid)', innerGap = gap(), outerGapTop = 6 },
-            { id = '\(sibling)', monitorName = 'Panel', outerGapTop = gap() }, -- other display
+            { id = '\(gap)', monitorName = 'Panel', monitorDisplayUUID = '\(uuid)', innerGap = gap, outerGapTop = 6 },
+            { id = '\(sibling)', monitorName = 'Panel', outerGapTop = gap }, -- other display
           },
           monitorNiriOverrides = {{ id = '\(niri)', monitorName = 'Panel', visibleContainerCount = 4 }},
           monitorDwindleOverrides = {{ id = '\(dwindle)', monitorName = 'Panel', smartSplit = false, innerGap = 11 }},
@@ -365,7 +365,7 @@ extension MonitorOverrideLuauTests {
         var expected = initial
         expected.monitorGapSettings[0].outerGapTop = nil
         XCTAssertEqual(try SettingsLuauFixture.decode(Data(contentsOf: persistence.fileURL)), expected)
-        XCTAssertTrue(try String(contentsOf: persistence.fileURL, encoding: .utf8).contains("innerGap = gap()"))
+        XCTAssertTrue(try String(contentsOf: persistence.fileURL, encoding: .utf8).contains("innerGap = gap,"))
 
         persistence.confirmation.canPresent = { true }
         target.store(nil, in: &settings.gaps.monitorOverrides)
@@ -392,6 +392,6 @@ extension MonitorOverrideLuauTests {
         expected.monitorDwindleSettings[0].smartSplit = nil
         let saved = try Data(contentsOf: persistence.fileURL)
         XCTAssertEqual(try SettingsLuauFixture.decode(saved), expected)
-        XCTAssertTrue(String(decoding: saved, as: UTF8.self).contains("outerGapTop = gap() }, -- other display"))
+        XCTAssertTrue(String(decoding: saved, as: UTF8.self).contains("outerGapTop = gap }, -- other display"))
     }
 }

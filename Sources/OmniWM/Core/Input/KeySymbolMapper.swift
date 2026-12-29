@@ -273,10 +273,6 @@ enum KeySymbolMapper {
         orderedModifiers.filter { modifiers & $0.carbon != 0 }.map(\.name)
     }
 
-    static func literalModifierSymbols(_ modifiers: UInt32) -> String {
-        orderedModifiers.filter { modifiers & $0.carbon != 0 }.map(\.symbol).joined()
-    }
-
     static func modifierToken(
         named name: String,
         hyperMask: UInt32 = hyperModifiers

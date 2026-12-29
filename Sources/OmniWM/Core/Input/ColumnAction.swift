@@ -8,7 +8,6 @@ import OmniWMIPC
 enum ColumnAction: Equatable, Hashable {
     case moveToFirst
     case moveToLast
-    case moveToIndex(Int)
     case moveToWorkspace(Int)
     case moveToWorkspaceUp
     case moveToWorkspaceDown
@@ -23,7 +22,6 @@ extension ColumnAction {
         case .moveToWorkspaceDown: "Move Focused Column to Workspace Down"
         case .moveToFirst: "Move Focused Column to First Position"
         case .moveToLast: "Move Focused Column to Last Position"
-        case let .moveToIndex(idx): "Move Focused Column to Position \(idx)"
         case .toggleTabbed: "Toggle Tabbed Mode for Focused Column"
         }
     }
@@ -34,8 +32,6 @@ extension ColumnAction {
             .column(.moveToFirst)
         case .moveToLast:
             .column(.moveToLast)
-        case .moveToIndex:
-            .column(.moveToIndex)
         case .moveToWorkspace:
             .column(.moveToWorkspace)
         case .moveToWorkspaceUp:
@@ -51,7 +47,6 @@ extension ColumnAction {
         switch self {
         case .moveToFirst,
              .moveToLast,
-             .moveToIndex,
              .moveToWorkspace,
              .moveToWorkspaceUp,
              .moveToWorkspaceDown,

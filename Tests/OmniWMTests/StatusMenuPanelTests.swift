@@ -743,7 +743,6 @@ final class StatusMenuPanelTests: XCTestCase {
             fixture.model.settings.statusMenu.setMenuItem(item, isVisible: false)
         }
         fixture.show()
-        fixture.controller.diagnosticsIssues = []
         fixture.flush()
         XCTAssertEqual(fixture.leadingRowCount, 0)
         let panel = try XCTUnwrap(fixture.host.panel)
@@ -916,23 +915,20 @@ private final class StatusMenuPanelFixture {
         host.submenuScrollView?.documentView?.layoutSubtreeIfNeeded()
     }
 
-    static let footerRowsLeftByShowOnlyBranchRows = ["Quit OmniHW"]
+    static let footerRowsLeftByShowOnlyBranchRows = ["Quit OmniPages"]
 
     func showOnlyBranchRows() {
         model.settings.statusMenu.showControls = false
         for item: StatusMenuItem in [
-            .hiddenIcons,
             .settings,
-            .appRules,
-            .openShellFolder
+            .appRules
         ] {
             model.settings.statusMenu.setMenuItem(item, isVisible: false)
         }
     }
 
     var leadingRowCount: Int {
-        [model.isSecureInputIndicated, model.leaveKeyboardModeTitle != nil, !model.diagnosticsIssues.isEmpty]
-            .count { $0 }
+        model.isSecureInputIndicated ? 1 : 0
     }
 
     var trailingRowCount: Int {

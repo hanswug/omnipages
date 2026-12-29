@@ -10,15 +10,6 @@ extension WorkspaceManager {
         Self.indexWindowFocusRanks(focusSession.windowFocusHistory, into: &ranks)
     }
 
-    func indexWindowScratchpadSlots(into slots: inout [WindowToken: Int]) {
-        slots.removeAll(keepingCapacity: true)
-        for (slot, members) in scratchpadState.membersBySlot {
-            for token in members where slots[token] == nil {
-                slots[token] = slot.rawValue
-            }
-        }
-    }
-
     private static func indexWindowFocusRanks(
         _ history: borrowing [WindowToken],
         into ranks: inout [WindowToken: Int]
@@ -54,21 +45,6 @@ extension WorkspaceManager {
 
     var lastTiledFocusedToken: WindowToken? {
         focusSessionSnapshot.lastTiledFocusedToken
-    }
-
-    var windowFocusRecencyOrder: [WindowToken] {
-        var candidates = [selectedManagedToken].compactMap { $0 }
-        candidates.append(contentsOf: focusSessionSnapshot.windowFocusHistory)
-        candidates.append(contentsOf: focusSessionSnapshot.tiledFocusHistory)
-        let workspaceOrder = focusSessionSnapshot.lastFocusedByWorkspace.keys.sorted {
-            $0.uuidString < $1.uuidString
-        }
-        candidates.append(contentsOf: workspaceOrder.compactMap {
-            focusSessionSnapshot.lastFocusedByWorkspace[$0]
-        })
-
-        var seen = Set<WindowToken>()
-        return candidates.filter { seen.insert($0).inserted }
     }
 
     func mostRecentlyFocusedTiledToken(excluding token: WindowToken) -> WindowToken? {
@@ -122,10 +98,6 @@ extension WorkspaceManager {
         focusSession.pendingManagedFocus.token
     }
 
-    var pendingFocusedHandle: WindowHandle? {
-        pendingFocusedToken.flatMap { windowQueries.handle(for: $0) }
-    }
-
     var pendingFocusedWorkspaceId: WorkspaceDescriptor.ID? {
         focusSessionSnapshot.pendingManagedFocus.workspaceId
     }
@@ -171,7 +143,6 @@ extension WorkspaceManager {
 
     @discardableResult
     func setScratchpadMembership(_ token: WindowToken, to index: ScratchpadIndex?) -> Bool {
-        guard index == nil || entry(for: token)?.target.hostedMetadata?.role.parent == nil else { return false }
         return updateScratchpadMembership(token, to: index, notify: true)
     }
 

@@ -17,16 +17,13 @@ extension HotkeyCenter {
             break
         }
         let rawFlags = rawFlags()
-        if keyboardModeInput.capturesKeys, handleKeyboardModeKeyDown(keyCode: keyCode, rawFlags: rawFlags) {
-            return true
-        }
         if let entry = CommandHotkeyTapMatcher.firstMatch(
             keyCode: keyCode,
             rawFlags: rawFlags,
             entries: sideSpecificDispatch
         ) {
             if entry.onRelease || entry.repeatWhileHeld {
-                heldTapKeys.record(entry.binding, command: entry.command, source: .sided, onRelease: entry.onRelease)
+                heldTapKeys.record(entry.binding, command: entry.command, onRelease: entry.onRelease)
             } else {
                 heldTapKeys.suppressed.insert(keyCode)
             }
@@ -46,6 +43,31 @@ extension HotkeyCenter {
         }
         recordSidedMiss(keyCode: keyCode, rawFlags: rawFlags)
         return false
+    }
+
+    func releaseSuppressedKey(_ keyCode: UInt32) -> Bool {
+        let outcome = heldTapKeys.keyUp(keyCode)
+        if case .pass = outcome { return false }
+        if case let .releaseInvocation(invocation) = outcome {
+            routeHotkeyInvocation(invocation)
+        }
+        if !heldTapKeys.hasSuppressedKeys { updateEventTapEnablement() }
+        return true
+    }
+
+    func clearSuppressedKeys(reconcileTap: Bool = true) {
+        heldTapKeys.suppressed.removeAll()
+        if reconcileTap {
+            updateEventTapEnablement()
+        }
+    }
+
+    func updateEventTapEnablement() {
+        guard let tap = keyTap else { return }
+        let enabled = !sideSpecificDispatch.isEmpty || heldTapKeys.hasSuppressedKeys
+        if isTapEnabled(tap) != enabled {
+            setTap(tap, enabled: enabled)
+        }
     }
 
     private func recordSidedMiss(keyCode: UInt32, rawFlags: UInt64) {

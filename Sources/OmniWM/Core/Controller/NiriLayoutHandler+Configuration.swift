@@ -55,7 +55,7 @@ extension NiriLayoutHandler {
         var changedSpanMonitors: [Monitor.ID] = []
         controller.workspaceManager.withEngineMutationScope {
             for monitor in controller.workspaceManager.monitors {
-                let resolved = controller.settings.niri.resolved(for: monitor).lockedForPages()
+                let resolved = controller.settings.niri.resolved(for: monitor)
                 let previous = engine.effectiveSettings(for: monitor.id)
                 if rebalanceChangedSpans, previous.defaultContainerPrimarySpan != resolved.defaultContainerPrimarySpan {
                     changedSpanMonitors.append(monitor.id)
@@ -77,38 +77,39 @@ extension NiriLayoutHandler {
     func updateNiriConfig(
         visibleContainerCount: Int? = nil,
         infiniteLoop: Bool? = nil,
-        centerFocusedColumn: CenterFocusedColumn? = nil,
-        alwaysCenterSingleColumn: Bool? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
-        edgeOverscroll: NiriEdgeOverscroll? = nil,
-        containerPrimarySpanPresets: [Double]? = nil,
-        defaultContainerPrimarySpan: Double?? = nil,
-        shrinkToFit: Bool? = nil,
-        edgePeekShare: CGFloat?? = nil
+        sizePresets: [Double]? = nil,
+        defaultContainerPrimarySpan: Double?? = nil
     ) {
         guard let controller else { return }
         controller.workspaceManager.withEngineMutationScope {
             controller.niriEngine?.updateConfiguration(
                 visibleContainerCount: visibleContainerCount.map(PagesLock.visibleContainerCount),
                 infiniteLoop: infiniteLoop,
-                centerFocusedColumn: centerFocusedColumn.map { _ in PagesLock.centerFocusedColumn },
-                alwaysCenterSingleColumn: alwaysCenterSingleColumn.map { _ in PagesLock.alwaysCenterSingleColumn },
-                singleWindowFit: singleWindowFit.map { _ in PagesLock.singleWindowFit },
-                edgeOverscroll: edgeOverscroll.map { _ in PagesLock.edgeOverscroll },
-                presetContainerPrimarySpans: containerPrimarySpanPresets?.map { .proportion($0) },
-                defaultContainerPrimarySpan: defaultContainerPrimarySpan.map { $0.map { CGFloat($0) } },
-                shrinkToFit: shrinkToFit.map { _ in PagesLock.shrinkToFit },
-                edgePeekShare: edgePeekShare.map { _ -> CGFloat? in nil }
+                presetSpans: sizePresets?.map { .proportion($0) },
+                defaultContainerPrimarySpan: defaultContainerPrimarySpan.map { $0.map { CGFloat($0) } }
             )
         }
         refreshResolvedMonitorSettings(rebalanceChangedSpans: defaultContainerPrimarySpan != nil)
         controller.layoutRefreshController.requestRelayout(reason: .layoutConfigChanged)
     }
 
+    func applyPagesLockDefaults() {
+        guard let controller else { return }
+        controller.workspaceManager.withEngineMutationScope {
+            controller.niriEngine?.updateConfiguration(
+                centerFocusedColumn: PagesLock.centerFocusedColumn,
+                alwaysCenterSingleColumn: PagesLock.alwaysCenterSingleColumn,
+                singleWindowFit: PagesLock.singleWindowFit,
+                edgeOverscroll: PagesLock.edgeOverscroll,
+                shrinkToFit: PagesLock.shrinkToFit
+            )
+        }
+    }
+
     func updateNiriStripPolicies(_ policies: NiriStripPolicies) {
         guard let controller else { return }
         controller.workspaceManager.withEngineMutationScope {
-            controller.niriEngine?.policies = policies.lockedForPages()
+            controller.niriEngine?.policies = policies
         }
         refreshResolvedMonitorSettings(rebalanceChangedSpans: true)
         controller.layoutRefreshController.requestRelayout(reason: .layoutConfigChanged)

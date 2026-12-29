@@ -148,22 +148,6 @@ final class CarbonHotkeyRegistration {
         }
     }
 
-    func retireHeldBindings(where isRetiring: (HotkeyPlannedRegistration) -> Bool) {
-        for pressed in pressedHotKeys {
-            guard let registration = idToRegistration[pressed.id], isRetiring(registration) else { continue }
-            retiredHotKeyIds.insert(pressed.id)
-        }
-    }
-
-    func keepRegistration(for registration: HotkeyPlannedRegistration) -> Bool {
-        guard let active = activeByBinding[registration.binding] else { return false }
-        if idToRegistration[active.id] != registration {
-            if pressedHotKeys.contains(PressedHotKey(id: active.id)) { retiredHotKeyIds.insert(active.id) }
-            recordRegistration(registration, id: active.id)
-        }
-        return true
-    }
-
     func unregister(keeping isKept: (HotkeyPlannedRegistration) -> Bool = { _ in false }) {
         for (binding, active) in activeByBinding where !(idToRegistration[active.id].map(isKept) ?? false) {
             unregister(binding)

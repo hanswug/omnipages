@@ -82,10 +82,6 @@ struct WindowDecision: Equatable, Sendable {
     let heuristicReasons: [AXWindowHeuristicReason]
     let deferredReason: WindowDecisionDeferredReason?
 
-    var managesWindow: Bool {
-        disposition == .managed
-    }
-
     var trackedMode: TrackedWindowMode? {
         switch disposition {
         case .managed:
@@ -113,17 +109,6 @@ struct WindowDecision: Equatable, Sendable {
 
     var tracksWindow: Bool {
         trackedMode != nil
-    }
-
-    var reflectsExplicitUserIntent: Bool {
-        switch source {
-        case .manualOverride,
-             .userRule:
-            true
-        case .builtInRule,
-             .heuristic:
-            false
-        }
     }
 
     var isResolved: Bool {

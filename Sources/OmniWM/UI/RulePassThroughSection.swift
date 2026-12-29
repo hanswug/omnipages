@@ -37,7 +37,6 @@ struct RulePassThroughSection: View {
                             accessibilityLabel: "Recording a pass-through shortcut",
                             allowsBareKeys: true,
                             allowsMouseButtons: false,
-                            isHyperActive: { controller.isHyperTriggerActive },
                             onCapture: capture,
                             onCancel: stopRecording
                         )

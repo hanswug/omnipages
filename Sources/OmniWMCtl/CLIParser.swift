@@ -95,8 +95,6 @@ enum CLIParser {
             return try parseWorkspaceRequest(id: id, arguments: arguments)
         case "window":
             return try parseWindowRequest(id: id, arguments: arguments)
-        case "shell":
-            return try parseShellRequest(id: id, arguments: arguments)
         default:
             throw CLIParseError.usage(usageText)
         }
@@ -217,9 +215,6 @@ enum CLIParser {
     }
 
     private static func parseWindowRequest(id: String, arguments: [String]) throws -> IPCRequest {
-        if arguments.first == "mark" {
-            return try parseWindowMarkRequest(id: id, arguments: Array(arguments.dropFirst()))
-        }
         if arguments.first == "gather" {
             return try parseWindowGatherRequest(id: id, arguments: Array(arguments.dropFirst()))
         }
@@ -271,35 +266,31 @@ enum CLIParser {
         }
         let workspaceLines = IPCAutomationManifest.workspaceActionDescriptors.map(\.path)
         let windowLines = IPCAutomationManifest.windowActionDescriptors.map(\.path)
-        let windowMarkLines = IPCAutomationManifest.windowMarkActionDescriptors.map(\.path)
         let windowGatherLines = IPCAutomationManifest.windowGatherActionDescriptors.map(\.path)
-        let shellLines = IPCAutomationManifest.shellActionDescriptors.map(\.path)
         let captureLines = IPCAutomationManifest.captureActionDescriptors.map(\.path)
 
         var lines = [
             "Usage:",
-            "  omniwmctl ping",
-            "  omniwmctl version",
-            "  omniwmctl help",
-            "  omniwmctl completion <\(CLIShell.allCases.map(\.rawValue).joined(separator: "|"))>"
+            "  omnipagesctl ping",
+            "  omnipagesctl version",
+            "  omnipagesctl help",
+            "  omnipagesctl completion <\(CLIShell.allCases.map(\.rawValue).joined(separator: "|"))>"
         ]
-        lines += commandLines.map { "  omniwmctl \($0)" }
-        lines += ruleLines.map { "  omniwmctl \($0)" }
-        lines += captureLines.map { "  omniwmctl \($0)" }
+        lines += commandLines.map { "  omnipagesctl \($0)" }
+        lines += ruleLines.map { "  omnipagesctl \($0)" }
+        lines += captureLines.map { "  omnipagesctl \($0)" }
         lines += [
-            "  omniwmctl query <\(queryNames)> [selectors...] [--fields <csv>] [--format <json|ndjson|table|tsv|text>]",
-            "  omniwmctl query windows [selectors...] --sort <\(IPCQuerySort.allCases.map(\.rawValue).joined(separator: "|"))>"
+            "  omnipagesctl query <\(queryNames)> [selectors...] [--fields <csv>] [--format <json|ndjson|table|tsv|text>]",
+            "  omnipagesctl query windows [selectors...] --sort <\(IPCQuerySort.allCases.map(\.rawValue).joined(separator: "|"))>"
         ]
-        lines += workspaceLines.map { "  omniwmctl \($0)" }
-        lines += windowLines.map { "  omniwmctl \($0)" }
-        lines += windowMarkLines.map { "  omniwmctl \($0)" }
-        lines += windowGatherLines.map { "  omniwmctl \($0)" }
-        lines += shellLines.map { "  omniwmctl \($0)" }
+        lines += workspaceLines.map { "  omnipagesctl \($0)" }
+        lines += windowLines.map { "  omnipagesctl \($0)" }
+        lines += windowGatherLines.map { "  omnipagesctl \($0)" }
         lines += [
-            "  omniwmctl subscribe <\(subscriptionNames)> [--no-send-initial] [--reconnect] [--format json|ndjson]",
-            "  omniwmctl subscribe --all [--no-send-initial] [--reconnect] [--format json|ndjson]",
-            "  omniwmctl watch <\(subscriptionNames)> [--no-send-initial] [--reconnect] --exec <argv...>",
-            "  omniwmctl watch --all [--no-send-initial] [--reconnect] --exec <argv...>",
+            "  omnipagesctl subscribe <\(subscriptionNames)> [--no-send-initial] [--reconnect] [--format json|ndjson]",
+            "  omnipagesctl subscribe --all [--no-send-initial] [--reconnect] [--format json|ndjson]",
+            "  omnipagesctl watch <\(subscriptionNames)> [--no-send-initial] [--reconnect] --exec <argv...>",
+            "  omnipagesctl watch --all [--no-send-initial] [--reconnect] --exec <argv...>",
             "",
             "Formats:",
             "  --format json|ndjson|table|tsv|text",

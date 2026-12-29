@@ -7,20 +7,15 @@ extension WorkspaceBarSettings {
     func export() -> SettingsExport.WorkspaceBar {
         SettingsExport.WorkspaceBar(
             enabled: enabled,
-            hoverPreviewsEnabled: hoverPreviewsEnabled,
-            notificationBadges: notificationBadges,
-            notificationBadgeRefreshIntervalSeconds: notificationBadgeRefreshIntervalSeconds,
             showLabels: showLabels,
             showFloatingWindows: showFloatingWindows,
             windowLevel: windowLevel,
             position: position,
             notchMode: notchMode,
-            notchActiveZoneWidth: notchActiveZoneWidth,
             fillLeftOfNotchWidth: fillLeftOfNotchWidth,
             fullWidth: fullWidth,
             fullWidthNotchMode: fullWidthNotchMode,
             fullWidthIgnoresDock: fullWidthIgnoresDock,
-            systemStatsButton: systemStatsButton,
             deduplicateAppIcons: deduplicateAppIcons,
             hideEmptyWorkspaces: hideEmptyWorkspaces,
             excludedBundleIDs: SettingsExport.WorkspaceBar.sortedExcludedBundleIDs(
@@ -37,15 +32,13 @@ extension WorkspaceBarSettings {
             hideInNativeFullscreen: hideInNativeFullscreen,
             height: height,
             backgroundOpacity: backgroundOpacity,
-            inactiveIconOpacity: inactiveIconOpacity,
             transparentBackground: transparentBackground,
             solidBlackBackground: solidBlackBackground,
-            showItemBackgrounds: showItemBackgrounds,
-            showAccentHighlights: showAccentHighlights,
             xOffset: xOffset,
             yOffset: yOffset,
             accentColor: accentColor,
-            textColor: textColor
+            textColor: textColor,
+            backgroundColor: backgroundColor
         )
     }
 }

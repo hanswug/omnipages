@@ -177,7 +177,7 @@ final class ObservedSizePackingHintTests: XCTestCase {
         )
         XCTAssertTrue(manager.setObservedSizeEvidence(seeded, for: token))
         _ = try rebuild(fixture)
-        XCTAssertTrue(controller.niriLayoutHandler.consumeWindowIntoColumn(containing: firstHandle).didMutate)
+        XCTAssertTrue(controller.niriLayoutHandler.consumeOrExpelWindow(handle: handle, direction: .left).didMutate)
         XCTAssertEqual(
             engine.columns(in: fixture.workspaceId).map { $0.windowNodes.map(\.token) },
             [[token], [fixture.tokens[0]]]
@@ -191,7 +191,10 @@ final class ObservedSizePackingHintTests: XCTestCase {
         )
         XCTAssertEqual(controller.axManager.lastAppliedFrame(for: token.windowId)?.height, columnHeight)
         _ = try rebuild(fixture)
-        XCTAssertTrue(controller.niriLayoutHandler.consumeWindowIntoColumn(containing: handle).didMutate)
+        XCTAssertTrue(
+            controller.niriLayoutHandler.consumeOrExpelWindow(handle: firstHandle, direction: .left)
+                .didMutate
+        )
         XCTAssertEqual(
             engine.columns(in: fixture.workspaceId).map { Set($0.windowNodes.map(\.token)) },
             [Set(fixture.tokens)]

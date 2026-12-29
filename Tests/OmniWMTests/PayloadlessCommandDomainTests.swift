@@ -13,7 +13,7 @@ final class PayloadlessCommandDomainTests: XCTestCase {
         try assertSpec(
             command: .fullscreen(.managed),
             id: "toggleFullscreen",
-            title: "Toggle OmniHW Fullscreen",
+            title: "Toggle OmniPages Fullscreen",
             binding: KeyBinding(keyCode: UInt32(kVK_Return), modifiers: UInt32(optionKey)),
             ipcName: .fullscreen(.managed)
         )
@@ -37,14 +37,6 @@ final class PayloadlessCommandDomainTests: XCTestCase {
             ipcName: .windowState(.toggleFloating)
         )
         XCTAssertEqual(ActionCatalog.spec(for: "toggleFocusedWindowFloating")?.category, .layout)
-        try assertSpec(
-            command: .windowState(.close),
-            id: "closeFocusedWindow",
-            title: "Close Focused Window",
-            binding: .unassigned,
-            ipcName: .windowState(.close)
-        )
-        XCTAssertEqual(ActionCatalog.spec(for: "closeFocusedWindow")?.category, .focus)
     }
 
     func testMonitorFocusActionsPreserveMetadataAndBindings() throws {
@@ -77,26 +69,23 @@ final class PayloadlessCommandDomainTests: XCTestCase {
     func testCompleteDomainRegistrationKeepsItsOriginalCatalogPositions() throws {
         let ids: Set<String> = [
             "focusMonitorNext", "focusMonitorPrevious", "focusMonitorLast",
-            "toggleFullscreen", "toggleNativeFullscreen", "toggleFocusedWindowFloating", "closeFocusedWindow"
+            "toggleFullscreen", "toggleNativeFullscreen", "toggleFocusedWindowFloating"
         ]
         let specs = ActionCatalog.allSpecs().filter { ids.contains($0.id) }
         XCTAssertEqual(specs.map(\.id), [
             "focusMonitorNext", "focusMonitorPrevious", "focusMonitorLast",
-            "toggleFullscreen", "toggleNativeFullscreen", "toggleFocusedWindowFloating", "closeFocusedWindow"
+            "toggleFullscreen", "toggleNativeFullscreen", "toggleFocusedWindowFloating"
         ])
         XCTAssertEqual(Set(specs.map(\.command)).count, ids.count)
         XCTAssertEqual(ActionCatalog.spec(for: "toggleFocusedWindowFloating")?.keywords, [
             "float", "floating", "Toggle Focused Window Floating", "toggleFocusedWindowFloating"
-        ])
-        XCTAssertEqual(ActionCatalog.spec(for: "closeFocusedWindow")?.keywords, [
-            "close", "quit", "window", "Close Focused Window", "closeFocusedWindow"
         ])
     }
 
     func testDomainHotkeyAndIPCCodecsPreserveActionIDsAndNames() throws {
         let ids = [
             "focusMonitorNext", "focusMonitorPrevious", "focusMonitorLast",
-            "toggleFullscreen", "toggleNativeFullscreen", "toggleFocusedWindowFloating", "closeFocusedWindow"
+            "toggleFullscreen", "toggleNativeFullscreen", "toggleFocusedWindowFloating"
         ]
         for id in ids {
             let spec = try XCTUnwrap(ActionCatalog.spec(for: id))

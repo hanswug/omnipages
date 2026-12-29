@@ -38,8 +38,14 @@ Frameworks/
 .cache/
 .codex-cache/
 /AGENTS.md
-/CLAUDE.md
 
 # Local documentation
 STABILITY_IMPROVEMENTS.md
 GLOSSARY.md
+
+# Our own notes and settings
+/hw
+/CLAUDE.md
+/config
+/styles
+/CoreOnLinux

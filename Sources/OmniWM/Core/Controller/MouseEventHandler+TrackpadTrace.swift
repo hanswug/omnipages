@@ -9,7 +9,6 @@ extension MouseEventHandler {
         let retained = senderId.flatMap { state.consumedTrackpadSessions[$0] }
         return TrackpadScrollTrace.GestureState(
             phase: tapInputs.gesturePhase,
-            mode: state.activeGestureMode,
             suppressStart: state.suppressGestureStartUntilAllTouchesLift,
             consumeUntilLift: tapInputs.consumeTrackpadScrollUntilAllTouchesLift,
             suppressMomentum: tapInputs.suppressTrackpadMomentumScroll,

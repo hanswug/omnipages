@@ -10,7 +10,6 @@ extension DwindleLayoutHandler {
     func applyFramesOnDemand(
         workspaceId wsId: WorkspaceDescriptor.ID,
         monitor: Monitor,
-        isInteractiveMove: Bool = false,
         activeMonitor: (workspace: WorkspaceDescriptor.ID, geometry: LayoutMonitorSnapshot)? = nil
     ) -> Bool {
         guard let controller,
@@ -29,8 +28,7 @@ extension DwindleLayoutHandler {
 
         let plan = buildOnDemandLayoutPlan(
             snapshot: snapshot,
-            engine: engine,
-            isInteractiveMove: isInteractiveMove
+            engine: engine
         )
         return controller.layoutRefreshController.executeLayoutPlan(plan)
     }

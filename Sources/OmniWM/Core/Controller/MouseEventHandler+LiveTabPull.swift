@@ -67,10 +67,10 @@ extension MouseEventHandler {
 
     func startCarryingNiriWindow(
         _ carried: MouseInputState.CarriedWindow, in context: NiriInteractionContext,
-        layoutStart: consuming NiriLayoutChangeStart?, referenceOffset: CGFloat? = nil
+        layoutStart: consuming NiriLayoutChangeStart?
     ) {
         state.liveDragLayoutStart = layoutStart
-        liveDragSession = .init(carriedWindow: carried, referenceOffset: referenceOffset)
+        liveDragSession = .init(carriedWindow: carried)
         if let monitor = controller?.workspaceManager.monitor(for: context.workspaceId) {
             holdLiveEdgeZone(
                 startingAt: carried.anchorLocation,
@@ -91,7 +91,6 @@ extension MouseEventHandler {
               let engine = controller.niriEngine,
               engine.liveColumnMove?.windowToken == pull.token
         else {
-            if isCarryingWindowByGesture { cancelLiveColumnDrag() }
             return
         }
         let frame = pull.startFrame.offsetBy(
@@ -102,10 +101,6 @@ extension MouseEventHandler {
         engine.liveColumnMove?.floatingFrame = frame
         livePointer.location = location
         recordLivePointerSample(location)
-        if state.gestureOwnsWindowInteraction {
-            updateLiveColumnDrag(at: location, drawing: frame)
-            return
-        }
         updateLiveColumnDrag(at: location)
         if liveDragSession?.carriedWindow?.layout == .niri, let workspaceId = engine.liveColumnMove?.workspaceId {
             controller.layoutRefreshController.requestImmediateRelayout(

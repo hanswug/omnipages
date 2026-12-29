@@ -8,19 +8,19 @@ import XCTest
 @MainActor
 final class NiriFullscreenViewportTests: XCTestCase {
     func testExitingFullscreenRestoresThePreviousViewportWithoutAnimations() throws {
-        let fixture = try NiriWorkspaceScrollFixture(windowCount: 3)
+        let fixture = try NiriViewportFixture(windowCount: 3)
         defer { fixture.stop() }
         try assertRestoresViewport(in: fixture, animationsEnabled: false)
     }
 
     func testExitingFullscreenRestoresThePreviousViewportWithASpring() throws {
-        let fixture = try NiriWorkspaceScrollFixture(windowCount: 3)
+        let fixture = try NiriViewportFixture(windowCount: 3)
         defer { fixture.stop() }
         try assertRestoresViewport(in: fixture, animationsEnabled: true)
     }
 
     func testExitingFullscreenRestoresThePreviousViewportInAPackedColumn() throws {
-        let fixture = try NiriWorkspaceScrollFixture()
+        let fixture = try NiriViewportFixture()
         defer { fixture.stop() }
         let columns = fixture.engine.columns(in: fixture.workspace)
         let activeIndex = columns.index(after: columns.startIndex)
@@ -35,7 +35,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
     }
 
     func testFocusingAnotherWindowInTheSameColumnRetiresTheRestore() throws {
-        let fixture = try NiriWorkspaceScrollFixture()
+        let fixture = try NiriViewportFixture()
         defer { fixture.stop() }
         let window = try alignRight(in: fixture)
         let neighbor = try stackNextWindow(in: fixture)
@@ -57,7 +57,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
     }
 
     func testMovingTheWindowIntoANewColumnAtTheSameIndexRetiresTheRestore() throws {
-        let fixture = try NiriWorkspaceScrollFixture()
+        let fixture = try NiriViewportFixture()
         defer { fixture.stop() }
         let window = try alignRight(in: fixture)
         _ = try stackNextWindow(in: fixture)
@@ -75,7 +75,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
     }
 
     func testFocusingAFloatingWindowRetiresTheRememberedTiledRestore() throws {
-        let fixture = try NiriWorkspaceScrollFixture()
+        let fixture = try NiriViewportFixture()
         defer { fixture.stop() }
         let window = try alignRight(in: fixture)
         let neighbor = try XCTUnwrap(fixture.engine.columns(in: fixture.workspace).last?.windowNodes.first)
@@ -92,7 +92,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
     }
 
     func testChangingTheWorkingFrameRetiresTheRestore() throws {
-        let fixture = try NiriWorkspaceScrollFixture(windowCount: 3)
+        let fixture = try NiriViewportFixture(windowCount: 3)
         defer { fixture.stop() }
         let window = try alignRight(in: fixture)
         let original = fixture.state
@@ -115,7 +115,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
     }
 
     private func assertRestoresViewport(
-        in fixture: NiriWorkspaceScrollFixture, animationsEnabled: Bool
+        in fixture: NiriViewportFixture, animationsEnabled: Bool
     ) throws {
         let window = try alignRight(in: fixture)
         let before = fixture.state
@@ -141,17 +141,26 @@ final class NiriFullscreenViewportTests: XCTestCase {
         XCTAssertNil(fixture.state.fullscreenViewportRestore)
     }
 
-    private func alignRight(in fixture: NiriWorkspaceScrollFixture) throws -> NiriWindow {
-        XCTAssertEqual(
-            fixture.controller.commandHandler.performCommand(.focusNavigation(.alignColumn(.right))),
-            .executed
-        )
+    private func alignRight(in fixture: NiriViewportFixture) throws -> NiriWindow {
+        let columns = fixture.engine.columns(in: fixture.workspace)
+        let workingFrame = fixture.controller.shownNiriWorkingFrame(on: fixture.monitor)
+        let gap = fixture.controller.innerGap(for: fixture.monitor)
+        let orientation = fixture.engine.monitor(for: fixture.monitor.id)?.orientation ?? .horizontal
+        fixture.manager.withNiriViewportState(for: fixture.workspace) { state in
+            let span = orientation == .horizontal
+                ? columns[state.activeColumnIndex].settledWidth
+                : columns[state.activeColumnIndex].settledHeight
+            let areaSpan = orientation == .horizontal ? workingFrame.width : workingFrame.height
+            let slack = max(0, areaSpan - span)
+            let padding = min(gap, slack / 2)
+            state.jumpOffset(to: -(slack - padding))
+        }
         _ = try fixture.reconcile()
         let token = try XCTUnwrap(fixture.selectedToken)
         return try XCTUnwrap(fixture.engine.findNode(for: token, in: fixture.workspace))
     }
 
-    private func stackNextWindow(in fixture: NiriWorkspaceScrollFixture) throws -> NiriWindow {
+    private func stackNextWindow(in fixture: NiriViewportFixture) throws -> NiriWindow {
         let columns = fixture.engine.columns(in: fixture.workspace)
         let anchor = columns[fixture.state.activeColumnIndex]
         let next = columns[columns.index(after: fixture.state.activeColumnIndex)]
@@ -164,7 +173,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
         return neighbor
     }
 
-    private func activate(_ window: NiriWindow, in fixture: NiriWorkspaceScrollFixture) throws {
+    private func activate(_ window: NiriWindow, in fixture: NiriViewportFixture) throws {
         let entry = try XCTUnwrap(fixture.manager.entry(for: window.token))
         fixture.controller.axEventHandler.handleManagedAppActivation(
             entry: entry, isWorkspaceActive: true, appFullscreen: false
@@ -172,7 +181,7 @@ final class NiriFullscreenViewportTests: XCTestCase {
         XCTAssertEqual(fixture.manager.nativeManagedFocusToken, window.token)
     }
 
-    private func toggleFullscreen(in fixture: NiriWorkspaceScrollFixture) {
+    private func toggleFullscreen(in fixture: NiriViewportFixture) {
         XCTAssertEqual(fixture.controller.commandHandler.performCommand(.fullscreen(.managed)), .executed)
     }
 }

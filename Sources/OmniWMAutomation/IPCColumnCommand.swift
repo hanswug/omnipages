@@ -5,7 +5,6 @@ public enum IPCColumnCommandName: String, CaseIterable, Hashable, Sendable {
     case move = "move-column"
     case moveToFirst = "move-column-to-first"
     case moveToLast = "move-column-to-last"
-    case moveToIndex = "move-column-to-index"
     case moveToWorkspace = "move-column-to-workspace"
     case moveToWorkspaceUp = "move-column-to-workspace-up"
     case moveToWorkspaceDown = "move-column-to-workspace-down"
@@ -16,7 +15,6 @@ public enum IPCColumnCommand: Equatable, Sendable {
     case move(direction: IPCDirection)
     case moveToFirst
     case moveToLast
-    case moveToIndex(columnIndex: Int)
     case moveToWorkspace(workspaceNumber: Int)
     case moveToWorkspaceUp
     case moveToWorkspaceDown
@@ -30,8 +28,6 @@ public enum IPCColumnCommand: Equatable, Sendable {
             .moveToFirst
         case .moveToLast:
             .moveToLast
-        case .moveToIndex:
-            .moveToIndex
         case .moveToWorkspace:
             .moveToWorkspace
         case .moveToWorkspaceUp:
@@ -53,8 +49,6 @@ public enum IPCColumnCommand: Equatable, Sendable {
             self = try arguments.requireNoArguments(.moveToFirst)
         case .moveToLast:
             self = try arguments.requireNoArguments(.moveToLast)
-        case .moveToIndex:
-            self = try .moveToIndex(columnIndex: arguments.integer())
         case .moveToWorkspace:
             self = try .moveToWorkspace(workspaceNumber: arguments.integer())
         case .moveToWorkspaceUp:

@@ -17,12 +17,10 @@ extension SettingsFilePersistence {
         return document
     }
 
-    static func validate(_ export: SettingsExport, monitorProvider: () -> [Monitor]) throws {
+    static func validate(_ export: SettingsExport, monitorProvider _: () -> [Monitor]) throws {
         try OverviewInputSettingsValidation.validate(
             mouseButton: export.overview.mouseButton,
-            hyperTrigger: export.systemHyperTrigger,
             hotkeyBindings: export.hotkeyBindings
         )
-        try GestureSettingsValidation.validate(export, monitorProvider: monitorProvider)
     }
 }

@@ -32,10 +32,6 @@ final class StatusBarLayoutTests: XCTestCase {
             StatusBarController.statusButtonTitle(workspaceLabel: "Code", focusedAppName: "Xcode"),
             " Code \u{2013} Xcode"
         )
-        XCTAssertEqual(
-            StatusBarController.statusButtonTitle(workspaceLabel: nil, focusedAppName: nil, modeTitle: "Paused"),
-            " Paused"
-        )
     }
 
     func testLayoutsUseDistinctExpectedGlyphs() throws {
@@ -142,7 +138,7 @@ final class StatusBarLayoutTests: XCTestCase {
         let controller = WindowAdmissionTestSupport.controller(prefix: "StatusBarLayout")
         controller.settings.workspaceBar.enabled = false
         let statusBar = StatusBarController(
-            settings: controller.settings, controller: controller, hiddenBarController: controller.hiddenBarController
+            settings: controller.settings, controller: controller
         )
         controller.statusBarController = statusBar
         XCTAssertFalse(controller.statusBarRefreshIsEnabled)
@@ -159,7 +155,6 @@ final class StatusBarLayoutTests: XCTestCase {
         XCTAssertNil(statusBar.statusButton)
         XCTAssertNotNil(statusBar.settingsMenuModel)
         XCTAssertFalse(controller.statusBarRefreshIsEnabled)
-        XCTAssertEqual(controller.workspaceBarManager.menuBarIsDark, WMController.effectiveAppearanceUsesDarkAqua)
 
         controller.settings.statusBar.enabled = true
         statusBar.applyStatusItemVisibility()
@@ -199,13 +194,6 @@ final class StatusBarLayoutTests: XCTestCase {
             XCTAssertEqual(button.imagePosition, .imageOnly)
         }
 
-        controller.keyboardModeKind = .paused
-        statusBar.refreshWorkspaces()
-        XCTAssertNotNil(button.image)
-        XCTAssertEqual(button.title, " " + (try XCTUnwrap(StatusBarController.keyboardModeTitle(.paused))))
-        XCTAssertEqual(button.imagePosition, .imageLeft)
-
-        controller.keyboardModeKind = .normal
         controller.settings.statusBar.showLayout = false
         statusBar.refreshWorkspaces()
         XCTAssertNotNil(button.image)
@@ -245,7 +233,6 @@ final class StatusBarLayoutTests: XCTestCase {
         controller.hotkeysEnabled = false
         controller.settings.statusBar.enabled = enabled
         controller.settings.workspaceBar.enabled = false
-        controller.settings.hiddenBar.enabled = false
         controller.settings.statusBar.showLayout = true
         controller.settings.statusBar.showWorkspaceName = false
         controller.settings.statusBar.showIcon = showIcon
@@ -254,7 +241,6 @@ final class StatusBarLayoutTests: XCTestCase {
         let statusBar = StatusBarController(
             settings: controller.settings,
             controller: controller,
-            hiddenBarController: controller.hiddenBarController,
             statusItemDefaults: defaults
         )
         controller.statusBarController = statusBar

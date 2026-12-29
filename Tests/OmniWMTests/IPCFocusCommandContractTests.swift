@@ -31,28 +31,6 @@ final class IPCFocusCommandContractTests: XCTestCase {
             XCTAssertEqual(try encoder.encode(FocusEnvelope(command: command)), data)
             XCTAssertEqual(try JSONDecoder().decode(FocusEnvelope.self, from: data).command, command)
         }
-        for value in [Int.min, -1, 0, 1, Int.max] {
-            for fixture in [
-                Fixture(
-                    command: .column(columnIndex: value),
-                    request: .init(.focus(.column(columnIndex: value))),
-                    arguments: [.integer(value)]
-                ),
-                Fixture(
-                    command: .windowInColumn(windowIndex: value),
-                    request: .init(.focus(.windowInColumn(windowIndex: value))),
-                    arguments: [.integer(value)]
-                )
-            ] {
-                let command = try IPCFocusCommand(
-                    name: fixture.command.name,
-                    arguments: .init(values: fixture.arguments)
-                )
-                let data = try encoder.encode(fixture.request)
-                XCTAssertEqual(try encoder.encode(FocusEnvelope(command: command)), data)
-                XCTAssertEqual(try JSONDecoder().decode(FocusEnvelope.self, from: data).command, command)
-            }
-        }
     }
 
     func testArgumentFreeFocusCommandsIgnoreJSONArgumentsAndRejectCLIArguments() throws {
@@ -93,9 +71,7 @@ final class IPCFocusCommandContractTests: XCTestCase {
 
     func testPayloadFocusCommandsPreserveDecodingErrorKindsSubjectsAndPaths() throws {
         let payloadFields: [(IPCFocusCommandName, String, String)] = [
-            (.spatial, "direction", "String"),
-            (.windowInColumn, "windowIndex", "Int"),
-            (.column, "columnIndex", "Int")
+            (.spatial, "direction", "String")
         ]
         for (name, field, valueType) in payloadFields {
             let cases: [(String?, String, String?, [String])] = [
@@ -194,29 +170,9 @@ final class IPCFocusCommandContractTests: XCTestCase {
             arguments: [.direction(.left)]
         ),
         Fixture(command: .previous, request: .init(.focus(.previous))),
-        Fixture(command: .downOrLeft, request: .init(.focus(.downOrLeft))),
-        Fixture(command: .upOrRight, request: .init(.focus(.upOrRight))),
-        Fixture(
-            command: .windowInColumn(windowIndex: 2),
-            request: .init(.focus(.windowInColumn(windowIndex: 2))),
-            arguments: [.integer(2)]
-        ),
-        Fixture(command: .windowTop, request: .init(.focus(.windowTop))),
-        Fixture(command: .windowBottom, request: .init(.focus(.windowBottom))),
-        Fixture(command: .windowDownOrTop, request: .init(.focus(.windowDownOrTop))),
-        Fixture(command: .windowUpOrBottom, request: .init(.focus(.windowUpOrBottom))),
         Fixture(command: .windowOrWorkspaceDown, request: .init(.focus(.windowOrWorkspaceDown))),
         Fixture(command: .windowOrWorkspaceUp, request: .init(.focus(.windowOrWorkspaceUp))),
-        Fixture(
-            command: .column(columnIndex: 2),
-            request: .init(.focus(.column(columnIndex: 2))),
-            arguments: [.integer(2)]
-        ),
         Fixture(command: .columnFirst, request: .init(.focus(.columnFirst))),
-        Fixture(command: .columnLast, request: .init(.focus(.columnLast))),
-        Fixture(command: .centerVisibleColumns, request: .init(.focus(.centerVisibleColumns))),
-        Fixture(command: .alignColumnLeft, request: .init(.focus(.alignColumnLeft))),
-        Fixture(command: .alignColumnCenter, request: .init(.focus(.alignColumnCenter))),
-        Fixture(command: .alignColumnRight, request: .init(.focus(.alignColumnRight)))
+        Fixture(command: .columnLast, request: .init(.focus(.columnLast)))
     ]
 }

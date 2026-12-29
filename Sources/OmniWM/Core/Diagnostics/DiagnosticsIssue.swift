@@ -49,10 +49,6 @@ struct DiagnosticsIssue: Identifiable, Equatable {
         )
         case settingsPersistenceBlocked(reason: String)
         case settingsInvalidRejected(reason: String)
-        case configScriptFailed(message: String)
-        case configScriptShortcutConflict(message: String)
-        case flexRecipesAwaitingReview(count: Int)
-        case flexRecipeRegistryFailed(message: String)
     }
 
     let kind: Kind
@@ -61,22 +57,6 @@ struct DiagnosticsIssue: Identifiable, Equatable {
     init(kind: Kind, configFileURL: URL? = nil) {
         self.kind = kind
         self.configFileURL = configFileURL
-    }
-
-    var isScriptConfigIssue: Bool {
-        switch kind {
-        case .configScriptFailed,
-             .configScriptShortcutConflict: true
-        default: false
-        }
-    }
-
-    var opensConfigFileDirectly: Bool {
-        switch kind {
-        case .configScriptFailed,
-             .configScriptShortcutConflict: true
-        default: false
-        }
     }
 
     var id: String {
@@ -89,10 +69,6 @@ struct DiagnosticsIssue: Identifiable, Equatable {
         case let .horizontalDisplayArrangement(_, _, first, second): "displayArrangement:\(first):\(second)"
         case .settingsPersistenceBlocked: "settings-persistence-blocked"
         case .settingsInvalidRejected: "settings-invalid-rejected"
-        case .configScriptFailed: "config-script-failed"
-        case .configScriptShortcutConflict: "config-script-shortcut-conflict"
-        case .flexRecipesAwaitingReview: "flex-recipes-awaiting-review"
-        case .flexRecipeRegistryFailed: "flex-recipe-registry-failed"
         }
     }
 
@@ -106,18 +82,14 @@ struct DiagnosticsIssue: Identifiable, Equatable {
              .hotkeySidedHyper,
              .fixedDock,
              .horizontalDisplayArrangement,
-             .settingsInvalidRejected,
-             .configScriptFailed,
-             .configScriptShortcutConflict,
-             .flexRecipesAwaitingReview,
-             .flexRecipeRegistryFailed:
+             .settingsInvalidRejected:
             .warning
         }
     }
 
     var title: String {
         switch kind {
-        case .accessibilityNotGranted: "Accessibility access required"
+        case .accessibilityNotGranted: "Permission to control all apps required"
         case let .hotkeyRegistration(command, _): "Hotkey unavailable: \(command)"
         case let .hotkeyCoFireAdvisory(_, command, _, _): "Hotkey may conflict: \(command)"
         case let .hotkeySidedHyper(_, command, _, _): "Hyper shortcut may not fire: \(command)"
@@ -125,20 +97,16 @@ struct DiagnosticsIssue: Identifiable, Equatable {
         case .horizontalDisplayArrangement: "Unsupported vertical display overlap detected"
         case .settingsPersistenceBlocked: "Settings writes blocked"
         case .settingsInvalidRejected: "Invalid settings left untouched"
-        case .configScriptFailed: "init.luau error"
-        case .configScriptShortcutConflict: "Shortcuts overridden by init.luau"
-        case .flexRecipesAwaitingReview: "OmniFlex recipes waiting for review"
-        case .flexRecipeRegistryFailed: "flex/recipes.json can't be read"
         }
     }
 
     var message: String {
         switch kind {
         case .accessibilityNotGranted:
-            "OmniHW needs Accessibility access to observe and manage windows."
+            "OmniPages needs permission to control all apps, to observe and manage windows."
         case let .hotkeyRegistration(_, reason):
             switch reason {
-            case .duplicateBinding: "Two OmniHW commands are bound to this shortcut."
+            case .duplicateBinding: "Two OmniPages commands are bound to this shortcut."
             case .systemReserved: "macOS or another app already uses this shortcut."
             case .requiresInputMonitoring: "This shortcut needs Input Monitoring permission."
             }
@@ -155,86 +123,9 @@ struct DiagnosticsIssue: Identifiable, Equatable {
             "\(firstName) and \(secondName) overlap vertically in the display arrangement. "
                 + "Horizontally parked windows can bleed onto the neighboring display."
         case let .settingsPersistenceBlocked(reason):
-            "OmniHW left \(configPath) untouched and blocked configuration writes: \(reason)"
+            "OmniPages left \(configPath) untouched and blocked configuration writes: \(reason)"
         case let .settingsInvalidRejected(reason):
-            "OmniHW could not decode \(configPath) and left the file untouched: \(reason) The active settings were not changed."
-        case let .configScriptFailed(message),
-             let .configScriptShortcutConflict(message):
-            message
-        case let .flexRecipesAwaitingReview(count):
-            count == 1
-                ? "1 OmniFlex recipe in your config is on but hasn't been reviewed on this Mac, so it isn't running."
-                : "\(count) OmniFlex recipes in your config are on but haven't been reviewed on this Mac, so they aren't running."
-        case let .flexRecipeRegistryFailed(message):
-            "\(message) The recipes that were running keep running."
-        }
-    }
-
-    var remediation: String {
-        switch kind {
-        case .accessibilityNotGranted:
-            "Open System Settings → Privacy & Security → Accessibility and let OmniHW control all apps. Newer versions of macOS 27 call that page System & App Protection Override."
-        case let .hotkeyRegistration(_, reason):
-            switch reason {
-            case .duplicateBinding: "Assign a unique chord to one of the commands in Hotkeys."
-            case .systemReserved: "Reassign this command to a free chord in Hotkeys."
-            case .requiresInputMonitoring: "Grant Input Monitoring in System Settings, or reassign the chord."
-            }
-        case .hotkeyCoFireAdvisory:
-            "Reassign this command in Hotkeys, or clear the conflicting shortcut in System Settings → Keyboard."
-        case .hotkeySidedHyper:
-            "In Hotkeys, set this shortcut's modifier side to “Either”, or re-record it without a side restriction. "
-                + "A single Hyper key emits generic modifier flags, so a left- or right-restricted binding cannot match it."
-        case .fixedDock:
-            "Enable Dock auto-hide in System Settings → Desktop & Dock, or move the Dock off the parking edge."
-        case .horizontalDisplayArrangement:
-            "Arrange displays vertically or diagonally in System Settings → Displays so frames do not overlap."
-        case .settingsPersistenceBlocked:
-            "Resolve the reported file problem at \(configPath), then reload or restart OmniHW."
-        case .settingsInvalidRejected:
-            "Correct the reported value in \(configPath) and save the file to apply your settings."
-        case .configScriptFailed:
-            "Fix the reported problem and save the file."
-        case .configScriptShortcutConflict:
-            "To restore a Settings shortcut, remove the overlapping binding from init.luau."
-        case .flexRecipesAwaitingReview:
-            "Open Community from the status menu, select each recipe and choose Review…."
-        case .flexRecipeRegistryFailed:
-            "Fix flex/recipes.json in your config folder. The change applies when you save it."
-        }
-    }
-
-    var systemSettingsURLString: String? {
-        switch kind {
-        case .accessibilityNotGranted:
-            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
-        case .fixedDock:
-            "x-apple.systempreferences:com.apple.Desktop-Settings.extension"
-        case .horizontalDisplayArrangement:
-            "x-apple.systempreferences:com.apple.Displays-Settings.extension"
-        case .hotkeyRegistration,
-             .hotkeyCoFireAdvisory:
-            "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
-        case .hotkeySidedHyper,
-             .settingsPersistenceBlocked,
-             .settingsInvalidRejected,
-             .configScriptFailed,
-             .configScriptShortcutConflict,
-             .flexRecipesAwaitingReview,
-             .flexRecipeRegistryFailed:
-            nil
-        }
-    }
-
-    var revealsConfigFolder: Bool {
-        switch kind {
-        case .settingsPersistenceBlocked,
-             .settingsInvalidRejected,
-             .configScriptFailed,
-             .configScriptShortcutConflict:
-            true
-        default:
-            false
+            "OmniPages could not decode \(configPath) and left the file untouched: \(reason) The active settings were not changed."
         }
     }
 
@@ -244,7 +135,7 @@ struct DiagnosticsIssue: Identifiable, Equatable {
 
     var localizedTitle: String {
         switch kind {
-        case .accessibilityNotGranted: "Accessibility access required"
+        case .accessibilityNotGranted: "Permission to control all apps required"
         case let .hotkeyRegistration(command, _):
             "Hotkey unavailable: \(localizedCommand(command))"
         case let .hotkeyCoFireAdvisory(actionID, command, _, _):
@@ -257,21 +148,17 @@ struct DiagnosticsIssue: Identifiable, Equatable {
             "Unsupported vertical display overlap detected"
         case .settingsPersistenceBlocked: "Settings writes blocked"
         case .settingsInvalidRejected: "Invalid settings left untouched"
-        case .configScriptFailed: "init.luau error"
-        case .configScriptShortcutConflict: "Shortcuts overridden by init.luau"
-        case .flexRecipesAwaitingReview: "OmniFlex recipes waiting for review"
-        case .flexRecipeRegistryFailed: "flex/recipes.json can't be read"
         }
     }
 
     var localizedMessage: String {
         switch kind {
         case .accessibilityNotGranted:
-            return "OmniHW needs Accessibility access to observe and manage windows."
+            return "OmniPages needs permission to control all apps, to observe and manage windows."
         case let .hotkeyRegistration(_, reason):
             switch reason {
             case .duplicateBinding:
-                return "Two OmniHW commands are bound to this shortcut."
+                return "Two OmniPages commands are bound to this shortcut."
             case .systemReserved:
                 return "macOS or another app already uses this shortcut."
             case .requiresInputMonitoring:
@@ -293,15 +180,9 @@ struct DiagnosticsIssue: Identifiable, Equatable {
         case let .horizontalDisplayArrangement(firstName, secondName, _, _):
             return "\(firstName) and \(secondName) overlap vertically in the display arrangement. Horizontally parked windows can bleed onto the neighboring display."
         case let .settingsPersistenceBlocked(reason):
-            return "OmniHW left \(configPath) untouched and blocked configuration writes: \(reason)"
+            return "OmniPages left \(configPath) untouched and blocked configuration writes: \(reason)"
         case let .settingsInvalidRejected(reason):
-            return "OmniHW could not decode \(configPath) and left the file untouched: \(reason) The active settings were not changed."
-        case let .configScriptFailed(message),
-             let .configScriptShortcutConflict(message):
-            return message
-        case .flexRecipesAwaitingReview,
-             .flexRecipeRegistryFailed:
-            return message
+            return "OmniPages could not decode \(configPath) and left the file untouched: \(reason) The active settings were not changed."
         }
     }
 
@@ -310,43 +191,5 @@ struct DiagnosticsIssue: Identifiable, Equatable {
             return specTitle
         }
         return title
-    }
-}
-
-extension DiagnosticsIssue {
-    var localizedRemediation: String {
-        switch kind {
-        case .accessibilityNotGranted:
-            "Open System Settings → Privacy & Security → Accessibility and let OmniHW control all apps. Newer versions of macOS 27 call that page System & App Protection Override."
-        case let .hotkeyRegistration(_, reason):
-            switch reason {
-            case .duplicateBinding:
-                "Assign a unique chord to one of the commands in Hotkeys."
-            case .systemReserved:
-                "Reassign this command to a free chord in Hotkeys."
-            case .requiresInputMonitoring:
-                "Grant Input Monitoring in System Settings, or reassign the chord."
-            }
-        case .hotkeyCoFireAdvisory:
-            "Reassign this command in Hotkeys, or clear the conflicting shortcut in System Settings → Keyboard."
-        case .hotkeySidedHyper:
-            "In Hotkeys, set this shortcut's modifier side to “Either”, or re-record it without a side restriction. A single Hyper key emits generic modifier flags, so a left- or right-restricted binding cannot match it."
-        case .fixedDock:
-            "Enable Dock auto-hide in System Settings → Desktop & Dock, or move the Dock off the parking edge."
-        case .horizontalDisplayArrangement:
-            "Arrange displays vertically or diagonally in System Settings → Displays so frames do not overlap."
-        case .settingsPersistenceBlocked:
-            "Resolve the reported file problem at \(configPath), then reload or restart OmniHW."
-        case .settingsInvalidRejected:
-            "Correct the reported value in \(configPath) and save the file to apply your settings."
-        case .configScriptFailed:
-            "Fix the reported problem and save the file."
-        case .configScriptShortcutConflict:
-            "To restore a Settings shortcut, remove the overlapping binding from init.luau."
-        case .flexRecipesAwaitingReview:
-            "Open Community from the status menu, select each recipe and choose Review…."
-        case .flexRecipeRegistryFailed:
-            "Fix flex/recipes.json in your config folder. The change applies when you save it."
-        }
     }
 }

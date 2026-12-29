@@ -92,7 +92,6 @@ extension NiriLayoutHandler {
         guard let controller else { return false }
         let mouse = controller.mouseEventHandler.state
         return engine.interactiveResize != nil
-            || mouse.isResizing
             || mouse.nativeResizeStart?.wasDragged == true
     }
 

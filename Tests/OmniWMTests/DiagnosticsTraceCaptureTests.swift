@@ -19,7 +19,6 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         }
         XCTAssertTrue(controller.isTraceCaptureActive)
         XCTAssertNotNil(controller.traceCaptureStatus.startedAt)
-        ShellNotificationTrace.record("test.capture.notification")
 
         guard case .noChange = await controller.toggleTraceCapture(desiredState: .active) else {
             return XCTFail("expected no change when already active")
@@ -31,8 +30,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         XCTAssertFalse(controller.isTraceCaptureActive)
         XCTAssertNil(controller.traceCaptureStatus.startedAt)
         let contents = try String(contentsOf: artifact.url, encoding: .utf8)
-        XCTAssertTrue(contents.contains("== Shell Notification Trace =="))
-        XCTAssertTrue(contents.contains("ev=test.capture.notification"))
+        XCTAssertFalse(contents.isEmpty)
     }
 
     @MainActor
@@ -44,11 +42,10 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         let report = RuntimeDiagnosticsReport.build(controller, traceLimit: 50)
 
         for header in [
-            "== OmniHW Diagnostics ==",
+            "== OmniPages Diagnostics ==",
             "== Active Issues ==",
             "== Space Topology ==",
             "== Native Fullscreen Placeholders ==",
-            "== Shell Notifications ==",
             "== Invariant Check ==",
             "== Multitouch Source ==",
             "== AX Frame State ==",
@@ -408,6 +405,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         }
 
         let contents = try String(contentsOf: artifact.url, encoding: .utf8)
+        XCTAssertFalse(contents.isEmpty)
         XCTAssertTrue(
             contents.contains("release-probe-sentinel"),
             "records must survive into the artifact, so cleanup cannot run before the final write"
@@ -533,6 +531,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         }
         XCTAssertFalse(controller.workspaceManager.scopeValidationRequested)
         let contents = try String(contentsOf: artifact.url, encoding: .utf8)
+        XCTAssertFalse(contents.isEmpty)
         let reports = ["== State At Start ==", "== State At End =="]
         let settings = contents.components(separatedBy: "== Invariant Check ==\n").dropFirst()
             .map { $0.components(separatedBy: "\n").first }

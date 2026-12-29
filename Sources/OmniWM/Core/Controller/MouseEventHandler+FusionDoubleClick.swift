@@ -64,9 +64,6 @@ extension MouseEventHandler {
             } else {
                 let candidate = lookUpFusionDoubleClickCandidate(at: location, in: pressed)
                 armed = candidate != nil
-                if pressed.hasEdgePeeks {
-                    strip?.doubleClick = .done(candidate)
-                }
             }
         }
         let armedAt: CGPoint? = armed ? location : nil
@@ -78,7 +75,6 @@ extension MouseEventHandler {
         guard Self.takesFusionDoubleClick(modifiers),
               !isInputSuppressed,
               !shouldBlockOwnWindowInput(at: location),
-              !state.isMoving, !state.isResizing,
               tapInputs.capturedInteractionButton == nil,
               liveDragSession?.carriedWindow == nil,
               let strip = pressedStrip(at: location)
@@ -103,16 +99,7 @@ extension MouseEventHandler {
 
     private struct FusionDoubleClickTarget {
         let handle: WindowHandle
-        let window: NiriWindow
-        let column: NiriContainer
         let workspaceId: WorkspaceDescriptor.ID
-        let orientation: Monitor.Orientation
-        let zone: FusionDoubleClickZone
-    }
-
-    func fusionDoubleClickCandidate(at location: CGPoint, in strip: PressedStrip) -> FusionDoubleClickCandidate? {
-        if case let .done(candidate) = strip.doubleClick { return candidate }
-        return lookUpFusionDoubleClickCandidate(at: location, in: strip)
     }
 
     private func lookUpFusionDoubleClickCandidate(
@@ -148,139 +135,26 @@ extension MouseEventHandler {
     private func fusionDoubleClickTarget(at location: CGPoint, in strip: PressedStrip) -> FusionDoubleClickTarget? {
         guard let candidate = lookUpFusionDoubleClickCandidate(at: location, in: strip),
               let handle = controller?.workspaceManager.handle(for: candidate.hit.window.token),
-              let column = candidate.engine.column(of: candidate.hit.window)
+              candidate.engine.column(of: candidate.hit.window) != nil,
+              candidate.hit.zone == .titleBar,
+              isTitleBarDoubleClick(on: candidate.hit.window.token, at: location)
         else { return nil }
-        if candidate.hit.zone == .titleBar, !isTitleBarDoubleClick(on: candidate.hit.window.token, at: location) {
-            return nil
-        }
-        if case .edge = candidate.hit.zone,
-           let topmost = topmostWindowIdProvider(location),
-           topmost != candidate.hit.window.token.windowId
-        {
-            return nil
-        }
         return FusionDoubleClickTarget(
             handle: handle,
-            window: candidate.hit.window,
-            column: column,
-            workspaceId: candidate.workspaceId,
-            orientation: candidate.orientation,
-            zone: candidate.hit.zone
+            workspaceId: candidate.workspaceId
         )
     }
 
     private func performFusionDoubleClick(on target: FusionDoubleClickTarget) {
-        guard let controller, let engine = controller.niriEngine else { return }
-        forgetDoubleClickSizesOfGoneColumns(engine: engine, in: target.workspaceId)
+        guard let controller else { return }
         let layout = controller.niriLayoutHandler
         let changeStart = layout.layoutChangeStart(in: target.workspaceId)
         defer { layout.recordLayoutChange(since: changeStart) }
-        switch target.zone {
-        case .titleBar:
-            layout.performWindowSizing(on: .window(target.handle)) { engine, window, context, viewport in
-                guard let column = engine.findColumn(containing: window, in: context.workspaceId) else { return nil }
-                guard engine.toggleColumnFullSpanAndBack(column, context: context, state: &viewport)
-                else { return nil }
-                return .containerPrimarySpanChanged
-            }
-        case let .edge(edge):
-            let isPrimary = target.orientation == .horizontal
-                ? edge == .left || edge == .right : edge == .bottom || edge == .top
-            if isPrimary {
-                stretchColumnFromDoubleClick(target, towardTrailingEdge: edge == .right || edge == .top)
-            } else if engine.projectedWindows(in: target.column, workspaceId: target.workspaceId).count > 1 {
-                toggleTabbedFromDoubleClick(target)
-            }
-        }
-    }
-
-    private func toggleTabbedFromDoubleClick(_ target: FusionDoubleClickTarget) {
-        guard let controller, let engine = controller.niriEngine else { return }
-        if !target.column.isTabbed {
-            controller.workspaceManager.withEngineMutationScope(in: target.workspaceId) {
-                engine.activateWindow(target.window.id, in: target.workspaceId)
-            }
-        }
-        controller.niriLayoutHandler.toggleColumnTabbed(target: .window(target.handle))
-    }
-
-    private func stretchColumnFromDoubleClick(_ target: FusionDoubleClickTarget, towardTrailingEdge: Bool) {
-        guard let controller else { return }
-        let columnId = target.column.id
-        controller.niriLayoutHandler
-            .performWindowSizing(on: .window(target.handle)) { engine, window, context, viewport in
-                guard let column = engine.findColumn(containing: window, in: context.workspaceId) else { return nil }
-                let horizontal = context.orientation == .horizontal
-                let span = horizontal ? column.settledWidth : column.settledHeight
-                if let stretch = state.fusionDoubleClickSpans[columnId],
-                   stretch.orientation == context.orientation, stretch.towardTrailingEdge == towardTrailingEdge,
-                   abs(stretch.stretch.span - span) < 1
-                {
-                    state.fusionDoubleClickSpans[columnId] = nil
-                    engine.stretchColumn(
-                        column,
-                        to: ColumnStretch(span: stretch.span, keptSideShift: -stretch.stretch.keptSideShift),
-                        towardTrailingEdge: towardTrailingEdge,
-                        context: context,
-                        state: &viewport
-                    )
-                    stretch.restoreSpecification(on: column)
-                    return .containerPrimarySpanChanged
-                }
-                guard let reach = engine.columnStretchToScreenEdge(
-                    column,
-                    towardTrailingEdge: towardTrailingEdge,
-                    context: context,
-                    state: viewport
-                ), reach.span > span + 1
-                else { return nil }
-                state.fusionDoubleClickSpans[columnId] = FusionDoubleClickSpan(
-                    workspaceId: context.workspaceId,
-                    orientation: context.orientation,
-                    towardTrailingEdge: towardTrailingEdge,
-                    span: span,
-                    spec: horizontal ? column.width : column.height,
-                    presetIndex: horizontal ? column.presetWidthIdx : nil,
-                    hadManualSpan: horizontal
-                        ? column.hasManualSingleWindowWidthOverride : column.hasManualSingleWindowHeightOverride,
-                    stretch: reach
-                )
-                engine.stretchColumn(
-                    column,
-                    to: reach,
-                    towardTrailingEdge: towardTrailingEdge,
-                    context: context,
-                    state: &viewport
-                )
-                return .containerPrimarySpanChanged
-            }
-    }
-
-    private func forgetDoubleClickSizesOfGoneColumns(engine: NiriLayoutEngine, in workspaceId: WorkspaceDescriptor.ID) {
-        state.fusionDoubleClickSpans = state.fusionDoubleClickSpans.filter {
-            $0.value.workspaceId != workspaceId || engine.findNode(by: $0.key, in: workspaceId) is NiriContainer
-        }
-    }
-}
-
-struct FusionDoubleClickSpan {
-    let workspaceId: WorkspaceDescriptor.ID
-    let orientation: Monitor.Orientation
-    let towardTrailingEdge: Bool
-    let span: CGFloat
-    let spec: ProportionalSize
-    let presetIndex: Int?
-    let hadManualSpan: Bool
-    let stretch: ColumnStretch
-
-    func restoreSpecification(on column: NiriContainer) {
-        if orientation == .horizontal {
-            column.width = spec
-            column.presetWidthIdx = presetIndex
-            column.hasManualSingleWindowWidthOverride = hadManualSpan
-        } else {
-            column.height = spec
-            column.hasManualSingleWindowHeightOverride = hadManualSpan
+        layout.performWindowSizing(on: .window(target.handle)) { engine, window, context, viewport in
+            guard let column = engine.findColumn(containing: window, in: context.workspaceId) else { return nil }
+            guard engine.toggleColumnFullSpanAndBack(column, context: context, state: &viewport)
+            else { return nil }
+            return .containerPrimarySpanChanged
         }
     }
 }

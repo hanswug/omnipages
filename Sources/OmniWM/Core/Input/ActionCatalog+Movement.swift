@@ -41,22 +41,6 @@ extension ActionCatalog {
     static func appendWindowReorderBindings(_ specs: inout [ActionSpec]) {
         specs.append(contentsOf: [
             action(
-                id: "moveWindowDown",
-                command: .windowMovement(.down),
-                category: .move,
-                binding: .unassigned,
-                visibility: .advanced,
-                keywords: ["move", "reorder", "group", "tab", "column", "container"]
-            ),
-            action(
-                id: "moveWindowUp",
-                command: .windowMovement(.up),
-                category: .move,
-                binding: .unassigned,
-                visibility: .advanced,
-                keywords: ["move", "reorder", "group", "tab", "column", "container"]
-            ),
-            action(
                 id: "moveWindowDownOrToWorkspaceDown",
                 command: .windowMovement(.downOrToWorkspaceDown),
                 category: .move,
@@ -88,22 +72,6 @@ extension ActionCatalog {
                 category: .move,
                 binding: .unassigned,
                 visibility: .unassignable
-            ),
-            action(
-                id: "consumeWindowIntoColumn",
-                command: .windowMovement(.consumeIntoColumn),
-                category: .move,
-                binding: .unassigned,
-                visibility: .advanced,
-                keywords: ["consume", "pull", "next column", "focused column"]
-            ),
-            action(
-                id: "expelWindowFromColumn",
-                command: .windowMovement(.expelFromColumn),
-                category: .move,
-                binding: .unassigned,
-                visibility: .advanced,
-                keywords: ["expel", "push", "bottom window", "new column"]
             )
         ])
     }

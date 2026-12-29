@@ -44,10 +44,6 @@ class NiriRoot: NiriContainer {
         return project(_cachedColumns)
     }
 
-    var cachedProjectedColumns: [NiriProjectedColumn]? {
-        _cachedProjectedColumns
-    }
-
     var projectedColumns: [NiriProjectedColumn] {
         if let cached = _cachedProjectedColumns { return cached }
         let result = columns.enumerated().map {

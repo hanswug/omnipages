@@ -35,8 +35,8 @@ final class PresentationActionContractTests: XCTestCase {
 
     func testPresentationRegistrationKeepsInterleavedWorkspaceLayoutOrder() {
         let expectedTail = [
-            "toggleWorkspaceBarVisibility", "toggleHiddenBarPanel", "toggleQuakeTerminal",
-            "toggleWorkspaceLayout", "toggleOverview", "toggleSystemStats", "cycleWorkspacePadding",
+            "toggleWorkspaceBarVisibility",
+            "toggleWorkspaceLayout", "toggleOverview", "cycleWorkspacePadding",
             "cycleFocusFeedback", "sizeAndCenterFloatingWindow", "centerFloatingWindow",
             "centerFloatingWindowAtBottom"
         ]
@@ -45,9 +45,6 @@ final class PresentationActionContractTests: XCTestCase {
             ActionCatalog.spec(for: "toggleOverview")?.keywords,
             ["overview", "Toggle Overview", "toggleOverview"]
         )
-        XCTAssertEqual(ActionCatalog.spec(for: "toggleHiddenBarPanel")?.keywords, [
-            "hidden bar", "icons", "menu bar", "Toggle Hidden Icons Panel", "toggleHiddenBarPanel"
-        ])
     }
 
     func testSavedPresentationBindingsEncodeOnlyActionIDAndTrigger() throws {
@@ -119,31 +116,10 @@ private struct PresentationExpectation {
                 binding: KeyBinding(keyCode: UInt32(kVK_ANSI_O), modifiers: UInt32(optionKey | shiftKey))
             ),
             PresentationExpectation(
-                ipc: .systemStats,
-                command: .presentation(.systemStats),
-                id: "toggleSystemStats",
-                title: "Toggle System Stats",
-                binding: .unassigned
-            ),
-            PresentationExpectation(
-                ipc: .quakeTerminal,
-                command: .presentation(.quakeTerminal),
-                id: "toggleQuakeTerminal",
-                title: "Toggle Quake Terminal",
-                binding: KeyBinding(keyCode: UInt32(kVK_ANSI_Grave), modifiers: UInt32(optionKey))
-            ),
-            PresentationExpectation(
                 ipc: .workspaceBar,
                 command: .presentation(.workspaceBar),
                 id: "toggleWorkspaceBarVisibility",
                 title: "Toggle Workspace Bar",
-                binding: .unassigned
-            ),
-            PresentationExpectation(
-                ipc: .hiddenBar,
-                command: .presentation(.hiddenBar),
-                id: "toggleHiddenBarPanel",
-                title: "Toggle Hidden Icons Panel",
                 binding: .unassigned
             )
         ]

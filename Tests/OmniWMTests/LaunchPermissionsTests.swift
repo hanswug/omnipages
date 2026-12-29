@@ -11,6 +11,8 @@ final class LaunchPermissionsTests: XCTestCase {
         var inputMonitoringGranted = false
         var screenRecordingGranted = false
         var requested: [LaunchPermissionKind] = []
+        var opened: [URL?] = []
+        var screenRecordingUndecided = false
     }
 
     func testRequiredPermissionMatrix() {
@@ -31,9 +33,11 @@ final class LaunchPermissionsTests: XCTestCase {
 
     func testAccessibilityIsRequiredForAllApps() throws {
         guard #available(macOS 27.3, *) else { return }
-        let allApps = try XCTUnwrap(AccessibilityAccess.allApps)
         let options = AccessibilityAccess.options(prompts: false) as NSDictionary
-        XCTAssertEqual(options[allApps.option] as? String, allApps.target)
+        XCTAssertEqual(
+            options[kAXTrustedCheckOptionTargetBundleIdentifier as String] as? String,
+            kAXTrustedCheckTargetAllApplications as String
+        )
     }
 
     func testScreenRecordingIsOptional() {
@@ -73,11 +77,34 @@ final class LaunchPermissionsTests: XCTestCase {
 
         model.request(.inputMonitoring)
         XCTAssertEqual(state.requested, [.inputMonitoring])
+        XCTAssertEqual(state.opened, [LaunchPermissionKind.inputMonitoring.settingsURL])
         XCTAssertFalse(model.snapshot.inputMonitoringGranted)
 
         state.inputMonitoringGranted = true
         model.refresh()
         XCTAssertTrue(model.snapshot.inputMonitoringGranted)
+    }
+
+    func testEveryPermissionsButtonListsTheAppAndShowsExactlyOneThing() {
+        for kind in LaunchPermissionKind.allCases {
+            for undecided in [false, true] {
+                let state = State()
+                state.screenRecordingUndecided = undecided
+                let model = LaunchPermissionsModel(environment: environment(state), runtimeState: runtimeState())
+                let appleShowsItsDialog = kind == .screenRecording && undecided
+
+                model.request(kind)
+
+                XCTAssertEqual(state.requested, [kind])
+                XCTAssertEqual(state.opened, appleShowsItsDialog ? [] : [kind.settingsURL], "\(kind) \(undecided)")
+            }
+        }
+    }
+
+    func testTheWelcomeWindowUsesTheNamesOnScreen() {
+        XCTAssertEqual(LaunchPermissionKind.accessibility.title, "System & App Protection Override")
+        XCTAssertTrue(LaunchPermissionKind.accessibility.detail.contains("Control Your Entire Mac and All Apps"))
+        XCTAssertTrue(LaunchPermissionKind.accessibility.detail.contains(AccessibilityAccess.remedy))
     }
 
     func testPrimaryActionDescribesOptionalDegradation() {
@@ -90,7 +117,7 @@ final class LaunchPermissionsTests: XCTestCase {
 
         state.screenRecordingGranted = true
         model.refresh()
-        XCTAssertEqual(model.primaryActionTitle, "Start OmniHW")
+        XCTAssertEqual(model.primaryActionTitle, "Start OmniPages")
     }
 
     func testConfirmStartPersistsDeclineOnlyOnceRequiredPermissionsAreGranted() {
@@ -131,7 +158,9 @@ final class LaunchPermissionsTests: XCTestCase {
             inputMonitoringGranted: { state.inputMonitoringGranted },
             requestInputMonitoring: { state.requested.append(.inputMonitoring) },
             screenRecordingGranted: { state.screenRecordingGranted },
-            requestScreenRecording: { state.requested.append(.screenRecording) }
+            requestScreenRecording: { state.requested.append(.screenRecording) },
+            openSettings: { state.opened.append($0) },
+            macOSWillAskForScreenRecording: { state.screenRecordingUndecided }
         )
     }
 }

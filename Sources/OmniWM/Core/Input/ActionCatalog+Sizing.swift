@@ -30,30 +30,34 @@ extension ActionCatalog {
             action(
                 id: "cycleWindowPrimarySpanForward",
                 command: .sizing(.cycleWindowPrimarySpanForward),
-                category: .column,
+                category: .layout,
                 binding: .unassigned,
-                visibility: .advanced
+                visibility: .advanced,
+                keywords: ["Cycle Window Primary Span Forward", "width", "resize", "preset"]
             ),
             action(
                 id: "cycleWindowPrimarySpanBackward",
                 command: .sizing(.cycleWindowPrimarySpanBackward),
-                category: .column,
+                category: .layout,
                 binding: .unassigned,
-                visibility: .advanced
+                visibility: .advanced,
+                keywords: ["Cycle Window Primary Span Backward", "width", "resize", "preset"]
             ),
             action(
                 id: "cycleWindowSecondarySpanForward",
                 command: .sizing(.cycleWindowSecondarySpanForward),
-                category: .column,
+                category: .layout,
                 binding: .unassigned,
-                visibility: .advanced
+                visibility: .advanced,
+                keywords: ["Cycle Window Secondary Span Forward", "height", "resize", "preset"]
             ),
             action(
                 id: "cycleWindowSecondarySpanBackward",
                 command: .sizing(.cycleWindowSecondarySpanBackward),
-                category: .column,
+                category: .layout,
                 binding: .unassigned,
-                visibility: .advanced
+                visibility: .advanced,
+                keywords: ["Cycle Window Secondary Span Backward", "height", "resize", "preset"]
             )
         ])
     }

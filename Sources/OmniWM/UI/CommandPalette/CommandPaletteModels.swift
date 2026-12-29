@@ -49,11 +49,3 @@ struct CommandPaletteFocusTarget {
     let focusedWindow: AXUIElement?
     let focusedWindowID: CGWindowID?
 }
-
-enum CommandPaletteSelectionID: Hashable {
-    case command(String)
-}
-
-enum CommandPaletteSelectionTrigger: Equatable {
-    case primary
-}

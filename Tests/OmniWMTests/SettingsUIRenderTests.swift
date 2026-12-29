@@ -31,7 +31,6 @@ import XCTest
             let directory: URL
             let settings: SettingsStore
             let controller: WMController
-            let corners: GlobalWindowCornerPreferences
 
             init() throws {
                 directory = FileManager.default.temporaryDirectory
@@ -62,9 +61,6 @@ import XCTest
                     ownedWindowRegistry: OwnedWindowRegistry()
                 )
                 controller.workspaceBarManager.setup(controller: controller, settings: settings)
-                corners = GlobalWindowCornerPreferences(operations: .init(
-                    copyMultiple: { [:] }, setMultiple: { _, _ in }, synchronize: { true }, isForced: { _ in false }
-                ))
             }
 
             func prepare() async throws {
@@ -101,7 +97,6 @@ import XCTest
                         SettingsView(
                             settings: fixture.settings,
                             controller: fixture.controller,
-                            windowCornerPreferences: fixture.corners,
                             navigation: navigation
                         ),
                         fixture: fixture, windowClass: windowClass, section: .launcher,
@@ -160,7 +155,7 @@ import XCTest
                         navigation.section = section
                         let root = SettingsView(
                             settings: fixture.settings, controller: fixture.controller,
-                            windowCornerPreferences: fixture.corners, navigation: navigation
+                            navigation: navigation
                         )
                         try await render(
                             root, fixture: fixture, windowClass: windowClass,
@@ -197,7 +192,7 @@ import XCTest
                     navigation.section = .network
                     let root = SettingsView(
                         settings: fixture.settings, controller: fixture.controller,
-                        windowCornerPreferences: fixture.corners, navigation: navigation
+                        navigation: navigation
                     )
                     try await render(
                         root, fixture: fixture, windowClass: windowClass, section: .network,
@@ -266,7 +261,7 @@ import XCTest
                     navigation.searchText = "island"
                     let root = SettingsView(
                         settings: fixture.settings, controller: fixture.controller,
-                        windowCornerPreferences: fixture.corners, navigation: navigation
+                        navigation: navigation
                     )
                     try await render(
                         root, fixture: fixture, windowClass: windowClass,
@@ -283,55 +278,6 @@ import XCTest
             await fixture.close()
         }
 
-        func testUnappliedGestureProposalStaysCurrentWhileItsTabIsHidden() async throws {
-            try requireNativeRendering()
-            let fixture = try Fixture()
-            try await fixture.prepare()
-            do {
-                let gestures = fixture.settings.gestures
-                gestures.scrollEnabled = true
-                gestures.fingerCount = .three
-                gestures.workspaceSwipeEnabled = false
-                gestures.overviewGestureEnabled = true
-                gestures.overviewGestureFingerCount = .four
-                gestures.windowMoveEnabled = false
-                gestures.windowResizeEnabled = false
-                let editor = GestureAssignmentEditor()
-                editor.submit(
-                    .init(action: .move, change: .enabled(true)),
-                    settings: fixture.settings,
-                    monitors: Monitor.current()
-                )
-                XCTAssertNotNil(editor.proposal)
-                let navigation = SettingsNavigationModel()
-                navigation.section = .mouseTrackpad
-                let root = MouseTrackpadSettingsTab(
-                    settings: fixture.settings, controller: fixture.controller, gestureEditor: editor
-                ).environment(navigation)
-                try await render(
-                    root, fixture: fixture, windowClass: windowClasses[1], name: "gesture-proposal-tab-round-trip",
-                    requiredText: ["Cancel"],
-                    beforeCapture: { _ in
-                        let window = try XCTUnwrap(
-                            NSApp.windows
-                                .first { $0.isVisible && $0.title == "OmniHW Settings" }
-                        )
-                        navigation.selectTab("mouse")
-                        await self.display(window, appearance: window.effectiveAppearance)
-                        gestures.dwindleGroupDragAcrossDisplays = .window
-                        await self.display(window, appearance: window.effectiveAppearance)
-                        navigation.selectTab("trackpad")
-                        await self.display(window, appearance: window.effectiveAppearance)
-                    }
-                )
-                XCTAssertEqual(editor.proposal?.refreshed, true)
-            } catch {
-                await fixture.close()
-                throw error
-            }
-            await fixture.close()
-        }
-
         func testTabKeepsItsScrollPositionAcrossTabSwitches() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
@@ -341,7 +287,7 @@ import XCTest
                 navigation.request(SettingsRoute(section: .layouts, tab: "niri"))
                 let root = SettingsView(
                     settings: fixture.settings, controller: fixture.controller,
-                    windowCornerPreferences: fixture.corners, navigation: navigation
+                    navigation: navigation
                 )
                 try await render(
                     root, fixture: fixture, windowClass: windowClasses[1], name: "settings-tab-scroll-round-trip",
@@ -352,7 +298,7 @@ import XCTest
                         }
                         let window = try XCTUnwrap(
                             NSApp.windows
-                                .first { $0.isVisible && $0.title == "OmniHW Settings" }
+                                .first { $0.isVisible && $0.title == "OmniPages Settings" }
                         )
                         let content = try XCTUnwrap(window.contentView)
                         let scroll = try XCTUnwrap(scrollViews(in: content).first { view in
@@ -401,7 +347,7 @@ import XCTest
                         navigation.searchText = destination.search
                         let root = SettingsView(
                             settings: fixture.settings, controller: fixture.controller,
-                            windowCornerPreferences: fixture.corners, navigation: navigation
+                            navigation: navigation
                         )
                         let name = "settings-open-\(destination.route.section.rawValue)-\(windowClass.suffix)"
                         try await render(
@@ -444,7 +390,7 @@ import XCTest
             )
             let window = NSWindow(contentViewController: hostingController)
             window.styleMask = [.titled, .closable, .resizable]
-            window.title = "OmniHW Settings"
+            window.title = "OmniPages Settings"
             window.animationBehavior = .none
             window.hasShadow = false
             window.setContentSize(windowClass.size)
@@ -588,7 +534,7 @@ import XCTest
             request.recognitionLevel = .accurate
             request.recognitionLanguages = ["en-US"]
             request.usesLanguageCorrection = true
-            request.customWords = ["OmniHW", "Niri", "Dwindle", "Luau", "OmniShell"]
+            request.customWords = ["OmniPages", "Niri", "Dwindle", "Luau", "OmniShell"]
             try VNImageRequestHandler(cgImage: image).perform([request])
             return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
         }
@@ -664,12 +610,10 @@ import XCTest
             case .monitors: "Arrangement"
             case .appRules: "Add Rule"
             case .overview: "Enable Overview"
-            case .hotkeys: "System Hyper Trigger"
+            case .hotkeys: "Hyper Key Modifiers"
             case .mouseTrackpad: "Trackpad"
             case .commandPalette: "Enable Unified Search"
             case .launcher: "Saved Entries"
-            case .quakeTerminal: "Enable Quake Terminal"
-            case .diagnostics: "Health"
             case .advanced: "Reveal Settings File"
             }
         }

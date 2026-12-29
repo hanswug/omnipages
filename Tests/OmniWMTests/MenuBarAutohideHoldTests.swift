@@ -61,170 +61,6 @@ final class MenuBarAutohideHoldTests: XCTestCase {
         }
     }
 
-    func testMenuAccessJournalsFullVisibilityChangeAndRestoresAllOriginalPreferences() {
-        for preference in [nil, false, true] {
-            let menuBar = FakeMenuBarAutohide()
-            menuBar.preference = preference
-            let state = store()
-            state.menuBarHideHold = nil
-            let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-
-            XCTAssertTrue(hold.setMenuAccess(true))
-            XCTAssertTrue(hold.setMenuAccess(true))
-            XCTAssertFalse(menuBar.nativeAutohide)
-            XCTAssertEqual(menuBar.preference, false)
-            XCTAssertEqual(store().menuBarHideHold, MenuBarHideHold(previous: preference, temporarilyVisible: true))
-            XCTAssertTrue(hold.setMenuAccess(false))
-            XCTAssertTrue(hold.setMenuAccess(false))
-
-            XCTAssertEqual(menuBar.nativeAutohide, preference == true)
-            XCTAssertEqual(menuBar.preference, preference)
-            XCTAssertEqual(menuBar.calls, [false, preference])
-            XCTAssertNil(store().menuBarHideHold)
-        }
-    }
-
-    func testMenuAccessStaysRevealedUntilEveryOwnerReleases() {
-        let menuBar = FakeMenuBarAutohide()
-        menuBar.preference = true
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: store())
-
-        XCTAssertTrue(hold.setMenuAccess(true, for: .hiddenBar))
-        XCTAssertTrue(hold.setMenuAccess(true, for: .notifications))
-        XCTAssertTrue(hold.setMenuAccess(false, for: .hiddenBar))
-        XCTAssertEqual(menuBar.preference, false)
-        XCTAssertTrue(hold.setMenuAccess(false, for: .notifications))
-
-        XCTAssertEqual(menuBar.preference, true)
-        XCTAssertEqual(menuBar.calls, [false, true])
-    }
-
-    func testFailedMenuAccessRestoreIsRetriedByTheNextUpdate() {
-        let menuBar = FakeMenuBarAutohide()
-        menuBar.preference = true
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: store())
-
-        XCTAssertTrue(hold.setMenuAccess(true, for: .notifications))
-        menuBar.succeeds = false
-        XCTAssertFalse(hold.setMenuAccess(false, for: .notifications))
-        XCTAssertEqual(menuBar.preference, false)
-
-        menuBar.succeeds = true
-        hold.update(hiding: false)
-
-        XCTAssertEqual(menuBar.preference, true)
-        XCTAssertEqual(menuBar.calls, [false, true, true])
-    }
-
-    func testMenuAccessPreservesOriginalPreferenceAcrossPersistentHideAndTemporaryVisibility() {
-        let menuBar = FakeMenuBarAutohide()
-        let state = store()
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-        hold.update(hiding: true)
-        XCTAssertTrue(hold.setMenuAccess(true))
-        XCTAssertEqual(state.menuBarHideHold, MenuBarHideHold(previous: false, temporarilyVisible: true))
-        XCTAssertEqual(menuBar.preference, false)
-        hold.update(hiding: false)
-        XCTAssertEqual(menuBar.calls, [true, false])
-        XCTAssertFalse(menuBar.nativeAutohide)
-        XCTAssertEqual(state.menuBarHideHold, MenuBarHideHold(previous: false, temporarilyVisible: true))
-        hold.update(hiding: true)
-        XCTAssertEqual(menuBar.calls, [true, false])
-        XCTAssertFalse(menuBar.nativeAutohide)
-        XCTAssertEqual(state.menuBarHideHold, MenuBarHideHold(previous: false, temporarilyVisible: true))
-        XCTAssertTrue(hold.setMenuAccess(false))
-
-        XCTAssertTrue(menuBar.nativeAutohide)
-        XCTAssertEqual(menuBar.preference, true)
-        XCTAssertEqual(menuBar.calls, [true, false, true])
-        XCTAssertEqual(state.menuBarHideHold, MenuBarHideHold(previous: false))
-        hold.update(hiding: false)
-        XCTAssertEqual(menuBar.calls, [true, false, true, false])
-        XCTAssertNil(state.menuBarHideHold)
-    }
-
-    func testExternalPreferenceChangeDuringMenuAccessSupersedesUnchangedBarPolicy() {
-        for external in [nil, true] {
-            let menuBar = FakeMenuBarAutohide()
-            let state = store()
-            state.menuBarHideHold = nil
-            let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-            hold.update(hiding: true)
-            XCTAssertTrue(hold.setMenuAccess(true))
-            menuBar.preference = external
-            hold.update(hiding: true)
-            XCTAssertTrue(hold.setMenuAccess(false))
-
-            XCTAssertEqual(menuBar.nativeAutohide, external == true)
-            XCTAssertEqual(menuBar.preference, external)
-            XCTAssertEqual(menuBar.calls, [true, false, external])
-            XCTAssertNil(state.menuBarHideHold)
-        }
-    }
-
-    func testNewBarHideRequestAfterExternalChangeDuringMenuAccessStillApplies() {
-        let menuBar = FakeMenuBarAutohide()
-        let state = store()
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-        hold.update(hiding: false)
-        XCTAssertTrue(hold.setMenuAccess(true))
-        menuBar.preference = nil
-        hold.update(hiding: true)
-        XCTAssertTrue(hold.setMenuAccess(false))
-
-        XCTAssertEqual(menuBar.preference, true)
-        XCTAssertEqual(menuBar.calls, [false, true])
-        XCTAssertEqual(state.menuBarHideHold, MenuBarHideHold(previous: nil))
-    }
-
-    func testPolicyChangesWaitForMenuAccessAndApplyLatestValueWithoutDuplicateNativeWrite() {
-        let menuBar = FakeMenuBarAutohide()
-        let state = store()
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-        hold.update(hiding: true)
-        XCTAssertTrue(hold.setMenuAccess(true))
-        hold.update(hiding: false)
-        XCTAssertFalse(menuBar.nativeAutohide)
-        XCTAssertEqual(menuBar.calls, [true, false])
-        XCTAssertEqual(state.menuBarHideHold, MenuBarHideHold(previous: false, temporarilyVisible: true))
-        XCTAssertTrue(hold.setMenuAccess(false))
-        XCTAssertEqual(menuBar.calls, [true, false, false])
-        XCTAssertFalse(menuBar.nativeAutohide)
-        XCTAssertNil(state.menuBarHideHold)
-    }
-
-    func testEnablingFullWidthDuringMenuAccessWaitsUntilRelease() {
-        let menuBar = FakeMenuBarAutohide()
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: store())
-        hold.update(hiding: false)
-        XCTAssertTrue(hold.setMenuAccess(true))
-        hold.update(hiding: true)
-        XCTAssertEqual(menuBar.calls, [false])
-        XCTAssertFalse(menuBar.nativeAutohide)
-        XCTAssertTrue(hold.setMenuAccess(false))
-
-        XCTAssertEqual(menuBar.calls, [false, true])
-        XCTAssertTrue(menuBar.nativeAutohide)
-    }
-
-    func testFailedMenuAccessDoesNotOwnAccessOrDeferSubsequentPolicy() {
-        let menuBar = FakeMenuBarAutohide()
-        menuBar.preference = true
-        let state = store()
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-        menuBar.succeeds = false
-
-        XCTAssertFalse(hold.setMenuAccess(true))
-        XCTAssertEqual(menuBar.preference, true)
-        XCTAssertEqual(menuBar.calls, [false])
-        XCTAssertNil(state.menuBarHideHold)
-        XCTAssertTrue(hold.setMenuAccess(false))
-        menuBar.succeeds = true
-        menuBar.preference = false
-        hold.update(hiding: true)
-        XCTAssertEqual(menuBar.calls, [false, true])
-    }
-
     func testStartupRestoresInterruptedMenuAccessBeforeApplyingCurrentBarPolicy() {
         for previous in [nil, false, true] {
             let menuBar = FakeMenuBarAutohide()
@@ -253,24 +89,6 @@ final class MenuBarAutohideHoldTests: XCTestCase {
 
         XCTAssertEqual(menuBar.preference, true)
         XCTAssertEqual(menuBar.calls, [true])
-        XCTAssertNil(store().menuBarHideHold)
-    }
-
-    func testFailedVisibilityChangeThatWritesPreferenceRestoresThePreviousPolicy() {
-        let menuBar = FakeMenuBarAutohide()
-        let state = store()
-        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
-        hold.update(hiding: true)
-        menuBar.succeeds = false
-        menuBar.writesWhenFailing = true
-
-        XCTAssertFalse(hold.setMenuAccess(true))
-        XCTAssertEqual(menuBar.calls, [true, false, true])
-        XCTAssertEqual(menuBar.preference, true)
-        XCTAssertEqual(store().menuBarHideHold, MenuBarHideHold(previous: false))
-        menuBar.succeeds = true
-        hold.update(hiding: false)
-        XCTAssertEqual(menuBar.preference, false)
         XCTAssertNil(store().menuBarHideHold)
     }
 
@@ -441,16 +259,12 @@ final class MenuBarAutohideHoldTests: XCTestCase {
                 state.menuBarHideHold = nil
                 let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
 
-                hold.update(hiding: WorkspaceBarManager.hidesMenuBar(settings.resolved(for: monitor)))
+                hold.update(hiding: MenuBarAutohideHold.hidesMenuBar(settings.resolved(for: monitor)))
 
                 XCTAssertEqual(menuBar.preference, preference, "\(position)")
                 XCTAssertEqual(menuBar.nativeAutohide, preference == true, "\(position)")
                 XCTAssertTrue(menuBar.calls.isEmpty, "\(position)")
                 XCTAssertNil(state.menuBarHideHold, "\(position)")
-                XCTAssertFalse(
-                    WorkspaceBarManager.coversAppMenus(settings.resolved(for: monitor), menuBarHidden: false),
-                    "\(position)"
-                )
             }
         }
     }
@@ -477,11 +291,11 @@ final class MenuBarAutohideHoldTests: XCTestCase {
                 let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
 
                 settings.position = .overlappingMenuBar
-                hold.update(hiding: WorkspaceBarManager.hidesMenuBar(settings.resolved(for: monitor)))
+                hold.update(hiding: MenuBarAutohideHold.hidesMenuBar(settings.resolved(for: monitor)))
                 XCTAssertTrue(menuBar.nativeAutohide, "\(position)")
 
                 settings.position = position
-                hold.update(hiding: WorkspaceBarManager.hidesMenuBar(settings.resolved(for: monitor)))
+                hold.update(hiding: MenuBarAutohideHold.hidesMenuBar(settings.resolved(for: monitor)))
 
                 XCTAssertEqual(menuBar.preference, preference, "\(position)")
                 XCTAssertEqual(menuBar.nativeAutohide, preference == true, "\(position)")
@@ -511,7 +325,7 @@ final class MenuBarAutohideHoldTests: XCTestCase {
         )
         let settings = WorkspaceBarSettings()
         func hides(on monitor: Monitor) -> Bool {
-            WorkspaceBarManager.hidesMenuBar(settings.resolved(for: monitor))
+            MenuBarAutohideHold.hidesMenuBar(settings.resolved(for: monitor))
         }
         XCTAssertFalse(hides(on: plain))
         settings.fullWidth = true
@@ -529,151 +343,5 @@ final class MenuBarAutohideHoldTests: XCTestCase {
             XCTAssertFalse(hides(on: notched), "\(position)")
             settings.fullWidth = true
         }
-    }
-
-    func testSideBarKeepsItsMenuButtonsWhenAnotherDisplayHidesTheMenuBar() {
-        let top = Monitor(
-            id: .init(displayId: 7),
-            displayId: 7,
-            frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
-            visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 950),
-            hasNotch: false,
-            name: "Plain"
-        )
-        let side = Monitor(
-            id: .init(displayId: 10),
-            displayId: 10,
-            frame: CGRect(x: 1512, y: 0, width: 1512, height: 982),
-            visibleFrame: CGRect(x: 1512, y: 0, width: 1512, height: 950),
-            hasNotch: false,
-            name: "Side"
-        )
-        let topBar = WorkspaceBarSettings()
-        topBar.fullWidth = true
-        topBar.position = .overlappingMenuBar
-        let sideBar = WorkspaceBarSettings()
-        sideBar.fullWidth = true
-        sideBar.position = .left
-
-        let topResolved = topBar.resolved(for: top)
-        let sideResolved = sideBar.resolved(for: side)
-        XCTAssertTrue(WorkspaceBarManager.hidesMenuBar(topResolved))
-        XCTAssertFalse(WorkspaceBarManager.hidesMenuBar(sideResolved))
-
-        let menuBarHidden = WorkspaceBarManager.hidesMenuBar(topResolved)
-            || WorkspaceBarManager.hidesMenuBar(sideResolved)
-        XCTAssertTrue(menuBarHidden)
-        XCTAssertTrue(WorkspaceBarManager.coversAppMenus(sideResolved, menuBarHidden: menuBarHidden))
-
-        let snapshot = WorkspaceBarSnapshot(
-            projection: .init(items: [], scratchpads: []), backgroundOpacity: 1, barHeight: 60
-        )
-        XCTAssertTrue(
-            ShellBarStyle(sideResolved, settings: sideBar, snapshot: snapshot, menuBarHidden: menuBarHidden)
-                .hidesMenuBar
-        )
-
-        XCTAssertFalse(WorkspaceBarManager.coversAppMenus(sideResolved, menuBarHidden: false))
-    }
-
-    func testABarFillingLeftOfTheNotchCoversTheAppMenusButKeepsTheMenuBar() {
-        let notched = Monitor(
-            id: .init(displayId: 9),
-            displayId: 9,
-            frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
-            visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 950),
-            hasNotch: true,
-            notchRange: 656 ... 856,
-            name: "Notched"
-        )
-        let settings = WorkspaceBarSettings()
-        settings.notchMode = .fillLeftOfNotch
-        XCTAssertFalse(WorkspaceBarManager.hidesMenuBar(settings.resolved(for: notched)))
-        XCTAssertTrue(WorkspaceBarManager.coversAppMenus(settings.resolved(for: notched), menuBarHidden: false))
-        settings.notchMode = .rightOfNotch
-        XCTAssertFalse(WorkspaceBarManager.coversAppMenus(settings.resolved(for: notched), menuBarHidden: false))
-        settings.fullWidth = true
-        let fullWidthResolved = settings.resolved(for: notched)
-        XCTAssertTrue(
-            WorkspaceBarManager.coversAppMenus(
-                fullWidthResolved, menuBarHidden: WorkspaceBarManager.hidesMenuBar(fullWidthResolved)
-            )
-        )
-    }
-
-    func testABarOverTheMenuBarStaysAboveNativeMenusUnlessItsLevelIsBelowThem() {
-        let monitor = Monitor(
-            id: .init(displayId: 7),
-            displayId: 7,
-            frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
-            visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
-            hasNotch: false,
-            name: "Hidden menu bar"
-        )
-        let settings = WorkspaceBarSettings()
-        settings.fullWidth = true
-        let island = WorkspaceBarIslandPanel(
-            panel: WorkspaceBarPanel.defaultPanel(),
-            rootView: WorkspaceBarView(
-                model: WorkspaceBarModel(snapshot: WorkspaceBarSnapshot(
-                    projection: WorkspaceBarProjection(items: [], scratchpads: []),
-                    backgroundOpacity: 0.1,
-                    barHeight: 24
-                )),
-                motionPolicy: MotionPolicy(animationsEnabled: false)
-            ),
-            resolved: settings.resolved(for: monitor),
-            monitor: monitor,
-            appearance: nil
-        )
-        defer { island.panel.close() }
-        XCTAssertGreaterThan(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue)
-        settings.windowLevel = .status
-        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue + 1)
-        settings.windowLevel = .floating
-        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level, .floating)
-        settings.windowLevel = .popup
-        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level, .popUpMenu)
-        settings.position = .bottom
-        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level, .popUpMenu)
-
-        settings.position = .overlappingMenuBar
-        let resolved = settings.resolved(for: monitor)
-        let frame = WorkspaceBarGeometry.resolve(monitor: monitor, resolved: resolved, isVisible: true)
-            .frame(fittingLength: 0, monitor: monitor, resolved: resolved)
-        XCTAssertEqual(frame, CGRect(x: 0, y: 958, width: 1512, height: 24))
-
-        settings.windowLevel = .floating
-        settings.fullWidth = false
-        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level, .floating)
-
-        settings.fullWidth = true
-        for position in [WorkspaceBarPosition.belowMenuBar, .bottom, .left, .right] {
-            settings.position = position
-            island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-            XCTAssertEqual(island.panel.level, .floating, "\(position)")
-        }
-
-        settings.position = .overlappingMenuBar
-        settings.fullWidthNotchMode = .moveBelowMenuBar
-        settings.windowLevel = .status
-        let notched = Monitor(
-            id: .init(displayId: 8),
-            displayId: 8,
-            frame: monitor.frame,
-            visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 950),
-            hasNotch: true,
-            notchRange: 656 ... 856,
-            name: "Notched"
-        )
-        island.applySettings(resolved: settings.resolved(for: notched), monitor: notched)
-        XCTAssertEqual(island.panel.level, .statusBar)
-        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue + 1)
     }
 }

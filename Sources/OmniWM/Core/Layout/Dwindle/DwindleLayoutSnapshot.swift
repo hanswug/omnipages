@@ -14,25 +14,10 @@ struct DwindleLayoutSnapshot {
         let tileId: DwindleTileId?
         let members: Range<Int>
         let active: WindowToken?
-        let expansion: DwindleEdgeExpansion?
 
         func restoreSplit(to node: DwindleNode) {
             guard let orientation else { return }
             if node.splitRatio != ratio { node.kind = .split(orientation: orientation, ratio: ratio) }
-            if !hasSameExpansion(as: node.edgeExpansion) { node.edgeExpansion = expansion }
-        }
-
-        private func hasSameExpansion(as current: DwindleEdgeExpansion?) -> Bool {
-            switch (expansion, current) {
-            case (nil, nil):
-                true
-            case let (saved?, existing?):
-                saved.leafId == existing.leafId && saved.childId == existing.childId
-                    && saved.edge == existing.edge && saved.originalRatio == existing.originalRatio
-                    && saved.expandedRatio == existing.expandedRatio
-            default:
-                false
-            }
         }
     }
 
@@ -50,7 +35,7 @@ struct DwindleLayoutSnapshot {
         nodes.append(Node(
             id: node.id, orientation: node.splitOrientation, ratio: node.splitRatio ?? 1,
             tileId: tile?.id, members: memberStart ..< members.count,
-            active: tile?.activeToken, expansion: node.edgeExpansion
+            active: tile?.activeToken
         ))
         if let first = node.firstChild() {
             nodes[index].firstChild = nodes.count

@@ -29,10 +29,6 @@ final class FocusSettings {
         didSet { onChange?() }
     }
 
-    var clickFocusWithoutScrolling = FocusSettings.defaults.clickFocusWithoutScrolling {
-        didSet { onChange?() }
-    }
-
     var parkingEdgeMasksEnabled = FocusSettings.defaults.parkingEdgeMasksEnabled {
         didSet {
             guard oldValue != parkingEdgeMasksEnabled else { return }
@@ -100,7 +96,6 @@ final class FocusSettings {
         SettingsExport.Focus(
             followsMouse: followsMouse,
             followsMouseOnlyFullyVisible: followsMouseOnlyFullyVisible,
-            clickFocusWithoutScrolling: clickFocusWithoutScrolling,
             parkingEdgeMasksEnabled: parkingEdgeMasksEnabled,
             edgeNavigationEnabled: edgeNavigationEnabled,
             edgeNavigationInterval: edgeNavigationInterval,
@@ -116,7 +111,6 @@ final class FocusSettings {
     func apply(_ focus: SettingsExport.Focus) {
         followsMouse = focus.followsMouse
         followsMouseOnlyFullyVisible = focus.followsMouseOnlyFullyVisible
-        clickFocusWithoutScrolling = focus.clickFocusWithoutScrolling
         parkingEdgeMasksEnabled = focus.parkingEdgeMasksEnabled
         edgeNavigationEnabled = focus.edgeNavigationEnabled
         edgeNavigationInterval = focus.edgeNavigationInterval

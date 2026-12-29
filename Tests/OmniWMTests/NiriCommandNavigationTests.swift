@@ -22,39 +22,6 @@ final class NiriCommandNavigationTests: XCTestCase {
         let recorder: FocusRecorder
     }
 
-    func testIndexedWindowCommandUsesRememberedColumnBeforeViewportSelectionIsInitialized() throws {
-        for row in [(source: 0, target: 1), (source: 2, target: 2)] {
-            let fixture = try makeFixture(commitInitialViewport: false)
-            let manager = fixture.controller.workspaceManager
-            XCTAssertTrue(manager.setManagedFocus(
-                fixture.nodes[row.source].token,
-                in: fixture.workspace,
-                onMonitor: fixture.monitor.id
-            ))
-            XCTAssertEqual(manager.lastFocusedToken(in: fixture.workspace), fixture.nodes[row.source].token)
-            XCTAssertNil(manager.niriViewportState(for: fixture.workspace).selectedNodeId)
-            fixture.controller.layoutRefreshController.resetState()
-
-            try LayoutRefreshTestSupport
-                .withBlocked(fixture.controller, in: fixture.workspace, reason: .layoutCommand) {
-                    XCTAssertEqual(
-                        fixture.controller.commandHandler.performCommand(.focusNavigation(.windowInColumn(1))),
-                        .executed
-                    )
-
-                    let target = fixture.nodes[row.target]
-                    XCTAssertEqual(fixture.recorder.tokens, [target.token])
-                    XCTAssertEqual(fixture.controller.intentLedger.activeManagedRequest?.token, target.token)
-                    XCTAssertEqual(manager.niriViewportState(for: fixture.workspace).selectedNodeId, target.id)
-                    XCTAssertEqual(manager.lastFocusedToken(in: fixture.workspace), target.token)
-                    XCTAssertEqual(fixture.controller.activeWorkspace()?.id, fixture.workspace)
-                    let refresh = try XCTUnwrap(fixture.controller.layoutRefreshController.layoutState.pendingRefresh)
-                    XCTAssertEqual(refresh.reason, .layoutCommand)
-                    XCTAssertEqual(refresh.affectedWorkspaceIds, [fixture.workspace])
-                }
-        }
-    }
-
     func testWindowOrWorkspaceCommandUsesLocalTargetThenAdjacentWorkspaceWithoutWrapping() throws {
         let rows = [
             (source: 1, down: true, target: Optional(0), switchesWorkspace: false),

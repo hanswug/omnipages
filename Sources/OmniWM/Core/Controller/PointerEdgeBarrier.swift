@@ -6,11 +6,33 @@ import CoreGraphics
 import Foundation
 import Synchronization
 
+struct PointerEdgeTopology: Sendable {
+    struct EdgeKey: Hashable, Sendable {
+        let monitorId: Monitor.ID
+        let direction: Direction
+    }
+
+    struct Edge: Sendable {
+        let target: Monitor?
+    }
+
+    static let pushDistance: CGFloat = 96
+
+    var isEnabled = false
+    var margin: CGFloat = 1
+    var flipY: CGFloat = 0
+    var monitors: [Monitor] = []
+    var edges: [EdgeKey: Edge] = [:]
+
+    func monitor(_ id: Monitor.ID) -> Monitor? {
+        monitors.first { $0.id == id }
+    }
+}
+
 struct LiveDragHold: Equatable, Sendable {
     enum Decision: Equatable {
         case pass
         case hold(CGPoint)
-        case cross(destination: CGPoint, target: Monitor.ID)
         case letThrough(CGPoint)
     }
 
@@ -53,7 +75,7 @@ struct LiveDragHold: Equatable, Sendable {
               secondary >= (horizontal ? frame.minY : frame.minX),
               secondary <= (horizontal ? frame.maxY : frame.maxX),
               let target = topology.edges[.init(monitorId: source.id, direction: direction)]?.target,
-              topology.warpsPointer || Self.shares(target.frame, frame, direction, at: secondary)
+              Self.shares(target.frame, frame, direction, at: secondary)
         else {
             push = Push()
             return .pass
@@ -69,17 +91,8 @@ struct LiveDragHold: Equatable, Sendable {
         }
         guard push.distance >= PointerEdgeTopology.pushDistance else { return .hold(held) }
         push = Push()
-        guard topology.warpsPointer else {
-            let past = positive ? max(primary, maximum) : min(primary, minimum - 1)
-            return .letThrough(horizontal ? CGPoint(x: past, y: secondary) : CGPoint(x: secondary, y: past))
-        }
-        let zone = MouseWarpGeometry.crossing(toward: direction, location: held, frame: frame)
-        return .cross(
-            destination: MouseWarpGeometry.destinationPoint(
-                from: source, to: target, crossing: zone, alignment: topology.alignment, margin: topology.margin
-            ),
-            target: target.id
-        )
+        let past = positive ? max(primary, maximum) : min(primary, minimum - 1)
+        return .letThrough(horizontal ? CGPoint(x: past, y: secondary) : CGPoint(x: secondary, y: past))
     }
 
     private func heldDirection(at location: CGPoint, in frame: CGRect, inset: CGFloat) -> Direction? {
@@ -110,32 +123,14 @@ struct LiveDragHold: Equatable, Sendable {
 }
 
 final class PointerEdgeBarrier: Sendable {
-    typealias DisplayBounds = @Sendable (CGDirectDisplayID) -> CGRect?
-    typealias WarpCursor = @Sendable (CGPoint) -> CGError
-    typealias PostMove = @Sendable (CGPoint) -> Void
     typealias Clock = @Sendable () -> UInt64
 
     private struct State {
         var topology = PointerEdgeTopology()
-        var recognizer = PointerEdgeRecognizer()
         var liveDragHold: LiveDragHold?
         var liveDragPush = LiveDragHold.Push()
         var liveDragHolding = false
-        var resizeHold: ResizeHold?
         var isStarted = false
-    }
-
-    struct ResizeHold: Equatable {
-        var orientation: Monitor.Orientation = .horizontal
-        var minimum: CGFloat?
-        var maximum: CGFloat?
-
-        func clamped(_ point: CGPoint) -> CGPoint {
-            let horizontal = orientation == .horizontal
-            let value = horizontal ? point.x : point.y
-            let clamped = min(max(value, minimum ?? -.infinity), maximum ?? .infinity)
-            return horizontal ? CGPoint(x: clamped, y: point.y) : CGPoint(x: point.x, y: clamped)
-        }
     }
 
     private struct TapState {
@@ -146,33 +141,19 @@ final class PointerEdgeBarrier: Sendable {
         var needsReenable = false
     }
 
-    static let eventsOfInterest: CGEventMask = 1 << CGEventType.mouseMoved.rawValue
-        | 1 << CGEventType.leftMouseDragged.rawValue
+    static let eventsOfInterest: CGEventMask = 1 << CGEventType.leftMouseDragged.rawValue
 
     private let state = Mutex(State())
     private let tapState = Mutex(TapState())
     private let installsTap: Bool
-    private let displayBounds: DisplayBounds
-    private let warpCursor: WarpCursor
-    private let postMove: PostMove
     private let clock: Clock
 
     init(
         installsTap: Bool = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
-        displayBounds: @escaping DisplayBounds = PointerEdgeBarrier.activeDisplayBounds,
-        warpCursor: @escaping WarpCursor = { CGWarpMouseCursorPosition($0) },
-        postMove: @escaping PostMove = PointerEdgeBarrier.postSyntheticMove,
         clock: @escaping Clock = { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
     ) {
         self.installsTap = installsTap
-        self.displayBounds = displayBounds
-        self.warpCursor = warpCursor
-        self.postMove = postMove
         self.clock = clock
-    }
-
-    var ownsCrossings: Bool {
-        tapState.withLock { $0.installed && !$0.stopRequested }
     }
 
     var isStarted: Bool {
@@ -181,38 +162,6 @@ final class PointerEdgeBarrier: Sendable {
 
     func publish(_ topology: PointerEdgeTopology) {
         state.withLock { $0.topology = topology }
-    }
-
-    func publishBarRevealTargets(_ targets: [WorkspaceBarAutoHideTarget]) {
-        state.withLock { $0.recognizer.barRevealTargets = targets }
-    }
-
-    func reset() {
-        state.withLock { $0.recognizer.reset() }
-    }
-
-    var resizeHold: ResizeHold? {
-        state.withLock { $0.resizeHold }
-    }
-
-    func publishResizeHold(_ hold: ResizeHold?) {
-        let changed = state.withLock { current -> Bool in
-            defer { current.resizeHold = hold }
-            return hold != current.resizeHold
-        }
-        guard changed else { return }
-        MouseTrace.record(
-            "edge-resize-hold publish min=\(hold?.minimum.map { "\(Int($0))" } ?? "-") "
-                + "max=\(hold?.maximum.map { "\(Int($0))" } ?? "-")"
-        )
-    }
-
-    func noteProgrammaticMove(to location: CGPoint) {
-        let now = clock()
-        state.withLock { current in
-            let monitor = current.topology.monitor(containing: location)?.id
-            current.recognizer.noteCursorMoved(to: location, monitor: monitor, at: now)
-        }
     }
 
     func start() {
@@ -235,7 +184,6 @@ final class PointerEdgeBarrier: Sendable {
         state.withLock { current in
             current.isStarted = false
             current.topology.isEnabled = false
-            current.recognizer.reset()
         }
         tapState.withLock { current in
             current.stopRequested = true
@@ -272,7 +220,6 @@ final class PointerEdgeBarrier: Sendable {
             current.runLoop = CFRunLoopGetCurrent()
             current.installed = true
         }
-        EventIntake.post(.pointerEdgeOwnershipChanged)
         while true {
             let (stop, reenable) = tapState.withLock { current -> (Bool, Bool) in
                 if current.stopRequested {
@@ -291,110 +238,23 @@ final class PointerEdgeBarrier: Sendable {
         CGEvent.tapEnable(tap: port, enable: false)
         CFRunLoopRemoveSource(CFRunLoopGetCurrent(), source, .commonModes)
         CFMachPortInvalidate(port)
-        EventIntake.post(.pointerEdgeOwnershipChanged)
     }
 
     func handleTapEvent(_ type: CGEventType, _ event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapState.withLock { $0.needsReenable = true }
             CFRunLoopStop(CFRunLoopGetCurrent())
-            reset()
             return Unmanaged.passUnretained(event)
         }
         if type == .leftMouseDragged {
             return handleLeftDrag(event)
         }
-        guard type == .mouseMoved else { return Unmanaged.passUnretained(event) }
-        let receivedAt = clock()
-        let cgLocation = event.location
-        let cgDeltaX = event.getDoubleValueField(.mouseEventDeltaX)
-        let cgDeltaY = event.getDoubleValueField(.mouseEventDeltaY)
-        let (decision, flipY) = state.withLock { current in
-            let flipY = current.topology.flipY
-            let decision = current.recognizer.handle(
-                location: CGPoint(x: cgLocation.x, y: flipY - cgLocation.y),
-                motion: CGVector(dx: cgDeltaX, dy: -cgDeltaY),
-                timestamp: receivedAt,
-                topology: current.topology
-            )
-            return (decision, flipY)
-        }
-        switch decision {
-        case .pass:
-            return Unmanaged.passUnretained(event)
-        case let .clamp(point):
-            event.location = CGPoint(x: point.x, y: flipY - point.y)
-            return Unmanaged.passUnretained(event)
-        case let .wall(point, source, blocked):
-            event.location = CGPoint(x: point.x, y: flipY - point.y)
-            MouseTrace.record("containment-wall from=\(source) blocked=\(blocked) dest=\(TraceFormat.point(point))")
-            return Unmanaged.passUnretained(event)
-        case let .cross(crossing):
-            return cross(crossing, event: event, flipY: flipY, receivedAt: receivedAt)
-        }
-    }
-
-    private func cross(
-        _ crossing: PointerEdgeRecognizer.Crossing,
-        event: CGEvent,
-        flipY: CGFloat,
-        receivedAt: UInt64
-    ) -> Unmanaged<CGEvent>? {
-        let warpPoint = CGPoint(x: crossing.destination.x, y: flipY - crossing.destination.y)
-        guard let bounds = displayBounds(crossing.target.displayId), bounds.contains(warpPoint) else {
-            state.withLock { $0.recognizer.crossFailed() }
-            MouseTrace.record("edge-warp suppressed (invalid-target-bounds) \(Self.traceRoute(crossing, warpPoint))")
-            return Unmanaged.passUnretained(event)
-        }
-        let error = warpCursor(warpPoint)
-        guard error == .success else {
-            state.withLock { $0.recognizer.crossFailed() }
-            MouseTrace.record(
-                "edge-warp failed (cursor-warp raw=\(error.rawValue)) \(Self.traceRoute(crossing, warpPoint))"
-            )
-            return Unmanaged.passUnretained(event)
-        }
-        let now = clock()
-        state.withLock {
-            $0.recognizer.noteCursorMoved(to: crossing.destination, monitor: crossing.target.id, at: now)
-        }
-        MouseTrace.record(
-            "edge-warp \(Self.traceRoute(crossing, warpPoint))\(crossing.pushed ? " pushed" : "") "
-                + "callbackUs=\((now - receivedAt) / 1000)"
-        )
-        EventIntake.post(.pointerEdgeCrossed(target: crossing.target.id))
-        postMove(warpPoint)
-        return nil
+        return Unmanaged.passUnretained(event)
     }
 
     private func handleLeftDrag(_ event: CGEvent) -> Unmanaged<CGEvent>? {
-        let (resizeHold, holdsLiveDrag) = state.withLock { ($0.resizeHold, $0.liveDragHold != nil) }
-        if let resizeHold {
-            let location = event.location
-            let clamped = resizeHold.clamped(location)
-            if clamped != location {
-                event.location = clamped
-            }
-        }
+        let holdsLiveDrag = state.withLock { $0.liveDragHold != nil }
         return holdsLiveDrag ? handleLiveDragEvent(event) : Unmanaged.passUnretained(event)
-    }
-
-    private static func traceRoute(_ crossing: PointerEdgeRecognizer.Crossing, _ warpPoint: CGPoint) -> String {
-        "from=\(crossing.source) to=\(crossing.target.id) dir=\(crossing.direction) "
-            + "dest=\(TraceFormat.point(crossing.destination)) warp=\(TraceFormat.point(warpPoint))"
-    }
-
-    static func activeDisplayBounds(_ displayId: CGDirectDisplayID) -> CGRect? {
-        guard CGDisplayIsActive(displayId) != 0 else { return nil }
-        let bounds = CGDisplayBounds(displayId)
-        return bounds.isNull || bounds.isEmpty ? nil : bounds
-    }
-
-    static func postSyntheticMove(_ point: CGPoint) {
-        DispatchQueue.global(qos: .userInteractive).async {
-            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
-                .post(tap: .cghidEventTap)
-        }
     }
 }
 
@@ -438,8 +298,7 @@ extension PointerEdgeBarrier {
                 topology: current.topology
             )
             switch decision {
-            case .cross,
-                 .letThrough:
+            case .letThrough:
                 current.liveDragHold = nil
                 current.liveDragPush = .init()
             case .pass,
@@ -473,19 +332,6 @@ extension PointerEdgeBarrier {
             return Unmanaged.passUnretained(event)
         case let .hold(point):
             event.location = CGPoint(x: point.x, y: flipY - point.y)
-            return Unmanaged.passUnretained(event)
-        case let .cross(destination, target):
-            let warpPoint = CGPoint(x: destination.x, y: flipY - destination.y)
-            let error = warpCursor(warpPoint)
-            MouseTrace.record(
-                "live-drag-hold cross to=\(target) warp=\(TraceFormat.point(warpPoint)) raw=\(error.rawValue)"
-            )
-            guard error == .success else { return Unmanaged.passUnretained(event) }
-            state.withLock {
-                $0.recognizer.noteCursorMoved(to: destination, monitor: target, at: clock())
-            }
-            EventIntake.post(.pointerEdgeCrossed(target: target))
-            event.location = warpPoint
             return Unmanaged.passUnretained(event)
         }
     }

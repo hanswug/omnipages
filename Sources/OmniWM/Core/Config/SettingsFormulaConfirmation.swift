@@ -9,7 +9,6 @@ final class SettingsFormulaConfirmation {
     struct Question: Identifiable {
         let id = UUID()
         let message: String
-        let fileURL: URL?
     }
 
     private(set) var question: Question?
@@ -19,16 +18,7 @@ final class SettingsFormulaConfirmation {
     func present(_ message: String, replace: @escaping () -> Void) {
         discard()
         respond = { if $0 { replace() } }
-        question = Question(message: message, fileURL: nil)
-    }
-
-    func confirm(_ request: ShellLuauConfirmation) async throws -> Bool {
-        guard canPresent?() == true else { throw request }
-        discard()
-        return await withCheckedContinuation { continuation in
-            respond = { continuation.resume(returning: $0) }
-            question = Question(message: request.message, fileURL: request.url)
-        }
+        question = Question(message: message)
     }
 
     func answer(_ id: UUID, replace shouldReplace: Bool) {

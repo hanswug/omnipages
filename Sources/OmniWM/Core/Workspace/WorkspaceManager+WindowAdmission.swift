@@ -19,8 +19,7 @@ extension WorkspaceManager {
         allowsNativeFocusAdoption: Bool = true,
         isMinimized: Bool = false,
         managedReplacementMetadata: consuming ManagedReplacementMetadata? = nil,
-        initialPlacement: InitialWindowPlacement? = nil,
-        resolvedMonitorId: Monitor.ID? = nil
+        initialPlacement: NiriInitialPlacement? = nil
     ) -> WindowToken {
         let token = WindowToken(pid: pid, windowId: windowId)
         if let existingEntry = windowQueries.entry(forWindowId: windowId), existingEntry.token != token {
@@ -53,7 +52,7 @@ extension WorkspaceManager {
             .windowAdmitted(
                 token: token,
                 workspaceId: workspace,
-                monitorId: (existingIsAX == nil ? resolvedMonitorId : nil) ?? monitorId(for: workspace),
+                monitorId: monitorId(for: workspace),
                 mode: mode,
                 axRef: ax,
                 ruleEffects: ruleEffects,
@@ -65,26 +64,25 @@ extension WorkspaceManager {
             )
         )
         finishWindowAdmission(
-            token, isNew: existingIsAX == nil, isMinimized: isMinimized,
-            initialPlacement: placement?.niri, changedFocus: txn.plan.focusSession != nil
+            token, isMinimized: isMinimized,
+            initialPlacement: placement, changedFocus: txn.plan.focusSession != nil
         )
         return token
     }
 
     private func finishWindowAdmission(
-        _ token: WindowToken, isNew: Bool, isMinimized: Bool,
+        _ token: WindowToken, isMinimized: Bool,
         initialPlacement: NiriInitialPlacement?, changedFocus: Bool
     ) {
         if let initialPlacement { niriEngine?.noteInitialPlacement(initialPlacement, for: token) }
-        let minimized = isMinimized && setWindowMinimized(
-            true, token: token, source: .workspaceManager, publishesEvent: !isNew
-        )
+        if isMinimized {
+            setWindowMinimized(true, token: token, source: .workspaceManager)
+        }
         publishNativeWindowPresence(token)
         if changedFocus {
             notifySessionStateChanged()
             drainPendingRuntimeMonitorOverrideClears()
         }
-        if isNew { publishInitialWindowState(token, minimized: minimized) }
     }
 
     private func publishNativeWindowPresence(_ token: WindowToken) {
@@ -92,16 +90,6 @@ extension WorkspaceManager {
         if let handle = windowQueries.handle(for: token) {
             onWindowPresenceObserved?(handle)
         }
-    }
-
-    private func publishInitialWindowState(_ token: WindowToken, minimized: Bool) {
-        reserveScriptWindowGeometry()
-        if scriptWindowOpenObserver != nil { publishOpenedWindow(token) }
-        if minimized, scriptWindowMinimizeObserver != nil { publishWindowState(
-            .windowMinimize,
-            token: token,
-            value: .minimized(true)
-        ) }
     }
 
     func addSteamUpdaterWindow(
@@ -127,7 +115,7 @@ extension WorkspaceManager {
             )
         )
         finishWindowAdmission(
-            token, isNew: true, isMinimized: false, initialPlacement: nil, changedFocus: false
+            token, isMinimized: false, initialPlacement: nil, changedFocus: false
         )
         return true
     }
@@ -148,17 +136,12 @@ extension WorkspaceManager {
               initialFrame.height.isFinite, initialFrame.height > 0,
               windowQueries.entry(forWindowId: token.windowId) == nil
         else { return nil }
-        if let parent = metadata.role.parent {
-            guard let entry = entry(for: parent), let owner = entry.target.hostedMetadata,
-                  owner.role == .main, owner.instanceID == metadata.instanceID,
-                  entry.workspaceId == workspace else { return nil }
-        }
         recordReconcileEvent(
             .windowAdmitted(
                 token: token,
                 workspaceId: workspace,
                 monitorId: monitorId(for: workspace),
-                mode: metadata.role == .main && !metadata.admitsFloating ? .tiling : .floating,
+                mode: metadata.admitsFloating ? .floating : .tiling,
                 target: .hosted(metadata),
                 ruleEffects: .none,
                 admissionHints: .none,
@@ -169,11 +152,9 @@ extension WorkspaceManager {
                 initialFrame: initialFrame
             )
         )
-        reserveScriptWindowGeometry()
         if let handle = windowQueries.handle(for: token) {
             onWindowPresenceObserved?(handle)
         }
-        if scriptWindowOpenObserver != nil { publishOpenedWindow(token) }
         return token
     }
 

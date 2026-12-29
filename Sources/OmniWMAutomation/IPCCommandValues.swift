@@ -19,10 +19,6 @@ public enum IPCWorkspaceLayout: String, Codable, CaseIterable, Equatable, Sendab
     case dwindle
 }
 
-public enum IPCCommandPaletteMode: String, Codable, CaseIterable, Equatable, Sendable {
-    case commands
-}
-
 public enum IPCResizeOperation: String, Codable, CaseIterable, Equatable, Sendable {
     case grow
     case shrink
@@ -63,10 +59,8 @@ public struct IPCSizeChange: Codable, Equatable, Sendable {
 
 public enum IPCCommandArgumentValue: Equatable, Sendable {
     case direction(IPCDirection)
-    case appID(String)
     case integer(Int)
     case layout(IPCWorkspaceLayout)
-    case paletteMode(IPCCommandPaletteMode)
     case resizeAxis(IPCResizeAxis)
     case resizeOperation(IPCResizeOperation)
     case sizeChange(IPCSizeChange)
@@ -82,16 +76,12 @@ public enum IPCCommandRequestConstructionError: Error, Equatable, Sendable {
 }
 
 public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Sendable {
-    case appID = "app-id"
     case direction
     case workspaceNumber = "workspace-number"
-    case columnIndex = "column-index"
-    case windowIndex = "window-index"
     case scratchpadIndex = "scratchpad-index"
     case visibleContainerCount = "visible-container-count"
     case paddingPosition = "padding-position"
     case layout
-    case paletteMode = "palette-mode"
     case resizeAxis = "resize-axis"
     case resizeOperation = "resize-operation"
     case sizeChange = "size-change"
@@ -104,7 +94,6 @@ public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Se
         switch self {
         case .direction: IPCDirection.allCases.map(\.rawValue)
         case .layout: IPCWorkspaceLayout.allCases.map(\.rawValue)
-        case .paletteMode: IPCCommandPaletteMode.allCases.map(\.rawValue)
         case .resizeAxis: IPCResizeAxis.allCases.map(\.rawValue)
         case .resizeOperation: IPCResizeOperation.allCases.map(\.rawValue)
         case .scratchpadIndex: IPCScratchpadSlots.range.map(String.init)
@@ -113,10 +102,7 @@ public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Se
         case .focusFeedbackMode: IPCFocusFeedbackMode.allCases.map(\.rawValue)
         case .newWindowPlace: IPCNewWindowPlace.allCases.map(\.rawValue)
         case .newWindowJoin: IPCNewWindowJoin.allCases.map(\.rawValue)
-        case .appID,
-             .workspaceNumber,
-             .columnIndex,
-             .windowIndex,
+        case .workspaceNumber,
              .sizeChange,
              .dimmingStrength: nil
         }

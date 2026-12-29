@@ -101,7 +101,7 @@ final class InactiveDimmingAutomationTests: XCTestCase {
         ] + IPCFocusFeedbackMode.allCases.map { (["set-focus-feedback", $0.rawValue], .setFocusFeedback($0)) }
         for (words, command) in accepted {
             XCTAssertEqual(IPCCommandRequest(commandWords: words)?.command, .inactiveDimming(command), "\(words)")
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl", "command"] + words)
+            let parsed = try CLIParser.parse(arguments: ["omnipagesctl", "command"] + words)
             XCTAssertEqual(parsed.request.payload, .command(IPCCommandRequest(.inactiveDimming(command))))
         }
         let rejected = [
@@ -122,48 +122,6 @@ final class InactiveDimmingAutomationTests: XCTestCase {
             try IPCCommandRequest(name: .inactiveDimming(.setDarkModeStrength), argumentValues: [
                 .dimmingStrength(range.upperBound.nextUp)
             ])
-        )
-    }
-
-    func testLuauTakesTheStrengthAsAFiniteNumberOnly() async throws {
-        let range = IPCInactiveDimmingStrength.range
-        let strengths = [range.lowerBound, InactiveWindowDimming.default.darkModeStrength, range.upperBound]
-        let source = strengths.enumerated().map { index, strength in
-            "omniwm.keymap.set('Hyper+\(index + 1)', omniwm.cmd.setInactiveDimming('dark-mode-strength', \(strength)))"
-        }.joined(separator: "\n")
-        let evaluation = try await ConfigScriptLoader().evaluate(
-            Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
-        )
-        XCTAssertEqual(evaluation.bindings.map(\.command), strengths.map { .inactiveDimming(.setDarkModeStrength($0)) })
-
-        for (argument, message) in [
-            ("'\(range.upperBound)'", "Invalid arguments for 'set-inactive-dimming'."),
-            ("\(range.upperBound.nextUp)", "Invalid arguments for 'set-inactive-dimming'."),
-            ("0 / 0", "expected a finite number")
-        ] {
-            let source = "omniwm.cmd.setInactiveDimming('dark-mode-strength', \(argument))"
-            do {
-                _ = try await ConfigScriptLoader().evaluate(
-                    Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
-                )
-                XCTFail("Expected \(source) to be rejected")
-            } catch let error as ConfigScriptError {
-                XCTAssertTrue(error.message.contains(message), error.message)
-            }
-        }
-    }
-
-    func testLuauBuildsTheFocusFeedbackCommands() async throws {
-        let modes = IPCFocusFeedbackMode.allCases
-        let source = (["omniwm.keymap.set('Hyper+1', omniwm.cmd.cycleFocusFeedback())"] + modes.enumerated().map {
-            "omniwm.keymap.set('Hyper+\($0.offset + 2)', omniwm.cmd.setFocusFeedback('\($0.element.rawValue)'))"
-        }).joined(separator: "\n")
-        let evaluation = try await ConfigScriptLoader().evaluate(
-            Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
-        )
-        XCTAssertEqual(
-            evaluation.bindings.map(\.command),
-            [.inactiveDimming(.cycleFocusFeedback)] + modes.map { .inactiveDimming(.setFocusFeedback($0)) }
         )
     }
 
@@ -212,10 +170,13 @@ final class InactiveDimmingAutomationTests: XCTestCase {
             XCTAssertEqual(try IPCWire.encodeResponseLine(response, prettyPrinted: pretty), reference)
         }
 
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "query", "inactive-dimming"])
+        let parsed = try CLIParser.parse(arguments: ["omnipagesctl", "query", "inactive-dimming"])
         XCTAssertEqual(parsed.request.payload, .query(IPCQueryRequest(name: .inactiveDimming)))
         XCTAssertNotNil(IPCAutomationManifest.queryDescriptor(for: .inactiveDimming))
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "query", ""]).contains("inactive-dimming"))
+        XCTAssertTrue(
+            CLICompletionSelector.suggestions(words: ["omnipagesctl", "query", ""])
+                .contains("inactive-dimming")
+        )
         let output = try CLIRenderer.responseOutput(response, format: .tsv)
         XCTAssertEqual(
             try XCTUnwrap(String(data: output.data, encoding: .utf8)).trimmingCharacters(in: .newlines)
@@ -225,31 +186,5 @@ final class InactiveDimmingAutomationTests: XCTestCase {
                 "true\t\(expected.darkModeStrength)\t\(expected.lightModeStrength)"
             ]
         )
-    }
-
-    func testScriptsReadTheSettingOnlyWhenTheyDeclareTheRead() async throws {
-        let controller = makeController()
-        let dimming = InactiveWindowDimming(darkModeStrength: 0.7, lightModeStrength: 0.3)
-        controller.settings.borders.focusFeedback = .dim
-        controller.settings.borders.inactiveWindowDimming = dimming
-        var pool = ConfigScriptSnapshotPool()
-        let snapshot = controller.configScriptSnapshot(
-            reads: .inactiveDimming, target: controller.configScriptTarget(), pool: &pool
-        )
-        let result = try await ConfigScriptLoader().evaluate(Data("""
-        omniwm.on('workspace.active', function(ctx)
-            local read = assert(ctx.inactiveDimming)
-            assert(table.isfrozen(read) and ctx.truncated.inactiveDimming == false)
-            assert(read.enabled == true and read.darkModeStrength == \(dimming.darkModeStrength))
-            assert(read.lightModeStrength == \(dimming.lightModeStrength))
-        end, { reads = { 'inactiveDimming' } })
-        """.utf8), hyperMask: 0)
-        let generation = try XCTUnwrap(result.generation)
-        XCTAssertEqual(result.events.map(\.reads), [.inactiveDimming])
-        for listener in result.events {
-            _ = try await generation.invoke(
-                function: listener.function, event: ConfigScriptEventPayload(name: "observed"), snapshot: snapshot
-            )
-        }
     }
 }

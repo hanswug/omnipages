@@ -33,18 +33,14 @@ final class NiriMonitorSpanSettingsTests: XCTestCase {
         settings.update(override, for: monitor)
         settings.defaultContainerPrimarySpan = nil
         XCTAssertEqual(settings.resolved(for: monitor).defaultContainerPrimarySpan, 0.6)
-        XCTAssertFalse(settings.resolved(for: monitor).opensNewWindowsAtAppWidth)
 
         override.defaultContainerPrimarySpan = .app
         settings.update(override, for: monitor)
         XCTAssertNil(settings.resolved(for: monitor).defaultContainerPrimarySpan)
-        XCTAssertTrue(settings.resolved(for: monitor).opensNewWindowsAtAppWidth)
-        XCTAssertTrue(settings.readsObservedWindowWidths)
 
         override.defaultContainerPrimarySpan = .auto
         settings.update(override, for: monitor)
         settings.opensNewWindowsAtAppWidth = true
-        XCTAssertFalse(settings.resolved(for: monitor).opensNewWindowsAtAppWidth)
         settings.opensNewWindowsAtAppWidth = false
 
         override.defaultContainerPrimarySpan = nil

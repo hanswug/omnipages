@@ -132,7 +132,6 @@ extension DwindleLayoutEngine {
     ) {
         if state.root.tile == nil, state.root.children.isEmpty {
             state.root.kind = .leaf(tile: tile)
-            state.root.edgeExpansion = nil
             state.root.cachedContentFrame = nil
             state.root.clearAnimations()
             for member in tile.members { state.leafByToken[member.token] = state.root }
@@ -237,12 +236,10 @@ extension DwindleLayoutEngine {
             let remainder = DwindleNode(kind: anchor.kind)
             swap(&remainder.children, &anchor.children)
             for child in remainder.children { child.parent = remainder }
-            remainder.edgeExpansion = anchor.edgeExpansion
             if let tile = remainder.tile {
                 for member in tile.members { state.leafByToken[member.token] = remainder }
             }
             anchor.kind = .split(orientation: split.orientation, ratio: split.ratio)
-            anchor.edgeExpansion = nil
             anchor.cachedContentFrame = nil
             anchor.clearAnimations()
             anchor.replaceChildren(

@@ -79,7 +79,6 @@ extension WorkspaceNavigationHandler {
             var result = DwindleWindowTransferResult()
             for token in tokens {
                 guard let entry = manager.entry(for: token), entry.workspaceId == source, entry.mode == .tiling,
-                      entry.target.hostedMetadata?.role.parent == nil,
                       !manager.isWindowSuppressedByMacOS(token),
                       let transferred = engine.detachForTransfer(token: token, wholeTile: false, from: source)
                 else { continue }

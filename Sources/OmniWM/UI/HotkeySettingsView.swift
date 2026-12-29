@@ -8,11 +8,13 @@ struct HotkeySettingsView: View {
     @Bindable var settings: SettingsStore
     @Bindable var controller: WMController
     @Environment(SettingsNavigationModel.self) private var navigation
-    @State private var recordingTarget: HotkeyRecordingTarget?
+    @State private var recordingActionId: String?
     @State private var conflictAlert: ConflictAlert?
     @State private var captureRejection: String?
-    @State private var hyperTriggerError: String?
     @State private var searchText: String = ""
+    @State private var assignmentFilter: HotkeySettingsDisplayModel.Filter = .all
+    @State private var filterTrigger: HotkeyTrigger?
+    @State private var isRecordingFilterKey = false
     @State private var confirmsResetToDefaults = false
     @State private var inputMonitoringStatus = HotkeyInputMonitoringStatus(
         granted: HotkeyCenter.inputMonitoringAccessGranted()
@@ -22,67 +24,17 @@ struct HotkeySettingsView: View {
         let globalBindings = controller.hotkeys.configuration.bindings
         let presentationShortcuts = controller.presentationShortcuts()
         let groups = HotkeySettingsDisplayModel.search(
-            searchText, bindings: settings.hotkeyBindings, presentationShortcuts: presentationShortcuts
-        )
-        let scriptBindings = HotkeySettingsDisplayModel.search(
             searchText,
-            scriptBindings: controller.configScript?.acceptedBindings ?? []
-        )
-        let scriptCommands = HotkeySettingsDisplayModel.search(
-            searchText,
-            scriptCommands: controller.configScript?.acceptedCommands ?? []
+            bindings: settings.hotkeyBindings,
+            presentationShortcuts: presentationShortcuts,
+            filter: assignmentFilter,
+            trigger: filterTrigger
         )
         let shiftedCharacters = SecureInputShortcutRisk.currentLayoutShiftedCharacters()
-        let hotkeyMouseButtons = OverviewInputSettingsValidation.hotkeyMouseButtons(settings.hotkeyBindings)
-        let modeKeyFailures = KeyboardModeTable(
-            bindings: settings.hotkeyBindings.filter { !$0.command.isPresentationLocal }
-        ).failures
-        let modeLeaderAssigned = Self.hasAssignedModeLeader(
-            settings.hotkeyBindings,
-            scriptBindings: controller.configScript?.effectiveBindings ?? []
-        )
         HotkeySettingsPage(
             subtitle: "Search commands, edit shortcuts, and review registration problems without leaving the settings window."
         ) {
-            if let diagnostic = controller.configScriptDiagnostic {
-                Section {
-                    Text(verbatim: diagnostic).textSelection(.enabled)
-                }
-            }
             Section("Controls") {
-                LabeledContent("System Hyper Trigger") {
-                    Picker("System Hyper Trigger", selection: systemHyperTriggerBinding) {
-                        Text("None").tag(SystemHyperTrigger.none)
-                        ForEach(SystemHyperTrigger.selectableKeyCodes, id: \.self) { code in
-                            Text(KeySymbolMapper.keyName(code)).tag(SystemHyperTrigger.key(code))
-                        }
-                        ForEach(SystemHyperTrigger.selectableMouseButtons, id: \.self) { button in
-                            Text("Mouse Button \(button)").tag(SystemHyperTrigger.mouseButton(button))
-                                .disabled(
-                                    settings.overview.mouseButton == button || hotkeyMouseButtons.contains(button)
-                                )
-                        }
-                    }
-                    .id("System Hyper Trigger")
-                    .labelsHidden()
-                    .frame(minWidth: 160)
-                    .onChange(of: settings.systemHyperTrigger) { _, _ in
-                        controller.updateHotkeyBindings(settings.hotkeyBindings, force: true)
-                    }
-                    .accessibilityLabel("System Hyper trigger")
-                    .accessibilityValue(settings.systemHyperTrigger.humanReadableString)
-                }
-                .settingsField(.generalSystemHyperTrigger)
-                if let hyperTriggerError {
-                    SettingsCaption(hyperTriggerError)
-                }
-                if let triggerFailure = controller.systemHyperTriggerFailure {
-                    SettingsCaption(systemHyperTriggerFailureMessage(triggerFailure))
-                }
-                SettingsCaption(
-                    "Hold this key or button to act as \(settings.hyperKeyModifiers.symbolsString) (Hyper). Needs Input Monitoring permission. Leave as None to use a Hyper key set up elsewhere, such as Karabiner."
-                )
-
                 LabeledContent("Hyper Key Modifiers") {
                     HStack(spacing: 12) {
                         hyperModifierToggle("⌃ Control", flag: UInt32(controlKey))
@@ -104,12 +56,15 @@ struct HotkeySettingsView: View {
                     HStack(spacing: 10) {
                         Text(inputMonitoringStatus.displayText)
                             .foregroundStyle(inputMonitoringStatus == .granted ? Color.secondary : Color.orange)
-                        Button("Request Permission") {
-                            refreshInputMonitoringStatus(requestIfNeeded: true)
+                        if inputMonitoringStatus != .granted {
+                            Button("Open Settings") {
+                                LaunchPermissionEnvironment.live.ask(for: .inputMonitoring)
+                            }
+                            .accessibilityLabel("Open Input Monitoring settings")
                         }
-                        .id("Request Permission")
                     }
                 }
+                .id("Input Monitoring")
 
                 Toggle("Automatically Show Secure Input Explanation", isOn: $settings.showSecureInputExplanation)
                     .id("Automatically Show Secure Input Explanation")
@@ -125,52 +80,29 @@ struct HotkeySettingsView: View {
             }
             .id("Controls")
 
-            keyboardModesSection
-
             Section("Shortcuts") {
-                LabeledContent("Search") {
-                    HStack(spacing: 8) {
-                        TextField("Command, shortcut, or scope", text: $searchText)
-                            .id("Command, shortcut, or scope")
-                            .textFieldStyle(.bordered)
-                            .accessibilityLabel("Search hotkeys")
-
-                        if !searchText.isEmpty {
-                            Button {
-                                searchText = ""
-                            } label: {
-                                Label("Clear search", systemImage: "xmark.circle.fill")
-                                    .labelStyle(.iconOnly)
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Clear search")
-                            .accessibilityLabel("Clear hotkey search")
-                        }
-                    }
-                }
+                HotkeyFilterBar(
+                    searchText: $searchText,
+                    filter: $assignmentFilter,
+                    filterTrigger: $filterTrigger,
+                    isRecordingFilterKey: isRecordingFilterKey,
+                    onToggleFilterKeyRecording: toggleFilterKeyRecording,
+                    onCaptureFilterTrigger: handleFilterTriggerCaptured,
+                    onCancelFilterKeyRecording: cancelFilterKeyRecording
+                )
+                .id("Filter Shortcuts")
 
                 SettingsCaption(
-                    "Click a shortcut, then press keys or an extra mouse button. Buttons used by System Hyper or Overview must be unassigned there first."
+                    "Click a shortcut, then press keys or an extra mouse button. Buttons used by Overview must be unassigned there first."
                 )
                 SettingsCaption(HotkeyBindingRow.secureInputTip)
 
-                if groups.isEmpty, scriptBindings.isEmpty, scriptCommands.isEmpty {
+                if groups.isEmpty {
                     Text("No matching hotkeys.")
                         .foregroundStyle(.secondary)
                 }
             }
             .id("Shortcuts")
-
-            if !scriptBindings.isEmpty {
-                ScriptShortcutSection(
-                    bindings: scriptBindings,
-                    masked: controller.configScript?.maskedBindingChords ?? []
-                )
-            }
-
-            if !scriptCommands.isEmpty {
-                ScriptCommandSection(commands: scriptCommands)
-            }
 
             ForEach(groups) { group in
                 Section(group.category.localizedDisplayName) {
@@ -178,34 +110,21 @@ struct HotkeySettingsView: View {
                         let isLocal = binding.command.isPresentationLocal
                         HotkeyBindingRow(
                             binding: binding,
-                            recordingTarget: $recordingTarget,
+                            recordingActionId: $recordingActionId,
                             failureReason: controller.hotkeyRegistrationFailures[binding.command],
-                            modeKeyFailure: modeKeyFailures[binding.command],
-                            showsModeKey: !isLocal && KeyboardModeTable
-                                .isEligible(binding.command) && (modeLeaderAssigned || binding.modeKey != nil),
                             pausedDuringSecureInput: !isLocal && SecureInputShortcutRisk.isPaused(
                                 binding.binding,
-                                hyperTriggerConfigured: settings.systemHyperTrigger != .none,
-                                hyperModifiers: settings.hyperKeyModifiers.carbonMask,
                                 shiftedCharacters: shiftedCharacters
                             ),
                             resolvedDefaultLabel: binding.binding == .presentationDefault
                                 ? presentationShortcuts.label(for: binding.command) : nil,
                             shortcutNotes: presentationShortcuts.notes(for: binding, globalBindings: globalBindings),
-                            scriptOverrides: settings.configScriptShortcutConflicts?.overrides.compactMap {
-                                $0.bindingID == binding.id ? $0.field : nil
-                            } ?? [],
-                            isHyperActive: {
-                                controller.isHyperTriggerActive
-                            },
                             onStartChordRecording: startChordRecording,
                             onChordCaptured: handleChordCaptured,
                             onCancelRecording: cancelRecording,
                             onClearBinding: clearBinding,
                             onResetBindings: resetBindings,
-                            onSetSide: setSide,
-                            onModeKeyCaptured: handleModeKeyCaptured,
-                            onClearModeKey: clearModeKey
+                            onSetSide: setSide
                         )
                     }
                 }
@@ -217,14 +136,25 @@ struct HotkeySettingsView: View {
                 searchText = binding.command.displayName
             } else if let spec = ActionCatalog.spec(for: id) {
                 searchText = spec.title
+            } else {
+                return
             }
+            assignmentFilter = .all
+            filterTrigger = nil
+            isRecordingFilterKey = false
         }
         .onAppear {
             inputMonitoringStatus = HotkeyInputMonitoringStatus(
                 granted: HotkeyCenter.inputMonitoringAccessGranted()
             )
         }
-        .onChange(of: recordingTarget) { _, _ in
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshInputMonitoringStatus()
+        }
+        .onChange(of: recordingActionId) { _, _ in
+            syncHotkeyRecordingState()
+        }
+        .onChange(of: isRecordingFilterKey) { _, _ in
             syncHotkeyRecordingState()
         }
         .onDisappear {
@@ -252,27 +182,37 @@ struct HotkeySettingsView: View {
             Button("Cancel", role: .cancel) {}
                 .id("Cancel")
         } message: {
-            Text("All hotkey bindings will be restored to OmniHW defaults.")
+            Text("All hotkey bindings will be restored to OmniPages defaults.")
         }
     }
 
     private var isRecordingOrDrafting: Bool {
-        recordingTarget != nil
+        recordingActionId != nil || isRecordingFilterKey
     }
 }
 
 extension HotkeySettingsView {
     private func startChordRecording(for actionId: String) {
-        recordingTarget = .chord(actionId)
+        isRecordingFilterKey = false
+        recordingActionId = actionId
     }
 
-    private func systemHyperTriggerFailureMessage(_ failure: SystemHyperTriggerFailure) -> String {
-        switch failure {
-        case .eventTapUnavailable:
-            "System Hyper trigger is unavailable: grant Input Monitoring permission."
-        case .capsLockRemapUnavailable:
-            "System Hyper trigger is unavailable: Caps Lock remapping failed."
+    private func toggleFilterKeyRecording() {
+        if isRecordingFilterKey {
+            isRecordingFilterKey = false
+        } else {
+            recordingActionId = nil
+            isRecordingFilterKey = true
         }
+    }
+
+    private func handleFilterTriggerCaptured(_ trigger: HotkeyTrigger) {
+        filterTrigger = trigger
+        isRecordingFilterKey = false
+    }
+
+    private func cancelFilterKeyRecording() {
+        isRecordingFilterKey = false
     }
 
     private func handleChordCaptured(actionId: String, newTrigger: HotkeyTrigger) {
@@ -314,99 +254,24 @@ extension HotkeySettingsView {
     }
 
     private func cancelRecording() {
-        recordingTarget = nil
+        recordingActionId = nil
+        isRecordingFilterKey = false
         syncHotkeyRecordingState()
     }
 
-    @discardableResult
-    private func refreshInputMonitoringStatus(requestIfNeeded: Bool) -> Bool {
-        let preflightGranted = HotkeyCenter.inputMonitoringAccessGranted()
-        let requestGranted: Bool
-        if preflightGranted || !requestIfNeeded {
-            requestGranted = false
-        } else {
-            requestGranted = HotkeyCenter.requestInputMonitoringAccess()
-        }
-        let status = HotkeySettingsDisplayModel.inputMonitoringStatus(
-            preflightGranted: preflightGranted,
-            requestIfNeeded: requestIfNeeded,
-            requestGranted: requestGranted
-        )
+    private func refreshInputMonitoringStatus() {
+        let status = HotkeyInputMonitoringStatus(granted: HotkeyCenter.inputMonitoringAccessGranted())
+        guard status != inputMonitoringStatus else { return }
         inputMonitoringStatus = status
         controller.updateHotkeyBindings(settings.hotkeyBindings, force: true)
-        return status == .granted
     }
 
     private func syncHotkeyRecordingState() {
         controller.setHotkeyRecordingActive(isRecordingOrDrafting)
     }
-
-    private var systemHyperTriggerBinding: Binding<SystemHyperTrigger> {
-        Binding(
-            get: { settings.systemHyperTrigger },
-            set: { trigger in
-                do {
-                    try settings.setSystemHyperTrigger(trigger)
-                    hyperTriggerError = nil
-                } catch {
-                    hyperTriggerError = error.localizedDescription
-                }
-            }
-        )
-    }
 }
 
 extension HotkeySettingsView {
-    private static let defaultPauseTimeoutChoices: [Double] = [60, 300, 900, 1800, 3600]
-
-    static func pauseTimeoutSelection(_ seconds: Double?) -> Double? {
-        SettingsExport.KeyboardModes(pauseTimeoutSeconds: seconds).pauseTimeout == nil ? nil : seconds
-    }
-
-    static func pauseTimeoutChoices(including seconds: Double?) -> [Double] {
-        guard let current = pauseTimeoutSelection(seconds), !defaultPauseTimeoutChoices.contains(current) else {
-            return defaultPauseTimeoutChoices
-        }
-        return (defaultPauseTimeoutChoices + [current]).sorted()
-    }
-
-    static func hasAssignedModeLeader(_ configured: [HotkeyBinding], scriptBindings: [HotkeyBinding]) -> Bool {
-        func isAssigned(_ binding: HotkeyBinding) -> Bool {
-            (binding.command == .keyboardMode(.beginPrefix) || binding.command == .keyboardMode(.toggleWindowMode))
-                && !binding.binding.isUnassigned
-        }
-        return configured.contains(where: isAssigned) || scriptBindings.contains(where: isAssigned)
-    }
-
-    private var keyboardModesSection: some View {
-        Section("Keyboard Modes") {
-            LabeledContent("Pause Timeout") {
-                Picker("Pause Timeout", selection: pauseTimeoutBinding) {
-                    Text("Until Resumed").tag(Double?.none)
-                    ForEach(
-                        Self.pauseTimeoutChoices(including: settings.keyboardModes.pauseTimeoutSeconds),
-                        id: \.self
-                    ) { seconds in
-                        Text(Duration.seconds(seconds).formatted(.units(
-                            allowed: [.hours, .minutes, .seconds],
-                            width: .wide
-                        )))
-                        .tag(Double?.some(seconds))
-                    }
-                }
-                .labelsHidden()
-                .frame(minWidth: 160)
-            }
-            .settingsField(.keyboardModesPauseTimeoutSeconds)
-            SettingsCaption(
-                "While paused, only Pause or Resume Shortcuts and Leave Keyboard Mode keep working."
-            )
-            SettingsCaption(
-                "In Prefix and Window mode, single keys run commands. After you give Begin Prefix or Enter or Leave Window Mode a shortcut, set mode keys beside the commands below. Needs Input Monitoring permission."
-            )
-        }
-    }
-
     private func hyperModifierToggle(_ title: String, flag: UInt32) -> some View {
         Toggle(title, isOn: Binding(
             get: { settings.hyperKeyModifiers.contains(flag) },
@@ -420,50 +285,5 @@ extension HotkeySettingsView {
                 && settings.hyperKeyModifiers.modifierCount <= HyperKeyModifiers.minimumModifierCount
         )
         .accessibilityLabel("Hyper includes \(title)")
-    }
-
-    private func handleModeKeyCaptured(actionId: String, trigger: HotkeyTrigger) {
-        switch HotkeyBindingEditor.captureModeKey(trigger, for: actionId, settings: settings) {
-        case .applied:
-            controller.updateHotkeyBindings(settings.hotkeyBindings)
-        case let .rejected(message):
-            captureRejection = message
-        case .conflict:
-            break
-        }
-        cancelRecording()
-    }
-
-    private func clearModeKey(actionId: String) {
-        settings.updateModeKey(for: actionId, newModeKey: nil)
-        controller.updateHotkeyBindings(settings.hotkeyBindings)
-        cancelRecording()
-    }
-
-    private var pauseTimeoutBinding: Binding<Double?> {
-        Binding(
-            get: { Self.pauseTimeoutSelection(settings.keyboardModes.pauseTimeoutSeconds) },
-            set: { seconds in
-                settings.keyboardModes.pauseTimeoutSeconds = seconds
-                controller.updateKeyboardModeSettings()
-            }
-        )
-    }
-}
-
-private struct ScriptCommandSection: View {
-    let commands: [ConfigScriptNamedCommand]
-
-    var body: some View {
-        Section(HotkeyCategory.script.localizedDisplayName) {
-            ForEach(commands, id: \.name) { command in
-                LabeledContent {
-                    Text(verbatim: command.sourceLocation)
-                } label: {
-                    Text(verbatim: command.name)
-                }
-                .textSelection(.enabled)
-            }
-        }
     }
 }

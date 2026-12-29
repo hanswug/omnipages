@@ -5,7 +5,6 @@ import SwiftUI
 
 struct SettingsSidebar: View {
     @Bindable var navigation: SettingsNavigationModel
-    var diagnosticsIssueCount = 0
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -18,7 +17,6 @@ struct SettingsSidebar: View {
                     Section(group.displayName) {
                         ForEach(group.sections) { section in
                             Label(section.displayName, systemImage: section.icon)
-                                .badge(badge(for: section))
                                 .tag(section)
                         }
                     }
@@ -45,10 +43,5 @@ struct SettingsSidebar: View {
         .searchable(text: $navigation.searchText, placement: .sidebar, prompt: Text("Search settings"))
         .searchFocused($isSearchFocused)
         .onAppear { isSearchFocused = true }
-    }
-
-    private func badge(for section: SettingsSection) -> Text? {
-        guard section == .diagnostics, diagnosticsIssueCount > 0 else { return nil }
-        return Text(diagnosticsIssueCount.formatted())
     }
 }

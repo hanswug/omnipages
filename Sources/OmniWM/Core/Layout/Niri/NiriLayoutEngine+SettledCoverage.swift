@@ -7,11 +7,10 @@ extension NiriLayoutEngine {
     @discardableResult
     func recoverSettledCoverage(
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        state: inout ViewportState
     ) -> Bool {
         assertSanctionedMutation()
-        guard interactiveResize == nil, interactiveMove == nil else { return false }
+        guard interactiveResize == nil else { return false }
         let settings = effectiveSettings(in: context.workspaceId)
         guard settings.centerFocusedColumn != .always else { return false }
 
@@ -52,10 +51,7 @@ extension NiriLayoutEngine {
                     monitors: monitors.values.map(HiddenPlacementMonitorContext.init),
                     orientation: context.orientation,
                     scale: sourceMonitor.scale,
-                    edgePicturesAvailable: edgePicturesAvailable,
-                    readySharedEdgeColumns: readySharedEdgeColumns(
-                        in: containers, context: context, tokens: readySharedEdgeTokens
-                    )
+                    edgePicturesAvailable: edgePicturesAvailable
                 )
             )
             guard abs(offset - projectedState.viewOffset) > 0.0001 else { return false }
@@ -63,26 +59,6 @@ extension NiriLayoutEngine {
             projectedState.animateToOffset(offset, motion: context.motion, scale: sourceMonitor.scale)
             return true
         } ?? false
-    }
-
-    private func readySharedEdgeColumns(
-        in containers: [NiriContainer], context: NiriInteractionContext, tokens: Set<WindowToken>?
-    ) -> Set<Int> {
-        guard context.orientation == .horizontal, edgePicturesAvailable,
-              let ready = tokens, !ready.isEmpty else { return [] }
-        var columns: Set<Int> = []
-        for (index, column) in containers.enumerated() {
-            if column.isTabbed {
-                if let tab = projectedActiveWindow(in: column, workspaceId: context.workspaceId),
-                   ready.contains(tab.token) { columns.insert(index) }
-            } else {
-                let windows = projectedWindows(in: column, workspaceId: context.workspaceId)
-                if !windows.isEmpty, windows.allSatisfy({ ready.contains($0.token) }) {
-                    columns.insert(index)
-                }
-            }
-        }
-        return columns
     }
 
     private func settledCoverageSpans(

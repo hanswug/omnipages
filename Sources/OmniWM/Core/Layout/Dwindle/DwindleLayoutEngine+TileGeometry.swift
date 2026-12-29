@@ -81,12 +81,15 @@ extension DwindleLayoutEngine {
 
     func firstVisibleSplitAncestor(
         from node: DwindleNode,
+        along axis: DwindleOrientation? = nil,
         excluding excludedTokens: Set<WindowToken>
     ) -> (split: DwindleNode, child: DwindleNode)? {
         var child = node
         var current = node.parent
         while let split = current {
-            if splitHasTwoVisibleBranches(split, excluding: excludedTokens) {
+            if axis == nil || split.splitOrientation == axis,
+               splitHasTwoVisibleBranches(split, excluding: excludedTokens)
+            {
                 return (split, child)
             }
             child = split

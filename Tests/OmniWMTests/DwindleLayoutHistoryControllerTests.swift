@@ -73,7 +73,7 @@ extension CrossDisplayDragTests {
             XCTAssertTrue(CommandHandler.isLayoutCompatible(action.compatibility, with: .dwindle))
             XCTAssertTrue(CommandHandler.isLayoutCompatible(action.compatibility, with: .niri))
         }
-        XCTAssertEqual(SizingAction.cycleWindowPrimarySpanForward.compatibility, .niri)
+        XCTAssertEqual(SizingAction.toggleContainerFullPrimarySpan.compatibility, .niri)
         let (fixture, _) = try makeDwindleHistoryNativeFixture()
         XCTAssertNil(fixture.controller.niriLayoutHandler.layoutChangeStart(in: fixture.source))
         XCTAssertFalse(fixture.controller.niriLayoutHandler.stepLayoutHistory(.undo, in: fixture.source))
@@ -93,7 +93,7 @@ extension CrossDisplayDragTests {
                 : dwindleHistoryFrames(
                     fixture, tokens: tokens,
                     cut: area.width * fixture.dwindle.settings
-                        .ratioToFraction(1 + fixture.controller.settings.dwindle.resizeStepRatio)
+                        .ratioToFraction(1 + fixture.controller.settings.sizing.dwindleStepRatio)
                 )
             stepDwindleHistoryCommand(command, fixture)
             XCTAssertEqual(fixture.dwindle.currentFrames(in: fixture.source), resized)
@@ -105,7 +105,7 @@ extension CrossDisplayDragTests {
         }
     }
 
-    func testDwindleGroupAndMemberReorderCommandsUndoAndRedo() throws {
+    func testDwindleGroupCommandUndoesAndRedoes() throws {
         let (fixture, tokens) = try makeDwindleHistoryNativeFixture()
         let blocker = blockDwindleHistoryRefreshes(fixture)
         defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
@@ -113,66 +113,32 @@ extension CrossDisplayDragTests {
         stepDwindleHistoryCommand(.move(.right), fixture)
         XCTAssertEqual(fixture.dwindleTile(tokens[0]), [tokens[1], tokens[0]])
         XCTAssertEqual(fixture.dwindle.projectedActiveToken(in: fixture.source), tokens[0])
-        stepDwindleHistoryCommand(.windowMovement(.up), fixture)
-        XCTAssertEqual(fixture.dwindleTile(tokens[0]), tokens)
-        XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).undo, 2)
-        stepDwindleHistoryCommand(.sizing(.undo), fixture)
-        XCTAssertEqual(fixture.dwindleTile(tokens[0]), [tokens[1], tokens[0]])
+        XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).undo, 1)
         stepDwindleHistoryCommand(.sizing(.undo), fixture)
         for token in tokens { XCTAssertEqual(fixture.dwindleTile(token), [token]) }
         stepDwindleHistoryCommand(.sizing(.redo), fixture)
         XCTAssertEqual(fixture.dwindleTile(tokens[0]), [tokens[1], tokens[0]])
-        stepDwindleHistoryCommand(.sizing(.redo), fixture)
-        XCTAssertEqual(fixture.dwindleTile(tokens[0]), tokens)
         XCTAssertEqual(fixture.dwindle.projectedActiveToken(in: fixture.source), tokens[0])
     }
 
-    func testDwindleFullscreenCommandAndEdgeDoubleClickUndoAndRedo() throws {
-        for edge in [false, true] {
-            let (fixture, tokens) = try makeDwindleHistoryNativeFixture()
-            let blocker = blockDwindleHistoryRefreshes(fixture)
-            defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
-            focusDwindleHistoryToken(tokens[0], fixture)
-            let area = fixture.controller.shownWorkingFrame(on: fixture.monitors[0])
-            let minimumRaw = area.width / 64
-            fixture.manager.setCachedConstraints(WindowSizeConstraints(
-                minSize: CGSize(width: minimumRaw - fixture.dwindle.settings.innerGap / 2, height: 1),
-                maxSize: .zero, isFixed: false
-            ), for: tokens[1])
-            fixture.controller.dwindleLayoutHandler.refreshEngineConstraints(
-                workspaceId: fixture.source, monitor: fixture.monitors[0]
-            )
-            fixture.layout()
-            let original = dwindleHistoryFrames(fixture, tokens: tokens, cut: area.width / 2)
-            let expanded = dwindleHistoryFrames(fixture, tokens: tokens, cut: area.width - minimumRaw)
-            if edge {
-                let start = try XCTUnwrap(original[tokens[0]])
-                let point = CGPoint(x: start.maxX - NiriLayoutEngine.doubleClickEdgeInset / 2, y: start.midY)
-                fixture.handler.topmostWindowIdProvider = { _ in tokens[0].windowId }
-                for clickCount: Int64 in [1, 2] {
-                    XCTAssertEqual(fixture.handler.dispatchAuthoritativeTap(
-                        type: .leftMouseDown, location: point, modifiers: [], buttonNumber: 0,
-                        scrollPayload: nil, clickCount: clickCount
-                    ), clickCount == 2)
-                    XCTAssertEqual(fixture.handler.dispatchAuthoritativeTap(
-                        type: .leftMouseUp, location: point, modifiers: [], buttonNumber: 0, scrollPayload: nil
-                    ), clickCount == 2)
-                }
-                fixture.layout()
-            } else {
-                stepDwindleHistoryCommand(.fullscreen(.managed), fixture)
-            }
-            XCTAssertEqual(fixture.frame(tokens[0]), edge ? expanded[tokens[0]] : area)
-            XCTAssertEqual(fixture.dwindle.fullscreenTokens(in: fixture.source), edge ? [] : [tokens[0]])
-            XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).undo, 1)
-            stepDwindleHistoryCommand(.sizing(.undo), fixture)
-            XCTAssertEqual(fixture.dwindle.currentFrames(in: fixture.source), original)
-            XCTAssertEqual(fixture.dwindle.fullscreenTokens(in: fixture.source), [])
-            stepDwindleHistoryCommand(.sizing(.redo), fixture)
-            XCTAssertEqual(fixture.frame(tokens[0]), edge ? expanded[tokens[0]] : area)
-            XCTAssertEqual(fixture.dwindle.fullscreenTokens(in: fixture.source), edge ? [] : [tokens[0]])
-            if edge { XCTAssertNotNil(fixture.dwindle.root(for: fixture.source)?.edgeExpansion) }
-        }
+    func testDwindleFullscreenCommandUndoesAndRedoes() throws {
+        let (fixture, tokens) = try makeDwindleHistoryNativeFixture()
+        let blocker = blockDwindleHistoryRefreshes(fixture)
+        defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
+        focusDwindleHistoryToken(tokens[0], fixture)
+        let area = fixture.controller.shownWorkingFrame(on: fixture.monitors[0])
+        fixture.layout()
+        let original = dwindleHistoryFrames(fixture, tokens: tokens, cut: area.width / 2)
+        stepDwindleHistoryCommand(.fullscreen(.managed), fixture)
+        XCTAssertEqual(fixture.frame(tokens[0]), area)
+        XCTAssertEqual(fixture.dwindle.fullscreenTokens(in: fixture.source), [tokens[0]])
+        XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).undo, 1)
+        stepDwindleHistoryCommand(.sizing(.undo), fixture)
+        XCTAssertEqual(fixture.dwindle.currentFrames(in: fixture.source), original)
+        XCTAssertEqual(fixture.dwindle.fullscreenTokens(in: fixture.source), [])
+        stepDwindleHistoryCommand(.sizing(.redo), fixture)
+        XCTAssertEqual(fixture.frame(tokens[0]), area)
+        XCTAssertEqual(fixture.dwindle.fullscreenTokens(in: fixture.source), [tokens[0]])
     }
 
     func testDwindleHistoryRoutesToVisibleFocusedWorkspaceInsteadOfInteractionWorkspace() throws {
@@ -212,7 +178,7 @@ extension CrossDisplayDragTests {
         defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
         focusDwindleHistoryToken(tokens[0], fixture)
         stepDwindleHistoryCommand(.dwindle(.resizeAlongAxis(.horizontal, true)), fixture)
-        let grownRatio = 1 + fixture.controller.settings.dwindle.resizeStepRatio
+        let grownRatio = 1 + fixture.controller.settings.sizing.dwindleStepRatio
         XCTAssertEqual(fixture.controller.commandHandler.setWorkspaceLayout(.niri, forWorkspaceNamed: "1"), .executed)
         fixture.manager.withBatchedLayoutBuild {
             fixture.controller.niriLayoutHandler.layoutWithNiriEngine(activeWorkspaces: [fixture.source])
@@ -250,7 +216,7 @@ extension CrossDisplayDragTests {
             defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
             focusDwindleHistoryToken(tokens[0], fixture)
             stepDwindleHistoryCommand(.dwindle(.resizeAlongAxis(.horizontal, true)), fixture)
-            let ratio = 1 + fixture.controller.settings.dwindle.resizeStepRatio
+            let ratio = 1 + fixture.controller.settings.sizing.dwindleStepRatio
             let start = try XCTUnwrap(fixture.frame(tokens[0]))
             if resize {
                 XCTAssertTrue(fixture.dwindle.interactiveResizeBegin(
@@ -444,79 +410,6 @@ extension CrossDisplayDragTests {
         fixture.handler.pressedMouseButtonsProvider = { 0 }
         fixture.handler.dispatchMouseUp(at: release)
         fixture.layout()
-    }
-
-    func testDwindleFirstEmptyWorkspacePreselectionCommandUndoesAndRedoes() throws {
-        let fixture = try makeNativeFixture([.dwindle])
-        let blocker = blockDwindleHistoryRefreshes(fixture)
-        defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
-        XCTAssertNil(fixture.dwindle.existingState(for: fixture.source))
-        XCTAssertTrue(fixture.manager.entries(in: fixture.source).isEmpty)
-
-        stepDwindleHistoryCommand(.dwindle(.preselect(.right)), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: .right, undo: 1, redo: 0)
-        stepDwindleHistoryCommand(.sizing(.undo), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: nil, undo: 0, redo: 1)
-        stepDwindleHistoryCommand(.sizing(.redo), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: .right, undo: 1, redo: 0)
-    }
-
-    func testDwindleClearPreselectionCommandUndoesAndRedoesWhileEmpty() throws {
-        let fixture = try makeNativeFixture([.dwindle])
-        let blocker = blockDwindleHistoryRefreshes(fixture)
-        defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
-        stepDwindleHistoryCommand(.dwindle(.preselect(.up)), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: .up, undo: 1, redo: 0)
-
-        stepDwindleHistoryCommand(.dwindle(.preselectClear), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: nil, undo: 2, redo: 0)
-        stepDwindleHistoryCommand(.sizing(.undo), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: .up, undo: 1, redo: 1)
-        stepDwindleHistoryCommand(.sizing(.redo), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: nil, undo: 2, redo: 0)
-    }
-
-    func testDwindlePreselectionHistoryAfterLastWindowClosesKeepsTheWorkspaceEmpty() throws {
-        let fixture = try makeNativeFixture([.dwindle])
-        let token = addWindow(1, to: fixture.source, fixture)
-        let blocker = blockDwindleHistoryRefreshes(fixture)
-        defer { unblockDwindleHistoryRefreshes(fixture, blocker) }
-        stepDwindleHistoryCommand(.dwindle(.preselect(.left)), fixture)
-        stepDwindleHistoryCommand(.dwindle(.preselect(.up)), fixture)
-        XCTAssertEqual(fixture.dwindleTile(token), [token])
-        XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).undo, 2)
-
-        XCTAssertNotNil(fixture.manager.removeWindow(pid: token.pid, windowId: token.windowId))
-        fixture.manager.withEngineMutationScope(in: fixture.source) {
-            fixture.dwindle.removeWindow(token: token, from: fixture.source)
-        }
-        fixture.layout()
-        try assertEmptyDwindleHistory(fixture, preselection: .up, undo: 2, redo: 0)
-        stepDwindleHistoryCommand(.sizing(.undo), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: .left, undo: 1, redo: 1)
-        XCTAssertNil(fixture.manager.entry(for: token))
-        XCTAssertNil(fixture.dwindle.findNode(for: token, in: fixture.source))
-        stepDwindleHistoryCommand(.sizing(.redo), fixture)
-        try assertEmptyDwindleHistory(fixture, preselection: .up, undo: 2, redo: 0)
-        XCTAssertNil(fixture.manager.entry(for: token))
-        XCTAssertNil(fixture.dwindle.findNode(for: token, in: fixture.source))
-    }
-
-    private func assertEmptyDwindleHistory(
-        _ fixture: Fixture, preselection: Direction?, undo: Int, redo: Int
-    ) throws {
-        let state = try XCTUnwrap(fixture.dwindle.existingState(for: fixture.source))
-        XCTAssertTrue(fixture.manager.entries(in: fixture.source).isEmpty)
-        XCTAssertTrue(state.leafByToken.isEmpty)
-        XCTAssertEqual(state.tileCount, 0)
-        XCTAssertTrue(state.root.isLeaf)
-        XCTAssertNil(state.root.tile)
-        XCTAssertTrue(state.root.children.isEmpty)
-        XCTAssertNil(state.selectedNodeId)
-        XCTAssertEqual(state.preselection, preselection)
-        XCTAssertEqual(fixture.dwindle.currentFrames(in: fixture.source), [:])
-        XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).undo, undo)
-        XCTAssertEqual(fixture.dwindle.layoutHistoryCounts(in: fixture.source).redo, redo)
     }
 
     private func focusDwindleHistoryToken(_ token: WindowToken, _ fixture: Fixture) {

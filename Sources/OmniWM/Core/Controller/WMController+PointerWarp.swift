@@ -6,37 +6,18 @@ import Foundation
 import OmniWMIPC
 
 extension WMController {
-    func shouldUseMouseWarp(for monitors: [Monitor]? = nil) -> Bool {
-        let effectiveMonitors = monitors ?? workspaceManager.monitors
-        return effectiveMonitors.count > 1
-    }
-
-    func resetMouseWarpTransientState() {
-        mouseWarpHandler.resetTransientState()
-        pointerEdgeBarrier.reset()
+    func stopPointerEdgeBarrier() {
+        pointerEdgeBarrier.stop()
         publishPointerEdgeTopology()
+        // macOS holds real mouse input back for a moment after the pointer is moved for it.
+        if workspaceManager.monitors.count > 1 {
+            CGEventSource(stateID: .combinedSessionState)?.localEventsSuppressionInterval = 0.0
+        }
     }
 
     func syncLiveDragPointerHold(active: Bool) {
-        guard !settings.pointer.enabled, hasStartedServices, shouldUseMouseWarp() else { return }
+        guard hasStartedServices, workspaceManager.monitors.count > 1 else { return }
         if active {
-            pointerEdgeBarrier.start()
-            publishPointerEdgeTopology()
-        } else {
-            pointerEdgeBarrier.stop()
-        }
-    }
-
-    var mouseWarpOwnsPointerEdgeTap: Bool {
-        settings.pointer.enabled && shouldUseMouseWarp()
-    }
-
-    func holdPointerForEdgeResize(_ hold: PointerEdgeBarrier.ResizeHold?) {
-        pointerEdgeBarrier.publishResizeHold(hold)
-        guard !mouseWarpOwnsPointerEdgeTap, hasStartedServices, !mouseEventHandler.isLiveColumnDragActive else {
-            return
-        }
-        if hold != nil {
             pointerEdgeBarrier.start()
             publishPointerEdgeTopology()
         } else {
@@ -47,37 +28,20 @@ extension WMController {
     func publishPointerEdgeTopology() {
         let monitors = workspaceManager.monitors
         var topology = PointerEdgeTopology()
-        topology.isEnabled = isEnabled && (settings.pointer.enabled || pointerEdgeBarrier.isStarted)
+        topology.isEnabled = isEnabled && pointerEdgeBarrier.isStarted
             && monitors.count > 1 && !mouseEventHandler.isInputSuppressed
-        topology.warpsPointer = settings.pointer.enabled
         guard topology.isEnabled else {
             pointerEdgeBarrier.publish(topology)
             return
         }
-        topology.margin = CGFloat(settings.pointer.margin)
-        topology.alignment = settings.pointer.crossingAlignment
         topology.flipY = NSScreen.screens.first?.frame.maxY ?? 0
         topology.monitors = monitors
-        if settings.pointer.constrainToArrangement, settings.monitors.routingMode == .custom {
-            topology.containment = MouseContainment(
-                layout: MonitorRouting.layout(for: monitors, in: settings.monitors.arrangements),
-                monitors: monitors
-            )
-        }
-        let fins = surfaceReconciler.pointerEdgeFinSpans()
-        let grid = workspaceManager.monitorRoutingGrid()
         for monitor in monitors {
             for direction in [Direction.left, .right, .up, .down] {
-                let side: ParkingEdgeMaskKey.Side = switch direction {
-                case .left: .left
-                case .right: .right
-                case .up: .top
-                case .down: .bottom
+                guard let target = workspaceManager.adjacentMonitor(from: monitor.id, direction: direction) else {
+                    continue
                 }
-                let target = workspaceManager.adjacentMonitor(from: monitor.id, direction: direction, grid: grid)
-                let fin = fins[ParkingEdgeMaskKey(monitorId: monitor.id, side: side)]
-                guard target != nil || fin != nil else { continue }
-                topology.edges[.init(monitorId: monitor.id, direction: direction)] = .init(target: target, finSpan: fin)
+                topology.edges[.init(monitorId: monitor.id, direction: direction)] = .init(target: target)
             }
         }
         pointerEdgeBarrier.publish(topology)
@@ -124,7 +88,7 @@ extension WMController {
         }
         guard let entry = workspaceManager.entry(for: token) else { return }
         guard let frame = preferredFrame ?? entry.axRef.flatMap(AXWindowService.framePreferFast)
-            ?? shellAppWindowManager.frame(for: token)
+            ?? settingsWindowManager.frame(for: token)
         else { return }
 
         let center = frame.center
@@ -144,6 +108,5 @@ extension WMController {
 
         MouseTrace.record("focus-warp token=\(token) center=\(TraceFormat.point(center))")
         warpMouseCursorPosition(ScreenCoordinateSpace.toWindowServer(point: center))
-        mouseWarpHandler.noteProgrammaticCursorMove(to: center)
     }
 }

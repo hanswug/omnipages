@@ -87,13 +87,6 @@ actor IPCApplicationBridge {
         case let .window(window):
             let result = await commandResult { $0.handle(window) }
             return Self.response(for: result, id: request.id, kind: .window)
-        case let .windowMark(windowMark):
-            return await Self.windowMarkResponse(
-                for: windowMark,
-                id: request.id,
-                controller: controller,
-                sessionToken: sessionToken
-            )
         case let .windowGather(windowGather):
             return await MainActor.run {
                 IPCWindowGatherRequestExecutor(controller: controller, sessionToken: sessionToken)
@@ -104,8 +97,6 @@ actor IPCApplicationBridge {
                 IPCDwindleRequestExecutor(controller: controller, sessionToken: sessionToken)
                     .response(for: dwindle, id: request.id)
             }
-        case let .shell(shell):
-            return await Self.shellResponse(for: shell, id: request.id, controller: controller)
         case let .subscribe(subscribe):
             return await MainActor.run { Self.subscribeResponse(for: subscribe, id: request.id) }
         }
@@ -140,10 +131,8 @@ actor IPCApplicationBridge {
              .rule,
              .workspace,
              .window,
-             .windowMark,
              .windowGather,
              .dwindle,
-             .shell,
              .subscribe:
             return IPCResponse(failing: request, code: .invalidRequest)
         }
@@ -271,8 +260,6 @@ actor IPCApplicationBridge {
             return .failure(id: id, kind: kind, code: .notFound)
         case .noChange:
             return .failure(id: id, kind: kind, status: .ignored, code: .noChange)
-        case .attachedWindow:
-            return .failure(id: id, kind: kind, code: .attachedWindow)
         case .windowActionFailed:
             return .failure(id: id, kind: kind, code: .windowActionFailed)
         case .invalidArguments:

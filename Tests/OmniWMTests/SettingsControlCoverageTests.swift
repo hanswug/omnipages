@@ -8,49 +8,16 @@ import XCTest
 final class SettingsControlCoverageTests: XCTestCase {
     private let outsideSettings: [String: Set<SettingsFieldID>] = [
         "Move Mouse to Focused Window has a status-menu control.": [.focusMoveMouseToFocusedWindow],
+        "The palette itself pins and orders commands, with ⌘D and a row's menu.": [.commandPalettePinned],
         "The hotkey master switch and scratchpad labels are file preferences.": [
             .generalHotkeysEnabled,
             .scratchpadsLabels
         ],
-        "The Hidden Bar page edits the active shell profile. Its base values can be set in the file.": [
-            .hiddenBarEnabled, .hiddenBarRehideIntervalSeconds
+        "The native bar has no control for this yet. It is set in the settings file.": [
+            .workspaceBarAccentColor
         ],
-        "The Shell editor writes bar styles to the selected profile. These are the shared defaults in the settings file.": [
-            .workspaceBarAccentColor,
-            .workspaceBarAutoHide,
-            .workspaceBarAutoHideHideDelayMilliseconds,
-            .workspaceBarAutoHideRevealDelayMilliseconds,
-            .workspaceBarBackgroundOpacity,
-            .workspaceBarDeduplicateAppIcons,
-            .workspaceBarEdgeReveal,
-            .workspaceBarFillLeftOfNotchWidth,
-            .workspaceBarFullWidth,
-            .workspaceBarFullWidthIgnoresDock,
-            .workspaceBarFullWidthNotchMode,
-            .workspaceBarHeight,
-            .workspaceBarHideEmptyWorkspaces,
-            .workspaceBarHideInNativeFullscreen,
-            .workspaceBarHoverPreviewsEnabled,
-            .workspaceBarInactiveIconOpacity,
-            .workspaceBarNotchActiveZoneWidth,
-            .workspaceBarNotchMode,
-            .workspaceBarNotificationBadgeRefreshIntervalSeconds,
-            .workspaceBarNotificationBadges,
-            .workspaceBarPosition,
-            .workspaceBarReserveLayoutSpace,
-            .workspaceBarRevealHoldMilliseconds,
-            .workspaceBarRevealModifier,
-            .workspaceBarShowAccentHighlights,
-            .workspaceBarShowFloatingWindows,
-            .workspaceBarShowItemBackgrounds,
-            .workspaceBarShowLabels,
-            .workspaceBarSolidBlackBackground,
-            .workspaceBarSystemStatsButton,
-            .workspaceBarTextColor,
-            .workspaceBarTransparentBackground,
-            .workspaceBarWindowLevel,
-            .workspaceBarXOffset,
-            .workspaceBarYOffset
+        "Pages opens new columns at Auto. The key is only read from the settings file.": [
+            .niriDefaultContainerPrimarySpan
         ]
     ]
 
@@ -119,8 +86,7 @@ final class SettingsControlCoverageTests: XCTestCase {
                 let names = url.lastPathComponent == "SingleWindowFitControls.swift" && argument == "field"
                     ? sharedFit : try capture(#"\.(\w+)"#, in: argument)
                 let leaf = source.substring(with: call.range(at: 2))
-                let leaves = url.lastPathComponent == "SavedBarOverridesSection.swift" && leaf == "key"
-                    ? try savedBarKeys(in: text) : try capture(#""(\w+)""#, in: leaf)
+                let leaves = try capture(#""(\w+)""#, in: leaf)
                 let parents = names.compactMap { ids[$0] }.filter { lists[$0] != nil }
                 XCTAssertFalse(parents.isEmpty, "\(url.lastPathComponent): no decoded list for \(argument)")
                 for path in parents { used[path, default: []].formUnion(leaves) }
@@ -134,19 +100,14 @@ final class SettingsControlCoverageTests: XCTestCase {
         }
     }
 
-    private func savedBarKeys(in text: String) throws -> [String] {
-        var keys = try capture(#"\bsetting\("(\w+)""#, in: text)
-        if text.contains("ForEach(MonitorBarSettings.flagKeys,") { keys += MonitorBarSettings.flagKeys.map(\.key) }
-        if text.contains("ForEach(MonitorBarSettings.numberKeys,") { keys += MonitorBarSettings.numberKeys.map(\.key) }
-        return keys
-    }
-
     private func rowException(path: String, member: String) -> String? {
         guard let id = SettingsFieldID(rawValue: path) else { return nil }
         if outsideSettings.values
             .contains(where: { $0.contains(id) }) { return "The collection is edited outside Settings." }
         if member == "id" { return "The native row identifier is assigned on creation." }
         switch id {
+        case .monitorNiriOverrides where member == "defaultContainerPrimarySpan":
+            return "Pages opens new columns at Auto. The key is only read from the settings file."
         case .monitorBarOverrides,
              .monitorBorderOverrides,
              .monitorDwindleOverrides,
@@ -158,9 +119,6 @@ final class SettingsControlCoverageTests: XCTestCase {
         case .workspaces where member == "name": return "The workspace ID is displayed as read-only."
         case .scratchpadsAutoMoveSlots where member == "slot": return "Each row is a fixed scratchpad slot."
         case .monitorsRanking: return "Monitor Roles reorders complete display identities and marks the ranking."
-        case .shellPermissionsPrograms: return "Allow, Deny, and Reset replace the complete program approval and mark the row."
-        case .shellPermissionsLinks: return "Allow, Revoke, and Reset replace the complete link decision and mark the row."
-        case .shellPermissionsWidgets where ["role", "name", "source"].contains(member): return "These fields identify the requesting widget."
         default: break
         }
         return nil
@@ -181,11 +139,7 @@ final class SettingsControlCoverageTests: XCTestCase {
             let range = NSRange(text.startIndex..., in: text)
             return slider.firstMatch(in: text, range: range) == nil ? nil : url.lastPathComponent
         }
-        XCTAssertEqual(
-            Set(native),
-            ["SettingsValueSlider.swift", "AppWindowCornerSettings.swift"],
-            "The second slider writes macOS global window corner preferences."
-        )
+        XCTAssertEqual(Set(native), ["SettingsValueSlider.swift"])
     }
 
     private func uiFiles() throws -> [(URL, String)] {

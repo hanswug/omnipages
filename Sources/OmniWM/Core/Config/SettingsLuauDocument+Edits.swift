@@ -107,7 +107,7 @@ extension SettingsLuauDocument {
         func fields(of model: SettingsExport) throws -> SettingsLuauValue {
             var persisted = model
             persisted.hotkeyBindings.removeAll { binding in
-                binding.binding.isUnassigned && binding.modeKey == nil && !saved.contains(binding.id) &&
+                binding.binding.isUnassigned && !saved.contains(binding.id) &&
                     ActionCatalog.dynamicSpec(for: binding.id) != nil
             }
             return try .fields(of: persisted)
@@ -134,26 +134,8 @@ extension LuauTableDocument {
                 planned = replacement.value
             }
             output = updated
-        } else if let first = returnSites.first, !changes.isEmpty {
-            var tree = new
-            if let settings {
-                tree = try SettingsLuauValue.fields(of: settings)
-                for change in changes { tree.set(change.value, at: change.path[...]) }
-            }
-            output = replaceReturns(
-                with: tree,
-                changes: changes,
-                insertion: first.insertion,
-                plan: &plan
-            )
-            planned = tree
-            plan.fixed.append([])
-        } else if changes.isEmpty {
-            output = source
         } else {
-            throw SettingsLuauError(
-                message: "Settings cannot locate a writable return value. Edit the file directly."
-            )
+            throw SettingsLuauError(message: "Settings cannot locate a writable return value. Edit the file directly.")
         }
         guard !plan.questions.isEmpty else { return SettingsLuauEdit(source: output, question: nil, expected: nil) }
         plan.includeOtherChanges(changes)
@@ -167,39 +149,6 @@ extension LuauTableDocument {
                 rows: .retained(origins)
             ).map(\.path)
         )
-    }
-
-    private func replaceReturns(
-        with tree: SettingsLuauValue,
-        changes: [SettingsValueChange],
-        insertion: Int,
-        plan: inout SettingsTableEdit
-    ) -> Data {
-        let literal = tree.literal().replacingOccurrences(of: "\n", with: plan.newline)
-        let requested = changes.map(\.summary).joined(separator: "\n")
-        var name = "omniSettings"
-        while source
-            .range(of: Data(name.utf8)) != nil
-        { name = "omniSettings_" + UUID().uuidString.replacingOccurrences(
-            of: "-",
-            with: ""
-        ) }
-        let locations = returnSites.map { site in
-            "Line \(site.line): " + String(decoding: source[site.bytes], as: UTF8.self)
-        }
-        plan.questions
-            .append(
-                "Make all returned settings editable? Your edit:\n\(requested)\n\nEvery return below will use one new local table, \(name).\n\(locations.joined(separator: "\n"))\n\nThese values will be fixed:\n\(literal)"
-            )
-        var output = source
-        for site in returnSites.sorted(by: { $0.bytes.lowerBound > $1.bytes.lowerBound }) {
-            output.replaceSubrange(
-                site.bytes,
-                with: preservingComments(in: site.bytes, before: name, newline: plan.newline).utf8
-            )
-        }
-        output.insert(contentsOf: "local \(name) = \(literal)\(plan.newline)".utf8, at: insertion)
-        return output
     }
 
     func preservingComments(in range: Range<Int>, before literal: String, newline: String) -> String {

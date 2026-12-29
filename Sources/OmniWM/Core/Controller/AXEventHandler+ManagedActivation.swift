@@ -272,29 +272,23 @@ extension AXEventHandler {
         case let .echoOf(intent),
              let .lateEcho(intent):
             intent.origin.preservesViewportOnActivation
-                || (state.hasExplicitAlignment && state.selectedNodeId == node.id)
         case .external: false
         }
         let animationDriver = controller.workspaceManager.animationDriver
         let preserveViewport = animationDriver.hasUserMotion(in: wsId)
             || preservesEchoViewport
             || preservesAppTerminationRecoveryViewport(for: entry.token, frame: preferredFrame, in: monitor.frame)
-        let clickFocusWithoutScrolling = PagesLock.clickFocusWithoutScrolling
-            && hasRecentMouseFocusIntent(for: entry.token)
-            && engine.effectiveSettings(in: wsId).centerFocusedColumn != .always
         let preserveReplacementViewport = isProtectedManagedReplacementFocus(
             token: entry.token,
             workspaceId: wsId
         )
-        let defersClickScroll = !clickFocusWithoutScrolling
-            && controller.mouseEventHandler.deferClickScrollIfPressed(on: entry.token)
+        let defersClickScroll = controller.mouseEventHandler.deferClickScrollIfPressed(on: entry.token)
         controller.niriLayoutHandler.activateNode(
             node, in: wsId, state: &state,
             options: managedActivationOptions(
                 isWorkspaceActive: observation.isWorkspaceActive,
                 preserveViewport: preserveViewport,
-                preserveReplacementViewport: preserveReplacementViewport || defersClickScroll,
-                clickFocusWithoutScrolling: clickFocusWithoutScrolling
+                preserveReplacementViewport: preserveReplacementViewport || defersClickScroll
             )
         )
         _ = controller.workspaceManager.applySessionPatch(
@@ -314,8 +308,7 @@ extension AXEventHandler {
     private func managedActivationOptions(
         isWorkspaceActive: Bool,
         preserveViewport: Bool,
-        preserveReplacementViewport: Bool,
-        clickFocusWithoutScrolling: Bool
+        preserveReplacementViewport: Bool
     ) -> NodeActivationOptions {
         if preserveReplacementViewport {
             return .init(
@@ -333,15 +326,6 @@ extension AXEventHandler {
                 layoutRefresh: false,
                 axFocus: false,
                 startAnimation: false
-            )
-        }
-        if clickFocusWithoutScrolling {
-            return .init(
-                ensureVisible: false,
-                layoutRefresh: false,
-                axFocus: false,
-                startAnimation: false,
-                clickFocusWithoutScrolling: true
             )
         }
         return .init(layoutRefresh: isWorkspaceActive, axFocus: false)
@@ -387,8 +371,7 @@ extension AXEventHandler {
         if !observation.isWorkspaceActive, !observation.shouldActivateWorkspace { return }
         let token = observation.entry.token
         guard observation.entry.mode == .tiling, manager.nativeManagedFocusToken == token,
-              manager.systemModalFocusToken != token, !manager.isScratchpadToken(token),
-              observation.entry.target.hostedMetadata?.role.parent == nil
+              manager.systemModalFocusToken != token, !manager.isScratchpadToken(token)
         else { return }
 
         if case let .echoOf(intent) = observation.focusObservation {

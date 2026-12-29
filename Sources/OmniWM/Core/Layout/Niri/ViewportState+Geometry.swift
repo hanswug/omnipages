@@ -17,7 +17,6 @@ struct ViewportFittingAreas {
     let parent: CGRect
     let orientation: Monitor.Orientation
     let scale: CGFloat
-    var edgePeeks: EdgePeekSpans?
 
     var viewSpan: CGFloat {
         span(of: parent)
@@ -97,7 +96,6 @@ extension ViewportFittingAreas {
             orientation: orientation,
             scale: geometry.scale
         )
-        edgePeeks = geometry.edgePeeks
     }
 
     private func computeFitOffset(
@@ -143,7 +141,7 @@ extension ViewportFittingAreas {
             return 0
         }
 
-        let area = fittingArea(for: target)
+        let area = area(for: target.mode)
         let areaStart = origin(of: area)
         let padding = target.mode.isMaximized ? 0 : gap
         let newOffset = computeFitOffset(
@@ -170,7 +168,7 @@ extension ViewportFittingAreas {
             )
         }
 
-        let area = alignment == .center ? self.area(for: target.mode) : fittingArea(for: target)
+        let area = area(for: target.mode)
         let areaSpan = span(of: area)
         let areaStart = origin(of: area)
         if areaSpan <= target.span {
@@ -273,52 +271,6 @@ extension ViewportState {
         return sizeSum + gapSum
     }
 
-    func computeAlignedOffset(
-        _ alignment: ColumnAlignment,
-        containerIndex: Int,
-        containers: [NiriContainer],
-        context: NiriInteractionContext,
-        viewFrame: CGRect? = nil,
-        scale: CGFloat = 2.0,
-        edgePeeks: EdgePeekSpans? = nil
-    ) -> CGFloat {
-        guard !containers.isEmpty, containerIndex >= 0, containerIndex < containers.count else { return 0 }
-
-        let sizeKeyPath = context.orientation.settledSpanKeyPath
-        let viewportSpan: CGFloat = switch context.orientation {
-        case .horizontal: context.workingFrame.width
-        case .vertical: context.workingFrame.height
-        }
-        var areas = ViewportFittingAreas(geometry: NiriViewportGeometry(
-            gap: context.gaps,
-            viewportSpan: viewportSpan,
-            orientation: context.orientation,
-            workingArea: context.workingFrame,
-            viewFrame: viewFrame,
-            scale: scale
-        ))
-        areas.edgePeeks = edgePeeks
-        let target = ViewportColumnTarget(
-            index: containerIndex,
-            position: containerPosition(
-                at: containerIndex,
-                containers: containers,
-                gap: context.gaps,
-                sizeKeyPath: sizeKeyPath
-            ),
-            span: containers[containerIndex][keyPath: sizeKeyPath],
-            mode: containers[containerIndex].effectiveSizingMode,
-            columnCount: containers.count
-        )
-
-        return areas.alignedOffset(
-            alignment,
-            currentViewStart: target.position,
-            target: target,
-            gap: context.gaps
-        )
-    }
-
     func computeVisibleOffset(
         containerIndex: Int,
         containers: [NiriContainer],
@@ -394,5 +346,4 @@ extension ViewportState {
 struct ViewportEdgeRules: Equatable {
     var keepsStripEndsOnScreen = false
     var centersFittingStrip = false
-    var peeks: EdgePeekSpans?
 }

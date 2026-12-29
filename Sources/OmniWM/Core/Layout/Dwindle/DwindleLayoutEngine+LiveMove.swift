@@ -100,14 +100,6 @@ extension DwindleLayoutEngine {
         return true
     }
 
-    func endCarriedLiveMove(at time: TimeInterval) -> WorkspaceDescriptor.ID? {
-        assertSanctionedMutation()
-        guard let carried = interactiveMove, let frame = carried.floatingFrame,
-              withLiveMoveSource({ _, state in state.pendingMovementFrameSeeds[carried.token] = frame }) != nil
-        else { return liveMoveCancel(at: time) }
-        return liveMoveEnd()
-    }
-
     func liveMoveEnd(recordingHistory: Bool = true) -> WorkspaceDescriptor.ID? {
         assertSanctionedMutation()
         guard var move = liveMove.take() else { return nil }

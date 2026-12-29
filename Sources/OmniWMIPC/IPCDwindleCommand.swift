@@ -10,14 +10,12 @@ extension IPCDwindleCommand {
             try writer.encode(axis: axis, operation: operation)
         case let .resizeFocused(operation):
             try writer.encode(resizeOperation: operation)
-        case let .resizeDirection(direction),
-             let .preselect(direction):
+        case let .resizeDirection(direction):
             try writer.encode(direction: direction)
         case .balanceSizes,
              .moveToRoot,
              .toggleSplit,
-             .swapSplit,
-             .preselectClear:
+             .swapSplit:
             break
         }
     }

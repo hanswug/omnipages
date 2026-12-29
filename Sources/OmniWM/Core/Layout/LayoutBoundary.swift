@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 import Synchronization
 
@@ -42,7 +42,6 @@ struct LayoutMonitorSnapshot {
     let workingFrame: CGRect
     let borderSafeFillFrame: CGRect
     let fullscreenLayoutFrame: CGRect
-    let roomGapLimits: [WorkspaceBarRoom.Edge: CGFloat]
     let scale: CGFloat
     let orientation: Monitor.Orientation
 
@@ -54,7 +53,6 @@ struct LayoutMonitorSnapshot {
         workingFrame: CGRect,
         borderSafeFillFrame: CGRect? = nil,
         fullscreenLayoutFrame: CGRect,
-        roomGapLimits: [WorkspaceBarRoom.Edge: CGFloat] = [:],
         scale: CGFloat,
         orientation: Monitor.Orientation
     ) {
@@ -65,7 +63,6 @@ struct LayoutMonitorSnapshot {
         self.workingFrame = workingFrame
         self.borderSafeFillFrame = borderSafeFillFrame ?? fullscreenLayoutFrame
         self.fullscreenLayoutFrame = fullscreenLayoutFrame
-        self.roomGapLimits = roomGapLimits
         self.scale = scale
         self.orientation = orientation
     }
@@ -104,10 +101,6 @@ struct NiriWorkspaceSnapshot {
     let isActiveWorkspace: Bool
     let quietArrivalTokens: Set<WindowToken>
     var edgePictures: NiriEdgePictureState = .none
-
-    var showsSharedEdgePreviews: Bool {
-        monitor.orientation == .horizontal && edgePictures.isAvailable
-    }
 }
 
 struct DwindleWorkspaceSnapshot {
@@ -285,7 +278,6 @@ struct WorkspaceLayoutDiff {
     var restoreChanges: [LayoutRestoreChange] = []
     var deferredHides: [LayoutDeferredHide] = []
     var edgeHiddenFrames: [WindowToken: CGRect] = [:]
-    var showsSharedEdgePreviews = false
     var picturePreparation: NiriPicturePreparation?
     var nativeFullscreenSlots: [WindowToken: NativeFullscreenSlotProjection] = [:]
     var tabRailGeometryCommands: [TabRailGeometryCommand] = []
@@ -329,144 +321,11 @@ struct WorkspaceLayoutPlan {
     var dwindleAnimationTargetDisposition: DwindleAnimationTargetDisposition?
     var isAnimationTick = false
     var isInteractiveResize = false
-    var isInteractiveMove = false
     var isActiveWorkspace = true
     var isSlideInFlight = false
-}
-
-struct RefreshPostLayoutAction {
-    struct KeyboardFocusTarget {
-        let workspaceId: WorkspaceDescriptor.ID
-        let token: WindowToken
-        let monitorId: Monitor.ID
-        let flight: ObjectIdentifier
-        let focusIntent: IntentID?
-
-        init?(
-            workspaceId: WorkspaceDescriptor.ID, token: WindowToken?, monitorId: Monitor.ID?,
-            flight: ObjectIdentifier?, focusIntent: IntentID?
-        ) {
-            guard let flight, let token, let monitorId else { return nil }
-            self.workspaceId = workspaceId
-            self.token = token
-            self.monitorId = monitorId
-            self.flight = flight
-            self.focusIntent = focusIntent
-        }
-    }
-
-    let workspaceSeqs: [WorkspaceDescriptor.ID: UInt64]
-    let domains: InvalidationDomain
-    let keyboardFocusTarget: KeyboardFocusTarget?
-    private let action: @MainActor () -> Void
-    private let invalidatedAction: (@MainActor () -> Void)?
-
-    init(
-        workspaceSeqs: [WorkspaceDescriptor.ID: UInt64] = [:],
-        domains: InvalidationDomain = [.workspace, .layout, .focus, .fullscreen],
-        keyboardFocusTarget: KeyboardFocusTarget? = nil,
-        action: @escaping @MainActor () -> Void,
-        invalidatedAction: (@MainActor () -> Void)? = nil
-    ) {
-        self.workspaceSeqs = workspaceSeqs
-        self.domains = domains
-        self.keyboardFocusTarget = keyboardFocusTarget
-        self.action = action
-        self.invalidatedAction = invalidatedAction
-    }
-
-    @MainActor
-    func isCurrent(using workspaceManager: WorkspaceManager) -> Bool {
-        for (workspaceId, plannedSeq) in workspaceSeqs {
-            guard workspaceManager.isSeqCurrent(
-                plannedSeq,
-                for: workspaceId,
-                domains: domains
-            ) else {
-                return false
-            }
-        }
-        return true
-    }
-
-    @MainActor
-    func currentWorkspaces(using workspaceManager: WorkspaceManager) -> Set<WorkspaceDescriptor.ID> {
-        var current: Set<WorkspaceDescriptor.ID> = []
-        for (workspaceId, plannedSeq) in workspaceSeqs
-            where workspaceManager.isSeqCurrent(plannedSeq, for: workspaceId, domains: domains)
-        {
-            current.insert(workspaceId)
-        }
-        return current
-    }
-
-    func hasWorkspace(in workspaceIds: Set<WorkspaceDescriptor.ID>) -> Bool {
-        guard !workspaceSeqs.isEmpty else { return false }
-        for workspaceId in workspaceSeqs.keys where workspaceIds.contains(workspaceId) {
-            return true
-        }
-        return false
-    }
-
-    func forwarded(
-        by acceptedSeqs: [WorkspaceDescriptor.ID: AcceptedSeq],
-        currentAtEntry: Set<WorkspaceDescriptor.ID>
-    ) -> RefreshPostLayoutAction {
-        var seqs = workspaceSeqs
-        var changed = false
-        for workspaceId in workspaceSeqs.keys {
-            guard let accepted = acceptedSeqs[workspaceId],
-                  currentAtEntry.contains(workspaceId),
-                  accepted.domains.intersection(domains) == domains
-            else {
-                continue
-            }
-            seqs[workspaceId] = accepted.after
-            changed = true
-        }
-        guard changed else { return self }
-        return RefreshPostLayoutAction(
-            workspaceSeqs: seqs,
-            domains: domains,
-            keyboardFocusTarget: keyboardFocusTarget,
-            action: action,
-            invalidatedAction: invalidatedAction
-        )
-    }
-
-    @MainActor
-    func runIfCurrent(using workspaceManager: WorkspaceManager, keyboardFocusController: WMController? = nil) {
-        guard isCurrent(using: workspaceManager) else {
-            let generation = FrameEffectTraceContext.captureSessionGeneration
-            if generation == 0 {
-                invalidatedAction?()
-            } else {
-                WorkspacePostLayoutTrace.runRejection(
-                    generation: generation, workspaceSeqs: workspaceSeqs, domains: domains,
-                    manager: workspaceManager, invalidatedAction: invalidatedAction
-                )
-            }
-            return
-        }
-        if let target = keyboardFocusTarget, let keyboardFocusController {
-            keyboardFocusController.focusWindow(target.token, isFocusRestoration: true)
-        }
-        action()
-    }
-
-    @MainActor
-    func submitPlacement() {
-        action()
-    }
 }
 
 struct AcceptedSeq {
     let after: UInt64
     let domains: InvalidationDomain
-}
-
-struct EffectPlan {
-    var workspacePlans: [WorkspaceLayoutPlan] = []
-    var effects: EffectPlanEffects = .init()
-    var postLayoutActions: [RefreshPostLayoutAction] = []
 }

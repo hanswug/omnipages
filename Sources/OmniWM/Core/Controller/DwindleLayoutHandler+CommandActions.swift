@@ -95,32 +95,10 @@ extension DwindleLayoutHandler {
         guard let controller else { return false }
         var changed = false
         withDwindleContext(recordingHistory: true) { engine, workspace in
-            changed = resize(engine, workspace, controller.settings.dwindle.resizeStepRatio)
+            changed = resize(engine, workspace, controller.settings.sizing.dwindleStepRatio)
             guard changed else { return }
             recordLayoutOperation(.splitRatioChanged, in: workspace)
             controller.layoutRefreshController.requestLayoutCommandRelayout(affectedWorkspaceIds: [workspace])
-        }
-        return changed
-    }
-
-    func preselectInDwindle(direction: Direction) -> Bool {
-        guard let controller else { return false }
-        var changed = false
-        controller.dwindleLayoutHandler.withDwindleContext(recordingHistory: true) { engine, wsId in
-            changed = engine.setPreselection(direction, in: wsId)
-            guard changed else { return }
-            controller.dwindleLayoutHandler.recordLayoutOperation(.preselectionChanged, in: wsId)
-        }
-        return changed
-    }
-
-    func clearPreselectInDwindle() -> Bool {
-        guard let controller else { return false }
-        var changed = false
-        controller.dwindleLayoutHandler.withDwindleContext(recordingHistory: true) { engine, wsId in
-            changed = engine.setPreselection(nil, in: wsId)
-            guard changed else { return }
-            controller.dwindleLayoutHandler.recordLayoutOperation(.preselectionChanged, in: wsId)
         }
         return changed
     }

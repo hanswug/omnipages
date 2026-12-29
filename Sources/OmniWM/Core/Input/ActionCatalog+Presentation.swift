@@ -14,10 +14,7 @@ extension ActionCatalog {
                 category: .focus,
                 binding: KeyBinding(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey)),
                 keywords: ["palette", "search", "commands", "menu"]
-            )
-        ])
-        specs.append(contentsOf: IPCCommandPaletteMode.allCases.map { $0.actionSpec() })
-        specs.append(contentsOf: [
+            ),
             action(
                 id: "raiseAllFloatingWindows",
                 command: .raiseAllFloatingWindows,
@@ -34,14 +31,9 @@ extension ActionCatalog {
                 keywords: ["rescue", "offscreen", "off-screen"]
             ),
             IPCWindowStateCommand.toggleFloating.actionSpec(),
-            IPCWindowStateCommand.close.actionSpec(),
             openSettingsActionSpec,
-            setWindowMarkActionSpec,
-            removeWindowMarkActionSpec,
             renameWorkspaceActionSpec,
             IPCPresentationCommand.workspaceBar.actionSpec(),
-            IPCPresentationCommand.hiddenBar.actionSpec(),
-            IPCPresentationCommand.quakeTerminal.actionSpec(),
             action(
                 id: "toggleWorkspaceLayout",
                 command: .workspace(.toggleLayout),
@@ -50,7 +42,6 @@ extension ActionCatalog {
                 keywords: ["layout", "niri", "dwindle"]
             ),
             IPCPresentationCommand.overview.actionSpec(),
-            IPCPresentationCommand.systemStats.actionSpec(),
             cycleWorkspacePaddingActionSpec,
             cycleFocusFeedbackActionSpec,
             IPCWindowStateCommand.sizeAndCenterFloating.actionSpec(),
@@ -115,26 +106,6 @@ extension ActionCatalog {
             category: .focus,
             binding: .unassigned,
             keywords: ["settings", "preferences", "options"]
-        )
-    }
-
-    private static var setWindowMarkActionSpec: ActionSpec {
-        action(
-            id: "setWindowMark",
-            command: .windowMark(.set),
-            category: .focus,
-            binding: .unassigned,
-            keywords: ["mark", "tag", "name", "focused window"]
-        )
-    }
-
-    private static var removeWindowMarkActionSpec: ActionSpec {
-        action(
-            id: "removeWindowMark",
-            command: .windowMark(.remove),
-            category: .focus,
-            binding: .unassigned,
-            keywords: ["mark", "tag", "remove", "focused window"]
         )
     }
 }

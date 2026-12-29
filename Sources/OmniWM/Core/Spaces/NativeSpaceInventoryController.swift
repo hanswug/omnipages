@@ -284,7 +284,6 @@ final class NativeSpaceInventoryController {
                 .activeSpaceChanged(source: .service)
             )
         }
-        controller.resumeDeferredNativeFullscreenFocus()
         guard let rescanReason = resolution.rescanReason else {
             controller.layoutRefreshController.endInventoryStabilityBarrier()
             return

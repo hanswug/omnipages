@@ -6,15 +6,13 @@ import Carbon
 
 struct PresentationShortcuts: Equatable {
     private enum Context: Hashable {
-        case palette(CommandPaletteMode)
         case overview
 
-        static let all = CommandPaletteMode.allCases.map(Self.palette) + [.overview]
+        static let all: [Self] = [.overview]
 
         func accepts(_ command: HotkeyCommand) -> Bool {
             switch (self, command) {
-            case (.overview, .overviewShortcut),
-                 (.palette, .paletteShortcut):
+            case (.overview, .overviewShortcut):
                 true
             default:
                 false
@@ -27,11 +25,8 @@ struct PresentationShortcuts: Equatable {
     private let byCommand: [HotkeyCommand: [KeyBinding]]
     private let maps: [Context: [KeyBinding: HotkeyCommand]]
     private let labels: [HotkeyCommand: String]
-    private let paletteLabels: [PaletteShortcut: String]
-    private let modeFallback: [KeyBinding: PaletteShortcut]
     private let ambiguousCommands: Set<HotkeyCommand>
     private let overviewToggleChords: [KeyBinding]
-    let paletteChords: [KeyBinding]
     let overviewChords: [KeyBinding]
 
     init(
@@ -49,9 +44,7 @@ struct PresentationShortcuts: Equatable {
         let defaultCommands = Set(bindings.lazy.filter { $0.binding == .presentationDefault }.map(\.command))
 
         var maps: [Context: [KeyBinding: HotkeyCommand]] = [:]
-        var modeFallback: [KeyBinding: PaletteShortcut] = [:]
         var ambiguousCommands: Set<HotkeyCommand> = []
-        var palette: Set<KeyBinding> = []
         var overview: Set<KeyBinding> = []
         for context in Context.all {
             let map = Self.activeMap(
@@ -61,31 +54,18 @@ struct PresentationShortcuts: Equatable {
             maps[context] = map
             switch context {
             case .overview: overview.formUnion(map.keys)
-            case .palette:
-                palette.formUnion(map.keys)
-                for (chord, command) in map {
-                    if case let .paletteShortcut(action) = command, case .mode = action { modeFallback[chord] = action }
-                }
             }
         }
         self.maps = maps
-        self.modeFallback = modeFallback
         self.ambiguousCommands = ambiguousCommands
         var configuredLabels: [HotkeyCommand: String] = [:]
-        var paletteLabels: [PaletteShortcut: String] = [:]
         for (command, chords) in rows {
             let letter = defaultCommands.contains(command) ? Self.layoutLetter(for: command) : nil
             if let first = chords.first {
                 configuredLabels[command] = Self.label(for: first, letter: letter)
             }
-            guard case let .paletteShortcut(action) = command,
-                  let chord = chords.first(where: { chord in Context.all.contains { maps[$0]?[chord] == command } })
-            else { continue }
-            paletteLabels[action] = Self.label(for: chord, letter: chord == chords.first ? letter : nil)
         }
         labels = configuredLabels
-        self.paletteLabels = paletteLabels
-        paletteChords = rows.flatMap(\.1).filter { palette.remove($0) != nil }
         overviewChords = rows.flatMap(\.1).filter { overview.remove($0) != nil }
     }
 
@@ -109,15 +89,6 @@ struct PresentationShortcuts: Equatable {
         return map
     }
 
-    func paletteAction(
-        keyCode: UInt16, modifiers: NSEvent.ModifierFlags, mode: CommandPaletteMode?
-    ) -> PaletteShortcut? {
-        let chord = Self.eventChord(keyCode: keyCode, modifiers: modifiers)
-        guard let mode else { return modeFallback[chord] }
-        if case let .paletteShortcut(action)? = maps[.palette(mode)]?[chord] { return action }
-        return nil
-    }
-
     func overviewAction(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> OverviewShortcut? {
         let chord = Self.eventChord(keyCode: keyCode, modifiers: modifiers)
         guard case let .overviewShortcut(action)? = maps[.overview]?[chord]
@@ -132,10 +103,6 @@ struct PresentationShortcuts: Equatable {
 }
 
 extension PresentationShortcuts {
-    func paletteLabel(for action: PaletteShortcut) -> String {
-        paletteLabels[action] ?? ""
-    }
-
     func label(for command: HotkeyCommand) -> String {
         labels[command] ?? ""
     }
@@ -168,9 +135,6 @@ extension PresentationShortcuts {
         guard command.isPresentationLocal else {
             guard let chord = binding.binding.chordBinding else { return [] }
             var notes: [String] = []
-            if paletteChords.contains(where: chord.conflicts(with:)) {
-                notes.append("The Command Palette uses this shortcut while it is open.")
-            }
             if overviewChords.contains(where: chord.conflicts(with:)) {
                 notes.append("Overview uses this shortcut while it is open.")
             }
@@ -255,19 +219,11 @@ extension PresentationShortcuts {
         if let letter = layoutLetter(for: row.command) {
             keyCodes = letterKeyCodes(letter, fallback: fallback, layout: layout)
         }
-        switch row.command {
-        case let .paletteShortcut(.mode(mode)):
-            let digit = CommandPaletteMode.allCases.firstIndex(of: mode) ?? 0
-            keyCodes = digitKeyCodes(digit, fallback: fallback, layout: layout)
-        default: break
-        }
         return keyCodes.map { KeyBinding(keyCode: UInt32($0), modifiers: primary.modifiers) }
     }
 
     private static func layoutLetter(for command: HotkeyCommand) -> Unicode.Scalar? {
         switch command {
-        case .paletteShortcut(.nextResult): "n"
-        case .paletteShortcut(.previousResult): "p"
         case .overviewShortcut(.closeSelection): "w"
         default: nil
         }
@@ -280,22 +236,5 @@ extension PresentationShortcuts {
         var matches = layout.keys.filter { layout[$0] == character }.sorted()
         if layout[fallback].map({ $0 > 127 }) ?? true { matches.append(fallback) }
         return matches
-    }
-
-    private static let keypadDigits = [
-        kVK_ANSI_Keypad1, kVK_ANSI_Keypad2, kVK_ANSI_Keypad3, kVK_ANSI_Keypad4, kVK_ANSI_Keypad5,
-        kVK_ANSI_Keypad6, kVK_ANSI_Keypad7, kVK_ANSI_Keypad8, kVK_ANSI_Keypad9
-    ]
-
-    private static let modeDigitCodes = Set(
-        ActionCatalog.digitCodes.prefix(CommandPaletteMode.allCases.count).map(UInt16.init)
-            + keypadDigits.prefix(CommandPaletteMode.allCases.count).map(UInt16.init)
-    )
-
-    private static func digitKeyCodes(_ index: Int, fallback: UInt16, layout: [UInt16: UInt16]) -> [UInt16] {
-        let keypad = UInt16(keypadDigits[index])
-        let digit = KeyboardLayoutKeyCode.letter("1") + UInt16(index)
-        let aliases = layout.keys.filter { !modeDigitCodes.contains($0) && layout[$0] == digit }.sorted()
-        return [fallback, keypad] + aliases
     }
 }

@@ -3,7 +3,6 @@
 
 struct NiriInitialPlacement {
     let workspaceId: WorkspaceDescriptor.ID
-    let action: ConfigPlacementPolicy.NiriPolicy
     let anchor: WindowToken?
 }
 
@@ -56,54 +55,16 @@ extension NiriLayoutEngine {
         for token in tokens {
             let placement = initialPlacements.removeValue(forKey: token)
             guard state.nodesByToken[token] == nil else { continue }
-            var tabbed = false
             var arrivalTarget = target
             if allowsInitialPlacement, let placement, placement.workspaceId == workspaceId,
                !isExcludedFromProjection(token, in: workspaceId)
             {
                 arrivalTarget.anchor = placement.anchor
-                let columnCount = state.nodesByToken.isEmpty ? 0 : state.root.children.count
-                switch placement.action.action(columnCount: columnCount) {
-                case .default: break
-                case let .ownColumn(isTabbed):
-                    tabbed = isTabbed
-                    arrivalTarget.join = nil
-                case .focusedTab:
-                    if insertInitialTab(for: token, after: placement.anchor, in: workspaceId, state: state) {
-                        _ = takeOpeningWindow(token)
-                        continue
-                    }
-                }
             }
 
-            let window = addSyncedWindow(
+            _ = addSyncedWindow(
                 token, target: arrivalTarget, sizing: sizing(token), restore: unpositionedPlacements?[token]
             )
-            if tabbed, let column = window.parent as? NiriContainer {
-                column.displayMode = .tabbed
-                updateTabbedColumnVisibility(column: column)
-            }
         }
-    }
-
-    private func insertInitialTab(
-        for token: WindowToken,
-        after anchor: WindowToken?,
-        in workspaceId: WorkspaceDescriptor.ID,
-        state: NiriWorkspaceState
-    ) -> Bool {
-        guard let anchor, let window = state.nodesByToken[anchor], !window.isFullscreen,
-              !isExcludedFromProjection(anchor, in: workspaceId),
-              let column = window.parent as? NiriContainer, column.parent === state.root
-        else { return false }
-
-        let tab = NiriWindow(token: token)
-        let index = newTabInsertionPolicy.insertionIndex(in: column)
-        column.insertChild(tab, at: index)
-        state.index(tab)
-        column.displayMode = .tabbed
-        column.setActiveTileIdx(index)
-        updateTabbedColumnVisibility(column: column)
-        return true
     }
 }

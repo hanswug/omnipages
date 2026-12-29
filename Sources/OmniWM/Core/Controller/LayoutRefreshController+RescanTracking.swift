@@ -38,7 +38,7 @@ extension LayoutRefreshController {
         if window.identity.isTracked {
             _ = controller.workspaceManager.updateAdmissionHints(admissionHints, for: admittedToken)
         } else {
-            if let niri = admission.initialPlacement?.niri {
+            if let niri = admission.initialPlacement {
                 handler.consumeActivatingTabAnchor(for: admittedToken, placement: niri)
             }
             handler.discardCreatePlacementContext(for: winId)

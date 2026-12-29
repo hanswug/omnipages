@@ -5,7 +5,6 @@ extension SettingsStore {
     func isCommandFeatureEnabled(_ command: HotkeyCommand) -> Bool {
         switch command {
         case .presentation(.overview): overview.enabled
-        case .presentation(.quakeTerminal): quakeTerminal.enabled
         default: true
         }
     }
@@ -19,15 +18,8 @@ extension SettingsStore {
         hotkeyBindings[index] = HotkeyBinding(
             id: hotkeyBindings[index].id,
             command: hotkeyBindings[index].command,
-            trigger: newTrigger,
-            modeKey: hotkeyBindings[index].modeKey
+            trigger: newTrigger
         )
-    }
-
-    func updateModeKey(for commandId: String, newModeKey: KeyBinding?) {
-        guard let index = hotkeyBindings.firstIndex(where: { $0.id == commandId }) else { return }
-        guard !hotkeyBindings[index].command.isPresentationLocal else { return }
-        hotkeyBindings[index].modeKey = HotkeyBindingRegistry.canonicalizeModeKey(newModeKey)
     }
 
     func clearBinding(for commandId: String) {
@@ -54,30 +46,23 @@ extension SettingsStore {
 struct DynamicHotkeyInputs: Equatable {
     let bindings: [HotkeyBinding]
     let workspaceNames: Set<String>
-    let shellNames: Set<String>
 }
 
 extension SettingsStore {
     func resetHotkeysToDefaults() {
         hyperKeyModifiers = SettingsStore.defaultExport.hyperKeyModifiers
         hotkeyBindings = withDynamicHotkeys(HotkeyBindingRegistry.defaults())
-        systemHyperTrigger = SettingsStore.defaultExport.systemHyperTrigger
     }
 
     func withDynamicHotkeys(_ bindings: [HotkeyBinding]) -> [HotkeyBinding] {
         let workspaceNames = workspaces.configuredNames() + (liveWorkspaceNamesForHotkeys?() ?? [])
-        let shellNames = liveShellNamesForHotkeys?() ?? []
         let inputs = DynamicHotkeyInputs(
             bindings: bindings,
-            workspaceNames: Set(workspaceNames),
-            shellNames: Set(shellNames)
+            workspaceNames: Set(workspaceNames)
         )
         if let lastDynamicHotkeys, lastDynamicHotkeys.inputs == inputs { return lastDynamicHotkeys.result }
         let result = HotkeyBindingRegistry.reconcilingOpenAppBindings(
-            HotkeyBindingRegistry.reconcilingShellToggleBindings(
-                HotkeyBindingRegistry.reconcilingWorkspaceNumberBindings(bindings, workspaceNames: workspaceNames),
-                names: shellNames
-            ),
+            HotkeyBindingRegistry.reconcilingWorkspaceNumberBindings(bindings, workspaceNames: workspaceNames),
             bundleIDs: []
         )
         lastDynamicHotkeys = (inputs, result)

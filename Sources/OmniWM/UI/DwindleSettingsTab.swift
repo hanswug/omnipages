@@ -101,16 +101,6 @@ private struct GlobalDwindleSettingsSection: View {
             }
             SettingsCaption("Affects when to prefer vertical vs horizontal splits")
 
-            SingleWindowFitControls(
-                label: "Single Window",
-                field: .dwindleSingleWindowFit,
-                fit: PagesLock.singleWindowFit,
-                modes: SingleWindowFit.dwindleModes,
-                onChange: { _ in }
-            )
-            .lockedByPages()
-            SettingsCaption(PagesLockedText.singleWindow)
-
             Toggle("Use Global Gap Settings", isOn: Bindable(settings.dwindle).useGlobalGaps)
                 .id("Use Global Gap Settings")
                 .settingsField(.dwindleUseGlobalGaps)
@@ -118,20 +108,6 @@ private struct GlobalDwindleSettingsSection: View {
                     controller.updateDwindleConfig()
                 }
             SettingsCaption("When enabled, uses the gap values from General settings")
-
-            LabeledContent("Resize Increment") {
-                HStack {
-                    TextField("Resize Increment", value: Bindable(settings.dwindle).resizeStepPercent, format: .number)
-                        .id("Resize Increment")
-                        .labelsHidden()
-                        .textFieldStyle(.bordered)
-                        .frame(width: 48)
-                        .multilineTextAlignment(.trailing)
-                    Text("%")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .settingsField(.dwindleResizeStepPercent)
         }
         .id("Dwindle Layout")
     }
@@ -192,18 +168,6 @@ private struct MonitorDwindleSettingsSection: View {
                 onReset: { updateSetting { $0.splitWidthMultiplier = nil } }
             )
             SettingsCaption("Affects when to prefer vertical vs horizontal splits")
-
-            SingleWindowFitControls(
-                label: "Single Window",
-                field: .monitorDwindleOverrides,
-                row: row,
-                fit: PagesLock.singleWindowFit,
-                modes: SingleWindowFit.dwindleModes,
-                isOverridden: false,
-                onChange: { newValue in updateSetting { $0.singleWindowFit = newValue } },
-                onReset: { updateSetting { $0.singleWindowFit = nil } }
-            )
-            .lockedByPages()
 
             OverridableToggle(
                 field: .init(.monitorDwindleOverrides, row: row, leaf: "useGlobalGaps"),

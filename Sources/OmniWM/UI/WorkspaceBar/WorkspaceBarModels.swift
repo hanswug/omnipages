@@ -2,7 +2,6 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 import AppKit
-import Observation
 
 struct WorkspaceBarItem: Identifiable, Equatable {
     let id: WorkspaceDescriptor.ID
@@ -126,21 +125,6 @@ struct WorkspaceBarScratchpadItem: Identifiable, Equatable {
     }
 }
 
-struct WorkspaceBarShellWidget: Identifiable, Equatable {
-    let id: String
-    let size: CGSize
-    let lane: ShellLane
-    var island = WorkspaceBarIslandSlice.all
-    var failure: ShellWidgetFailure?
-    var priority = Int.max
-    var stops: [CGFloat]?
-}
-
-struct ShellWidgetFailure: Equatable {
-    let message: String
-    let source: URL
-}
-
 struct WorkspaceBarSnapshot: Equatable {
     let projection: WorkspaceBarProjection
     let showLabels: Bool
@@ -150,11 +134,6 @@ struct WorkspaceBarSnapshot: Equatable {
     let barHeight: CGFloat
     let orientation: WorkspaceBarOrientation
     let secureInputActive: Bool
-    let keyboardMode: KeyboardModeKind
-    let barFill: ShellThemeColor?
-    let barBorder: ShellThemeColor?
-    var barShader: ShellBarShader?
-    let shellWidgets: [WorkspaceBarShellWidget]
 
     init(
         projection: WorkspaceBarProjection,
@@ -164,12 +143,7 @@ struct WorkspaceBarSnapshot: Equatable {
         solidBlackBackground: Bool = false,
         barHeight: CGFloat,
         orientation: WorkspaceBarOrientation = .horizontal,
-        secureInputActive: Bool = false,
-        keyboardMode: KeyboardModeKind = .normal,
-        barFill: ShellThemeColor? = nil,
-        barBorder: ShellThemeColor? = nil,
-        barShader: ShellBarShader? = nil,
-        shellWidgets: [WorkspaceBarShellWidget] = []
+        secureInputActive: Bool = false
     ) {
         self.projection = projection
         self.showLabels = showLabels
@@ -179,11 +153,6 @@ struct WorkspaceBarSnapshot: Equatable {
         self.barHeight = barHeight
         self.orientation = orientation
         self.secureInputActive = secureInputActive
-        self.keyboardMode = keyboardMode
-        self.barFill = barFill
-        self.barBorder = barBorder
-        self.barShader = barShader
-        self.shellWidgets = shellWidgets
     }
 
     var items: [WorkspaceBarItem] {
@@ -198,66 +167,17 @@ struct WorkspaceBarSnapshot: Equatable {
         case transparent
         case solidBlack
         case material
-        case palette(fill: ShellThemeColor, border: ShellThemeColor?)
     }
 
     var backgroundStyle: BackgroundStyle {
         if solidBlackBackground { return .solidBlack }
         if transparentBackground { return .transparent }
-        if let barFill { return .palette(fill: barFill, border: barBorder) }
         return .material
     }
-
-    func replacingShellWidgets(_ shellWidgets: [WorkspaceBarShellWidget]) -> Self {
-        Self(
-            projection: projection,
-            showLabels: showLabels,
-            backgroundOpacity: backgroundOpacity,
-            transparentBackground: transparentBackground,
-            solidBlackBackground: solidBlackBackground,
-            barHeight: barHeight,
-            orientation: orientation,
-            secureInputActive: secureInputActive,
-            keyboardMode: keyboardMode,
-            barFill: barFill,
-            barBorder: barBorder,
-            barShader: barShader,
-            shellWidgets: shellWidgets
-        )
-    }
 }
 
-enum WorkspaceBarIslandSlice: String, CaseIterable, Sendable {
-    case all
-    case active
-    case secondary
-
-    func shellWidgets(in snapshot: WorkspaceBarSnapshot, lane: ShellLane) -> [WorkspaceBarShellWidget] {
-        snapshot.shellWidgets.filter { $0.island == self && $0.lane == lane }
-    }
-}
-
-@MainActor @Observable
-final class WorkspaceBarModel {
-    @ObservationIgnored private var currentSnapshot: WorkspaceBarSnapshot
-
-    var snapshot: WorkspaceBarSnapshot {
-        access(keyPath: \.snapshot)
-        return currentSnapshot
-    }
-
-    var hiddenBarJoinEdge: PopupAttachment.Edge?
-    var zones: WorkspaceBarZones?
-
-    init(snapshot: WorkspaceBarSnapshot) {
-        currentSnapshot = snapshot
-    }
-
-    func updateSnapshot(_ snapshot: borrowing WorkspaceBarSnapshot) -> Bool {
-        guard currentSnapshot != snapshot else { return false }
-        withMutation(keyPath: \.snapshot) {
-            currentSnapshot = copy snapshot
-        }
-        return true
+extension WorkspaceBarSnapshot {
+    func windowItem(workspaceId: WorkspaceDescriptor.ID, token: WindowToken) -> WorkspaceBarWindowItem? {
+        items.first { $0.id == workspaceId }?.windows.first { $0.id == token }
     }
 }

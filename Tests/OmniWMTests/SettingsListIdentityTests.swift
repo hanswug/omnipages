@@ -7,7 +7,7 @@ import XCTest
 
 @MainActor
 final class SettingsListIdentityTests: XCTestCase {
-    func testImplicitRuleIDsSurviveReloadAndReorderingAndDifferFromScriptRuleIDs() async throws {
+    func testImplicitRuleIDsSurviveReloadAndReordering() throws {
         let explicit = UUID()
         let first = #"{ bundleId = "org.example.Editor", layout = "float" }"#
         let other = #"{ bundleId = "org.example.Browser", layout = "tile" }"#
@@ -22,10 +22,6 @@ final class SettingsListIdentityTests: XCTestCase {
         XCTAssertEqual(ids.last, explicit)
         XCTAssertEqual(try load(rows), ids)
         XCTAssertEqual(try load([other, named, first, first]), [ids[2], explicit, ids[0], ids[1]])
-        let script = rows.map { "omniwm.rule " + $0 }.joined(separator: "\n")
-        let generation = try await ConfigScriptLoader().evaluate(Data(script.utf8), hyperMask: 0)
-        let scriptIDs = Set(generation.rules.map(\.rule.id))
-        XCTAssertEqual(Set(ids).intersection(scriptIDs), [explicit])
     }
 
     func testNativeIDsMatchReorderedAndEditedRowsAndNeverClaimNewKeys() {
@@ -36,27 +32,5 @@ final class SettingsListIdentityTests: XCTestCase {
             SettingsListIdentity.match(path: ["hotkeys"], old: [original], new: [inserted, changed]),
             [nil, 0]
         )
-
-        let path = ["routing", "arrangements", "0", "monitors"]
-        let uuid = UUID().uuidString
-        let monitor = SettingsLuauValue.record(["monitorDisplayUUID": .string(uuid), "monitorName": .string("Desk")])
-        let renamed = SettingsLuauValue.record([
-            "monitorDisplayUUID": .string(uuid.lowercased()),
-            "monitorName": .string("Office")
-        ])
-        XCTAssertEqual(SettingsListIdentity.match(path: path, old: [monitor], new: [renamed]), [0])
-
-        let principal: [String: SettingsLuauValue] = [
-            "role": .string("component"),
-            "name": .string("Weather"),
-            "source": .string("local")
-        ]
-        var allowed = principal
-        allowed["allowed"] = .list([.string("example.org")])
-        XCTAssertEqual(SettingsListIdentity.match(
-            path: ["shellPermissions", "widgets"],
-            old: [.record(principal)],
-            new: [.record(allowed)]
-        ), [0])
     }
 }

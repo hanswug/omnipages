@@ -148,7 +148,6 @@ extension TabBarIntegrationTests {
         _ controller: WMController, _ workspaceId: WorkspaceDescriptor.ID, _ monitor: Monitor, _ tokens: [WindowToken]
     ) throws -> DragFixture {
         controller.enableNiriLayout()
-        controller.updateNiriConfig(edgePeekShare: controller.edgePeekShare)
         let engine = try XCTUnwrap(controller.niriEngine)
         var previous: NiriWindow?
         for token in tokens {

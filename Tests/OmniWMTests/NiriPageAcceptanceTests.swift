@@ -84,11 +84,7 @@ final class NiriPageAcceptanceTests: XCTestCase {
         settings.gaps.outerGapBottom = 0
         settings.niri.edgeGaps = false
         settings.niri.visibleContainerCount = visibleCount
-        settings.niri.fitToVisibleContainerCount = true
-        settings.niri.shrinkToFit = true
         settings.niri.defaultContainerPrimarySpan = 0.5
-        settings.niri.centerFocusedColumn = .never
-        settings.niri.edgePeekPercent = 0
         let monitor = Monitor(
             id: .init(displayId: displayId),
             displayId: displayId,

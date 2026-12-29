@@ -7,7 +7,6 @@ import SwiftUI
 struct AppearanceSettingsPage: View {
     @Bindable var settings: SettingsStore
     @Bindable var controller: WMController
-    @Bindable var windowCornerPreferences: GlobalWindowCornerPreferences
     @Environment(SettingsNavigationModel.self) private var navigation
 
     private var selection: Binding<String> {
@@ -79,15 +78,7 @@ struct AppearanceSettingsPage: View {
                 SettingsCaption(
                     controller.motionPolicy.systemReducesMotion
                         ? "Off while macOS Reduce Motion is on."
-                        : "Turns OmniHW-authored animations on or off live without relaunching."
-                )
-
-                Toggle("Slide Workspace Switches", isOn: $settings.slideWorkspaceSwitches)
-                    .id("Slide Workspace Switches")
-                    .disabled(!controller.motionPolicy.animationsEnabled)
-                    .settingsField(.generalSlideWorkspaceSwitches)
-                SettingsCaption(
-                    "Workspace switches from shortcuts, the command palette and omniwmctl slide like a trackpad swipe. Needs Screen Recording."
+                        : "Turns OmniPages-authored animations on or off live without relaunching."
                 )
 
                 Toggle(isOn: $settings.hud) {
@@ -116,8 +107,6 @@ struct AppearanceSettingsPage: View {
                 SettingsCaption(
                     "1× is the default. Higher values make window and workspace transitions faster."
                 )
-
-                AppWindowCornerSettings(preferences: windowCornerPreferences)
             }
             .id("Appearance")
         }

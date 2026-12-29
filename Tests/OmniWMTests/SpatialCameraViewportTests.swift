@@ -55,15 +55,6 @@ final class SpatialCameraViewportTests: XCTestCase {
         XCTAssertEqual(unprojected.y, original.y, accuracy: CGFloat.rounding(operations: 8, at: original.x))
     }
 
-    func testTouchSpanRatioDrivesScale() {
-        var viewport = SpatialCameraViewport()
-        viewport.beginGesture(anchor: CGPoint(x: 200, y: 200))
-        viewport.updateTouchSpan(distance: 200, center: CGPoint(x: 200, y: 200))
-        viewport.updateTouchSpan(distance: 100, center: CGPoint(x: 200, y: 200))
-
-        XCTAssertEqual(viewport.current.scale, 0.5)
-    }
-
     func testRubberBandingBelowMinScale() {
         var viewport = SpatialCameraViewport(config: SpatialCameraConfig(minScale: 0.2, maxScale: 1.0))
         viewport.beginGesture(anchor: .zero)
@@ -117,11 +108,6 @@ final class SpatialCameraViewportTests: XCTestCase {
         let afterMagnify = viewport.current.project(point: point)
         XCTAssertEqual(afterMagnify.x, before.x)
         XCTAssertEqual(afterMagnify.y, before.y)
-
-        viewport.updateTouchSpan(distance: 120, center: CGPoint(x: 900, y: 100))
-        let afterSpan = viewport.current.project(point: point)
-        XCTAssertEqual(afterSpan.x, before.x)
-        XCTAssertEqual(afterSpan.y, before.y)
     }
 
     func testZeroMagnifyKeepsRubberBandedScale() {
@@ -154,14 +140,6 @@ final class SpatialCameraViewportTests: XCTestCase {
         XCTAssertEqual(viewport.current.scale, 1.0)
     }
 
-    func testNegativeTouchSpanKeepsScalePositive() {
-        var viewport = SpatialCameraViewport()
-        viewport.beginGesture(anchor: .zero)
-        viewport.updateTouchSpan(distance: 100, center: .zero)
-        viewport.updateTouchSpan(distance: -1000, center: .zero)
-        XCTAssertGreaterThan(viewport.current.scale, 0)
-    }
-
     func testOverflowingInputKeepsScaleFinite() {
         var viewport = SpatialCameraViewport()
         viewport.beginGesture(anchor: CGPoint(x: 100, y: 100))
@@ -169,11 +147,5 @@ final class SpatialCameraViewportTests: XCTestCase {
         viewport.updateMagnify(delta: 1)
         XCTAssertTrue(viewport.current.scale.isFinite)
         XCTAssertTrue(viewport.current.project(point: CGPoint(x: 10, y: 10)).x.isFinite)
-
-        var span = SpatialCameraViewport()
-        span.beginGesture(anchor: .zero)
-        span.updateTouchSpan(distance: .leastNonzeroMagnitude, center: .zero)
-        span.updateTouchSpan(distance: .greatestFiniteMagnitude, center: .zero)
-        XCTAssertTrue(span.current.scale.isFinite)
     }
 }

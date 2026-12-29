@@ -13,25 +13,3 @@ extension View {
         }
     }
 }
-
-struct OmniGlassButtonStyle: ButtonStyle {
-    var isProminent: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .omniGlassEffect(in: Capsule(), prominent: isProminent)
-            .opacity(configuration.isPressed ? 0.8 : 1.0)
-    }
-}
-
-extension ButtonStyle where Self == OmniGlassButtonStyle {
-    static var omniGlass: OmniGlassButtonStyle {
-        OmniGlassButtonStyle()
-    }
-
-    static var omniGlassProminent: OmniGlassButtonStyle {
-        OmniGlassButtonStyle(isProminent: true)
-    }
-}

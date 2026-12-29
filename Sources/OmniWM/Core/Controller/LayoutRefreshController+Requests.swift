@@ -39,8 +39,7 @@ extension LayoutRefreshController {
         postLayout: PostLayoutAction? = nil,
         postLayoutInvalidated: PostLayoutAction? = nil,
         postLayoutDomains: InvalidationDomain = [.workspace, .layout, .focus, .fullscreen],
-        postLayoutGateWorkspaceIds: Set<WorkspaceDescriptor.ID>? = nil,
-        keyboardFocusTarget: RefreshPostLayoutAction.KeyboardFocusTarget? = nil
+        postLayoutGateWorkspaceIds: Set<WorkspaceDescriptor.ID>? = nil
     ) {
         assert(reason.requestRoute == .immediateRelayout, "Invalid immediate-relayout reason: \(reason)")
         let postLayoutWorkspaceIds = postLayoutGateWorkspaceIds
@@ -49,7 +48,6 @@ extension LayoutRefreshController {
             postLayout,
             workspaceIds: postLayoutWorkspaceIds,
             domains: postLayoutDomains,
-            keyboardFocusTarget: keyboardFocusTarget,
             invalidatedAction: postLayoutInvalidated
         )
         enqueueRefresh(
@@ -62,7 +60,7 @@ extension LayoutRefreshController {
         )
     }
 
-    func renderInteractiveResize(for workspaceId: WorkspaceDescriptor.ID, isInteractiveMove: Bool = false) {
+    func renderInteractiveResize(for workspaceId: WorkspaceDescriptor.ID) {
         guard let controller,
               let engine = controller.niriEngine,
               let monitor = controller.workspaceManager.monitor(for: workspaceId)
@@ -72,8 +70,7 @@ extension LayoutRefreshController {
             state: controller.workspaceManager.niriViewportState(for: workspaceId),
             engine: engine,
             monitor: monitor,
-            animationTime: nil,
-            isInteractiveMove: isInteractiveMove
+            animationTime: nil
         )
     }
 
@@ -139,16 +136,14 @@ extension LayoutRefreshController {
         reason: RefreshReason = .workspaceTransition,
         postLayoutGateWorkspaceIds: Set<WorkspaceDescriptor.ID>? = nil,
         postLayout: PostLayoutAction? = nil,
-        postLayoutInvalidated: PostLayoutAction? = nil,
-        keyboardFocusTarget: RefreshPostLayoutAction.KeyboardFocusTarget? = nil
+        postLayoutInvalidated: PostLayoutAction? = nil
     ) {
         requestImmediateRelayout(
             reason: reason,
             affectedWorkspaceIds: affectedWorkspaces,
             postLayout: postLayout,
             postLayoutInvalidated: postLayoutInvalidated,
-            postLayoutGateWorkspaceIds: postLayoutGateWorkspaceIds,
-            keyboardFocusTarget: keyboardFocusTarget
+            postLayoutGateWorkspaceIds: postLayoutGateWorkspaceIds
         )
     }
 
@@ -156,7 +151,6 @@ extension LayoutRefreshController {
         _ postLayout: PostLayoutAction?,
         workspaceIds: Set<WorkspaceDescriptor.ID>,
         domains: InvalidationDomain = [.workspace, .layout, .focus, .fullscreen],
-        keyboardFocusTarget: RefreshPostLayoutAction.KeyboardFocusTarget? = nil,
         invalidatedAction: PostLayoutAction? = nil
     ) -> RefreshPostLayoutAction? {
         guard let postLayout else { return nil }
@@ -170,7 +164,6 @@ extension LayoutRefreshController {
         return RefreshPostLayoutAction(
             workspaceSeqs: seqs,
             domains: domains,
-            keyboardFocusTarget: keyboardFocusTarget,
             action: postLayout,
             invalidatedAction: invalidatedAction
         )

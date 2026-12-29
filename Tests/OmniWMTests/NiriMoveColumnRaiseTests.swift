@@ -32,7 +32,8 @@ final class NiriMoveColumnRaiseTests: XCTestCase {
             previous = engine.addWindow(token: token, to: workspaceId, afterSelection: previous).id
         }
         let focused = try XCTUnwrap(controller.workspaceManager.handle(for: tokens[0]))
-        _ = controller.niriLayoutHandler.consumeWindowIntoColumn(containing: focused)
+        let second = try XCTUnwrap(controller.workspaceManager.handle(for: tokens[1]))
+        _ = controller.niriLayoutHandler.consumeOrExpelWindow(handle: second, direction: .left)
         XCTAssertEqual(engine.columns(in: workspaceId).map { $0.windowNodes.map(\.token) }.first?.count, 2)
         ordered = []
 

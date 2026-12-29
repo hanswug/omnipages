@@ -7,8 +7,10 @@ struct OmniWMStoragePaths: Equatable {
     let configDirectory: URL
     let stateDirectory: URL
 
+    private static let directoryName = "omnipages"
+
     static var live: OmniWMStoragePaths {
-        resolve(bundleIdentifier: Bundle.main.bundleIdentifier)
+        resolve()
     }
 
     var diagnosticsDirectory: URL {
@@ -17,27 +19,19 @@ struct OmniWMStoragePaths: Equatable {
 
     static func resolve(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
-        bundleIdentifier: String? = nil
+        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> OmniWMStoragePaths {
         let homeDirectory = homeDirectory.standardizedFileURL
-        let directoryName = switch bundleIdentifier {
-        case "com.hanswug.OmniHW": "omnihw"
-        case "com.barut.OmniWM.dev": "omniwm-dev"
-        default: "omniwm"
-        }
         return OmniWMStoragePaths(
             configDirectory: directory(
                 environmentKey: "XDG_CONFIG_HOME",
                 fallbackBase: homeDirectory.appendingPathComponent(".config", isDirectory: true),
-                environment: environment,
-                directoryName: directoryName
+                environment: environment
             ),
             stateDirectory: directory(
                 environmentKey: "XDG_STATE_HOME",
                 fallbackBase: homeDirectory.appendingPathComponent(".local/state", isDirectory: true),
-                environment: environment,
-                directoryName: directoryName
+                environment: environment
             )
         )
     }
@@ -45,8 +39,7 @@ struct OmniWMStoragePaths: Equatable {
     private static func directory(
         environmentKey: String,
         fallbackBase: URL,
-        environment: [String: String],
-        directoryName: String
+        environment: [String: String]
     ) -> URL {
         baseDirectory(
             environmentKey: environmentKey,

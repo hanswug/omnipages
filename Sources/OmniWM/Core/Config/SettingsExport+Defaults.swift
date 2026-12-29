@@ -4,19 +4,11 @@
 import Foundation
 import OmniWMIPC
 
-extension SettingsExport.Island {
-    static func defaults() -> Self {
-        Self(enabled: false)
-    }
-}
-
 extension SettingsExport {
     static func defaults() -> SettingsExport {
         SettingsExport(
             hotkeysEnabled: true,
             focus: Focus.defaults(),
-            mouseWarp: MouseWarp.defaults(),
-            routing: Routing.defaults(),
             monitorRanking: [],
             gaps: Gaps.defaults(),
             niri: Niri.defaults(),
@@ -25,10 +17,8 @@ extension SettingsExport {
             borders: Borders.defaults(),
             overview: Overview.defaults(),
             hotkeyBindings: HotkeyBindingRegistry.defaults(),
-            systemHyperTrigger: .default,
             hyperKeyModifiers: .default,
             workspaceBar: WorkspaceBar.defaults(),
-            island: Island.defaults(),
             scratchpads: Scratchpads(labels: [:]),
             monitorBarSettings: [],
             appRules: BuiltInSettingsDefaults.appRules,
@@ -41,10 +31,8 @@ extension SettingsExport {
             gestures: Gestures.defaults(),
             statusBar: StatusBar.defaults(),
             statusMenu: StatusMenu.defaults(),
-            hiddenBar: HiddenBar.defaults(),
             animationsEnabled: true,
             animationSpeed: 1,
-            quakeTerminal: QuakeTerminal.defaults(),
             tabRailAppIcons: false,
             tabRailMode: .reserved,
             tabRailPosition: .left
@@ -67,26 +55,6 @@ extension SettingsExport.Focus {
     }
 }
 
-extension SettingsExport.MouseWarp {
-    static func defaults() -> Self {
-        Self(
-            margin: 1,
-            enabled: true,
-            constrainToArrangement: false,
-            crossingAlignment: .proportional
-        )
-    }
-}
-
-extension SettingsExport.Routing {
-    static func defaults() -> Self {
-        Self(
-            mode: .macOS,
-            arrangements: []
-        )
-    }
-}
-
 extension SettingsExport.Gaps {
     static func defaults() -> Self {
         Self(
@@ -100,27 +68,11 @@ extension SettingsExport.Gaps {
 extension SettingsExport.Niri {
     static func defaults() -> Self {
         Self(
-            visibleContainerCount: 1,
+            visibleContainerCount: 2,
             infiniteLoop: false,
-            centerFocusedColumn: .never,
-            alwaysCenterSingleColumn: false,
-            singleWindowFit: .fullScreen,
-            containerPrimarySpanPresets: BuiltInSettingsDefaults.niriContainerPrimarySpanPresets,
             defaultContainerPrimarySpan: 0.5,
             edgeGaps: true,
-            resizeStepPercent: BuiltInSettingsDefaults.niriResizeStepPercent,
-            moveWindowStacksIntoColumn: true,
-            allowOverscroll: false,
-            overscrollVisibleStripPercent: 5,
-            shrinkToFit: false,
-            edgePeekPercent: BuiltInSettingsDefaults.niriEdgePeekPercent,
-            fitToVisibleContainerCount: true,
-            keepExistingWindowWidth: false,
-            keepSizeOnUnstack: false,
-            keepSizesOnDisplayMove: false,
-            keepSizesOnSettingsChange: false,
-            keepStripEndsOnScreen: false,
-            showSharedEdgePreviews: false
+            moveWindowStacksIntoColumn: true
         )
     }
 }
@@ -131,10 +83,17 @@ extension SettingsExport.Dwindle {
             smartSplit: false,
             defaultSplitRatio: 1.0,
             splitWidthMultiplier: 1.0,
-            singleWindowFit: .fullScreen,
             useGlobalGaps: true,
-            moveToRootStable: true,
-            resizeStepPercent: BuiltInSettingsDefaults.dwindleResizeStepPercent
+            moveToRootStable: true
+        )
+    }
+}
+
+extension SettingsExport.Sizing {
+    static func defaults() -> Self {
+        Self(
+            presets: BuiltInSettingsDefaults.sizePresets,
+            stepPercent: BuiltInSettingsDefaults.resizeStepPercent
         )
     }
 }
@@ -153,23 +112,6 @@ extension SettingsExport.Overview {
             matchFocusBorder: true,
             invertScrollDirection: false,
             mouseScrollSpeed: 1.0
-        )
-    }
-}
-
-extension SettingsExport.QuakeTerminal {
-    static func defaults() -> Self {
-        Self(
-            enabled: true,
-            position: .center,
-            widthPercent: 50.0,
-            heightPercent: 50.0,
-            animationDuration: 0.2,
-            autoHide: false,
-            opacity: 1.0,
-            backgroundEffect: .standardBlur,
-            backgroundBlurRadius: QuakeTerminalAppearancePolicy.disabledBackgroundBlurRadius,
-            monitorMode: .focusedWindow
         )
     }
 }
@@ -205,9 +147,6 @@ extension SettingsExport.Gestures {
             fingerCount: .three,
             invertDirection: true,
             trackpadScrollStyle: .snap,
-            workspaceSwipeEnabled: false,
-            workspaceSwipeFingerCount: .three,
-            workspaceSwipeAxis: .vertical,
             dwindleGroupDragAcrossDisplays: .group,
             mouseWheelSensitivity: 1.0
         )
@@ -220,16 +159,6 @@ extension SettingsExport.StatusBar {
             showWorkspaceName: false,
             showAppNames: false,
             useWorkspaceId: false
-        )
-    }
-}
-
-extension SettingsExport.HiddenBar {
-    static func defaults() -> Self {
-        Self(
-            enabled: true,
-            hiddenBundleIDs: [],
-            rehideIntervalSeconds: 5
         )
     }
 }

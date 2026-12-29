@@ -8,17 +8,18 @@ import XCTest
 
 @MainActor
 final class HostedPresentationFixture {
-    let management: HostedManagementFixture
+    let hosted: HostedSettingsWindowFixture
+    private let minimumSize = CGSize(width: 320, height: 240)
     var notes: HostedWindowMetadata {
         HostedWindowMetadata(
-            appId: "notes", title: "Hosted Notes", minimumSize: management.definition.minimumContentSize,
+            appId: "notes", title: "Hosted Notes", minimumSize: minimumSize,
             icon: "note.text"
         )
     }
 
     var timer: HostedWindowMetadata {
         HostedWindowMetadata(
-            appId: "timer", title: "Hosted Timer", minimumSize: management.definition.minimumContentSize, icon: "timer"
+            appId: "timer", title: "Hosted Timer", minimumSize: minimumSize, icon: "timer"
         )
     }
 
@@ -26,31 +27,30 @@ final class HostedPresentationFixture {
     let externalTitle = "External document"
 
     var controller: WMController {
-        management.controller
+        hosted.controller
     }
 
     var world: WorkspaceManager {
-        management.world
+        controller.workspaceManager
     }
 
     var workspace: WorkspaceDescriptor.ID {
-        management.source
+        hosted.first
     }
 
     init(layout: LayoutType = .dwindle) throws {
-        management = try HostedManagementFixture(layout: layout)
-        world.removeWindow(pid: management.external.pid, windowId: management.external.windowId)
+        hosted = try HostedSettingsWindowFixture(layout: layout)
     }
 
     func add(_ metadata: HostedWindowMetadata) throws -> WindowState {
-        let window = management.manager.makeWindow(management.definition)
+        let window = hosted.makeWindow()
         window.title = "Native title differs from declared presentation"
-        let token = try XCTUnwrap(management.manager.admit(window, metadata: metadata, to: workspace))
+        let token = try XCTUnwrap(hosted.manager.register(window, metadata: metadata, to: workspace))
         return try XCTUnwrap(world.entry(for: token))
     }
 
     func addExternal() throws -> WindowState {
-        let window = management.manager.makeWindow(management.definition)
+        let window = hosted.makeWindow()
         window.title = externalTitle
         let token = WindowToken(pid: getpid(), windowId: window.windowNumber)
         _ = world.addWindow(
@@ -77,7 +77,7 @@ final class HostedPresentationFixture {
     }
 
     func close() {
-        management.close()
+        hosted.close()
     }
 }
 

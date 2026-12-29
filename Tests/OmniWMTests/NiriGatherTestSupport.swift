@@ -210,17 +210,3 @@ struct NiriGatherFixture {
         return UInt64(line.dropFirst().prefix { $0 != " " })
     }
 }
-
-extension NiriGatherPlan {
-    func patch(in workspaceId: WorkspaceDescriptor.ID) -> WorkspacePatch? {
-        workspaces.first { $0.workspaceId == workspaceId }
-    }
-
-    func selection(in workspaceId: WorkspaceDescriptor.ID) -> NodeId? {
-        patch(in: workspaceId)?.selectedNodeId
-    }
-
-    func activeColumnIndex(in workspaceId: WorkspaceDescriptor.ID) -> Int? {
-        patch(in: workspaceId)?.activeColumnIndex
-    }
-}

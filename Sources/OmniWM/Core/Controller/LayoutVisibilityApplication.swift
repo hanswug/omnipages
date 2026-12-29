@@ -73,7 +73,7 @@ struct LayoutVisibilityApplication {
 
     private func incomingColumnWindowIds() -> Set<Int>? {
         guard !hiddenEntries.isEmpty, plan.isActiveWorkspace,
-              !plan.isAnimationTick, !plan.isSlideInFlight, !plan.isInteractiveResize, !plan.isInteractiveMove,
+              !plan.isAnimationTick, !plan.isSlideInFlight, !plan.isInteractiveResize,
               !restoreEntries.isEmpty || !controller.axManager.deferredParkRequests.isEmpty,
               controller.isNiriStrip(plan.workspaceId) else { return nil }
         var incoming = controller.axManager.deferredParkDependencies(for: hiddenTokens)
@@ -86,7 +86,7 @@ struct LayoutVisibilityApplication {
     }
 
     private func applyHiddenEntries() {
-        guard plan.isAnimationTick, plan.monitor.orientation == .vertical || diff.showsSharedEdgePreviews else {
+        guard plan.isAnimationTick, plan.monitor.orientation == .vertical else {
             refreshController.applyLayoutTransientHides(
                 hiddenEntries, monitor: monitor, isAnimationTick: plan.isAnimationTick,
                 preserveWorkspaceInactive: !plan.isActiveWorkspace,
@@ -97,7 +97,7 @@ struct LayoutVisibilityApplication {
         var nativeParkEntries: [(entry: WindowState, side: HideSide)] = []
         var deferredParkEntries: [(entry: WindowState, side: HideSide)] = []
         for hidden in hiddenEntries {
-            if diff.showsSharedEdgePreviews || hidden.side == AxisHideEdge.minimum.encodedHideSide,
+            if hidden.side == AxisHideEdge.minimum.encodedHideSide,
                diff.edgeHiddenFrames[hidden.entry.token] != nil
                || controller.axManager.pendingParkFrameRequest(for: hidden.entry.windowId)?.pid == hidden.entry.pid
             {
@@ -338,13 +338,13 @@ extension LayoutVisibilityApplication {
     }
 
     private func applyHostedFrame(_ change: LayoutFrameChange, entry: WindowState) {
-        guard controller.shellAppWindowManager.setFrame(
+        guard controller.settingsWindowManager.setFrame(
             change.applicationFrame,
             for: entry.token,
             components: change.components
         )
         else { return }
-        controller.shellAppWindowManager.setHidden(false, for: entry.token)
+        controller.settingsWindowManager.setHidden(false, for: entry.token)
         guard isDeferredReveal(entry.token) else { return }
         let hides = diff.deferredHides.filter { $0.revealToken == entry.token }.compactMap { hide in
             controller.workspaceManager.entry(for: hide.token).map { ($0, hide.side) }

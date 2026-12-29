@@ -84,7 +84,7 @@ enum SettingsListIdentity {
     }
 
     private static func usesEditablePositions(_ path: [String]) -> Bool {
-        path == ["niri", "containerPrimarySpanPresets"]
+        path == ["sizing", "presets"]
     }
 
     static func key(for row: SettingsLuauValue, in path: [String]) -> SettingsLuauValue {
@@ -101,20 +101,11 @@ enum SettingsListIdentity {
         case ["monitors", "ranking"]:
             if let uuid = displayUUID(row["displayUUID"]) { return uuid }
             return .list([row["displayId"], row["name"]].compactMap { $0 })
-        case ["shellPermissions", "widgets"]:
-            return .list([row["role"], row["name"], row["source"]].compactMap { $0 })
-        case ["shellPermissions", "programs"]:
-            let declaration = [row["name"], row["source"], row["command"]].compactMap { $0 }
-            return .list(declaration + [
-                .list([row["version"]].compactMap { $0 }), .list([row["payload"]].compactMap { $0 })
-            ])
-        case ["shellPermissions", "links"]:
-            return .list([row["role"], row["name"], row["source"]].compactMap { $0 })
         default:
             guard case let .string(text) = row else { return row }
-            if path.first == "statusMenu" || path == ["workspaceBar", "excludedBundleIDs"] ||
-                path == ["hiddenBar", "hiddenBundleIDs"] || path.starts(with: ["shellPermissions", "widgets"])
-            { return .string(SettingsLuauDocument.rowKey(text, in: path)) }
+            if path.first == "statusMenu" || path == ["workspaceBar", "excludedBundleIDs"] {
+                return .string(SettingsLuauDocument.rowKey(text, in: path))
+            }
             return row
         }
     }

@@ -102,28 +102,6 @@ final class NiriColumnTransferFeasibilityTests: XCTestCase {
         XCTAssertEqual(targetColumn.windowNodes.count, 2)
     }
 
-    func testConsumeWindowIntoColumnBlocked() throws {
-        var fixture = makeFixture(minHeights: [500, 400])
-        let targetColumn = fixture.engine.columns(in: fixture.workspaceId)[0]
-        let incomingColumn = try XCTUnwrap(fixture.engine.column(of: fixture.windows[1]))
-        let incomingIndex = try XCTUnwrap(fixture.engine.columnIndex(of: incomingColumn, in: fixture.workspaceId))
-
-        let consumed = fixture.engine.consumeWindowIntoColumn(
-            focusedColumn: targetColumn,
-            context: .init(
-                workspaceId: fixture.workspaceId,
-                motion: .disabled,
-                workingFrame: workingFrame,
-                gaps: gaps,
-                orientation: .horizontal
-            ),
-            state: &fixture.state
-        )
-
-        XCTAssertEqual(consumed, .lacksRoom(neighbor: incomingIndex))
-        XCTAssertEqual(targetColumn.windowNodes.count, 1)
-    }
-
     func testInsertWindowByMoveCrossColumnBlocked() {
         var fixture = makeFixture(minHeights: [500, 400])
         let sourceColumnCount = fixture.engine.columns(in: fixture.workspaceId).count
@@ -144,50 +122,6 @@ final class NiriColumnTransferFeasibilityTests: XCTestCase {
 
         XCTAssertFalse(inserted)
         XCTAssertEqual(fixture.engine.columns(in: fixture.workspaceId).count, sourceColumnCount)
-    }
-
-    func testSwapBlockedWhenIncomingMinBreaksTargetColumn() {
-        var fixture = makeFixture(minHeights: [500, 200, 600])
-        let stackedColumn = fixture.engine.columns(in: fixture.workspaceId)[0]
-        XCTAssertTrue(consume(&fixture, window: fixture.windows[1], into: stackedColumn))
-
-        let swapped = fixture.engine.swapWindowsByMove(
-            sourceWindowId: fixture.windows[2].id,
-            targetWindowId: fixture.windows[1].id,
-            context: .init(
-                workspaceId: fixture.workspaceId,
-                motion: .disabled,
-                workingFrame: workingFrame,
-                gaps: gaps,
-                orientation: .horizontal
-            ),
-            state: &fixture.state
-        )
-
-        XCTAssertFalse(swapped)
-        XCTAssertTrue(stackedColumn.windowNodes.contains { $0 === fixture.windows[1] })
-    }
-
-    func testSwapAllowedWhenMinsRelieveBothColumns() {
-        var fixture = makeFixture(minHeights: [500, 200, 50])
-        let stackedColumn = fixture.engine.columns(in: fixture.workspaceId)[0]
-        XCTAssertTrue(consume(&fixture, window: fixture.windows[1], into: stackedColumn))
-
-        let swapped = fixture.engine.swapWindowsByMove(
-            sourceWindowId: fixture.windows[2].id,
-            targetWindowId: fixture.windows[1].id,
-            context: .init(
-                workspaceId: fixture.workspaceId,
-                motion: .disabled,
-                workingFrame: workingFrame,
-                gaps: gaps,
-                orientation: .horizontal
-            ),
-            state: &fixture.state
-        )
-
-        XCTAssertTrue(swapped)
-        XCTAssertTrue(stackedColumn.windowNodes.contains { $0 === fixture.windows[2] })
     }
 
     func testVerticalMonitorSumsMinWidths() {

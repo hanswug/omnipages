@@ -100,13 +100,6 @@ final class AXFrameApplicationLedger {
         return appliedFrameStates.shouldSuppressRelayout(for: windowId, observedFrame: observedFrame)
     }
 
-    func frameObservationDisposition(for windowId: Int, observedFrame: CGRect) -> AXFrameObservationDisposition {
-        if let pending = pendingFrameWrites[windowId]?.frame {
-            return AXFrameObservationDisposition.matches(observedFrame, pending) ? .matchesOwnFrame : .pendingWrite
-        }
-        return appliedFrameStates.disposition(for: windowId, observedFrame: observedFrame)
-    }
-
     func rekeyWindowState(oldWindowId: Int, newWindowId: Int) {
         guard oldWindowId != newWindowId else { return }
         rekeyedWindowIds.record(oldWindowId: oldWindowId, newWindowId: newWindowId)

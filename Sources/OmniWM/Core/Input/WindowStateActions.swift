@@ -10,7 +10,6 @@ extension IPCWindowStateCommand {
     func actionDisplayName() -> String {
         switch self {
         case .toggleFloating: "Toggle Focused Window Floating"
-        case .close: "Close Focused Window"
         case .sizeAndCenterFloating: "Size and Center Floating Window"
         case .centerFloating: "Center Floating Window"
         case .centerFloatingAtBottom: "Center Floating Window at Bottom"
@@ -36,11 +35,6 @@ extension IPCWindowStateCommand {
             binding = .unassigned
             keywords = ["float", "floating"]
             category = .layout
-        case .close:
-            id = "closeFocusedWindow"
-            binding = .unassigned
-            keywords = ["close", "quit", "window"]
-            category = .focus
         case .sizeAndCenterFloating,
              .centerFloating,
              .centerFloatingAtBottom:

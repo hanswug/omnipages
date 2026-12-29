@@ -11,8 +11,4 @@ extension Bundle {
     var appDisplayVersion: String? {
         appVersion
     }
-
-    var releaseVersion: ReleaseVersion? {
-        appVersion.flatMap(ReleaseVersion.init)
-    }
 }

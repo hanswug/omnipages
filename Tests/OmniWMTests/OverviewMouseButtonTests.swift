@@ -50,9 +50,6 @@ final class OverviewMouseButtonTests: XCTestCase {
         handler.tapInputs.gesturePhase = .armed
         XCTAssertFalse(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 2))
         handler.tapInputs.gesturePhase = .idle
-        handler.state.isMoving = true
-        XCTAssertFalse(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 2))
-        handler.state.isMoving = false
         XCTAssertFalse(controller.windowActionHandler.isOverviewOpen())
         XCTAssertNil(handler.tapInputs.capturedOtherMouseButton)
     }
@@ -83,33 +80,26 @@ final class OverviewMouseButtonTests: XCTestCase {
         let originalCount = controller.hotkeys.hotkeyHealthFacts().bindingCount
 
         controller.setOverviewEnabled(false)
-        controller.settings.quakeTerminal.enabled = false
-        controller.setQuakeTerminalEnabled(false)
 
-        XCTAssertEqual(controller.hotkeys.hotkeyHealthFacts().bindingCount, originalCount - 2)
+        XCTAssertEqual(controller.hotkeys.hotkeyHealthFacts().bindingCount, originalCount - 1)
         XCTAssertEqual(controller.commandHandler.performCommand(.presentation(.overview)), .ignoredDisabled)
-        XCTAssertEqual(controller.commandHandler.performCommand(.presentation(.quakeTerminal)), .ignoredDisabled)
         controller.windowActionHandler.toggleOverview()
         XCTAssertFalse(controller.isOverviewOpen())
         XCTAssertEqual(controller.settings.hotkeyBindings, savedBindings)
 
         controller.setOverviewEnabled(true)
-        XCTAssertEqual(controller.hotkeys.hotkeyHealthFacts().bindingCount, originalCount - 1)
+        XCTAssertEqual(controller.hotkeys.hotkeyHealthFacts().bindingCount, originalCount)
     }
 
-    func testHyperRoutingYieldsCapturedOverviewSequenceAcrossReassignment() throws {
+    func testCapturedOverviewSequenceFinishesAcrossReassignment() throws {
         let controller = makeController()
         let handler = controller.mouseEventHandler
         try controller.settings.setOverviewMouseButton(4)
         handler.tapInputs.capturedOtherMouseButton = 4
         try controller.settings.setOverviewMouseButton(3)
-        try controller.settings.setSystemHyperTrigger(.mouseButton(4))
-        XCTAssertEqual(controller.hotkeys.isMouseButtonCaptured?(4), true)
-        XCTAssertEqual(controller.hotkeys.isMouseButtonCaptured?(3), false)
         XCTAssertTrue(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 4))
         XCTAssertTrue(handler.receiveTapOtherMouseButton(type: .otherMouseUp, button: 4))
-        XCTAssertEqual(controller.hotkeys.isMouseButtonCaptured?(4), false)
-        try controller.settings.setSystemHyperTrigger(.none)
+        XCTAssertNil(handler.tapInputs.capturedOtherMouseButton)
         try controller.settings.setOverviewMouseButton(4)
         XCTAssertTrue(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 4))
         XCTAssertTrue(controller.windowActionHandler.isOverviewOpen())
@@ -133,22 +123,13 @@ final class OverviewMouseButtonTests: XCTestCase {
         XCTAssertNil(handler.tapInputs.capturedOtherMouseButton)
     }
 
-    func testConflictsRejectEitherUIAssignmentAndRuntimeDefersToHyper() throws {
-        let controller = makeController()
-        let settings = controller.settings
-        try settings.setSystemHyperTrigger(.mouseButton(3))
-        XCTAssertThrowsError(try settings.setOverviewMouseButton(3))
-        XCTAssertNil(settings.overview.mouseButton)
+    func testSettersRejectUnsupportedMouseButtons() throws {
+        let settings = makeController().settings
         try settings.setOverviewMouseButton(4)
-        XCTAssertThrowsError(try settings.setSystemHyperTrigger(.mouseButton(4)))
-        XCTAssertEqual(settings.systemHyperTrigger, .mouseButton(3))
         for unsupported: Int64 in [-1, 0, 1, 6] {
             XCTAssertThrowsError(try settings.setOverviewMouseButton(unsupported))
             XCTAssertEqual(settings.overview.mouseButton, 4)
         }
-        settings.overview.mouseButton = 3
-        XCTAssertFalse(controller.mouseEventHandler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 3))
-        XCTAssertNil(controller.mouseEventHandler.tapInputs.capturedOtherMouseButton)
     }
 
     func testConflictingExternalReloadRetainsValidConfigurationAndReportsError() throws {
@@ -165,7 +146,11 @@ final class OverviewMouseButtonTests: XCTestCase {
         let valid = settings.toExport()
         var candidate = valid
         candidate.overview.mouseButton = 3
-        candidate.systemHyperTrigger = .mouseButton(3)
+        candidate.hotkeyBindings = [HotkeyBinding(
+            id: "switchWorkspace.next",
+            command: .workspace(.next),
+            trigger: .mouseButton(try XCTUnwrap(MouseButtonBinding(button: 3, modifiers: 0)))
+        )]
         let rejected = try SettingsLuauDocument.initialSource(candidate)
         try rejected.write(to: persistence.fileURL, options: .atomic)
         persistence.handlePossibleSettingsFileChange()
@@ -182,7 +167,6 @@ final class OverviewMouseButtonTests: XCTestCase {
         XCTAssertEqual(settings.overview.mouseButton, 4)
         XCTAssertTrue(settings.overview.invertScrollDirection)
         XCTAssertEqual(settings.overview.mouseScrollSpeed, 1.75)
-        XCTAssertEqual(settings.systemHyperTrigger, .mouseButton(3))
     }
 
     private func makeController() -> WMController {

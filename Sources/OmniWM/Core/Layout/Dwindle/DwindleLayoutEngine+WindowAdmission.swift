@@ -5,6 +5,12 @@ import CoreGraphics
 import Foundation
 import QuartzCore
 
+struct DwindleLandingSplit {
+    let leaf: DwindleNode
+    let orientation: DwindleOrientation
+    let newFirst: Bool
+}
+
 extension DwindleLayoutEngine {
     @discardableResult
     func addWindow(
@@ -116,6 +122,23 @@ extension DwindleLayoutEngine {
         }
 
         return newLeaf
+    }
+
+    // How the next window would split the selected tile: the same rule `addWindow` follows.
+    func landingSplit(in workspaceId: WorkspaceDescriptor.ID) -> DwindleLandingSplit? {
+        guard let state = existingState(for: workspaceId) else { return nil }
+        let selected = selectedNode(in: workspaceId).flatMap { $0.isLeaf ? $0 : nil }
+        let target = selected ?? state.root.descendToFirstLeaf()
+        if case let .leaf(tile) = target.kind, tile == nil { return nil }
+        if let direction = state.preselection {
+            return DwindleLandingSplit(
+                leaf: target,
+                orientation: direction.dwindleOrientation,
+                newFirst: direction == .left || direction == .down
+            )
+        }
+        let plan = planSplit(targetRect: target.cachedFrame, activeWindowFrame: target.cachedFrame)
+        return DwindleLandingSplit(leaf: target, orientation: plan.orientation, newFirst: plan.newFirst)
     }
 
     private func planSplit(

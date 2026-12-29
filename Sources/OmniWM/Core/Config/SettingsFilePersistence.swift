@@ -143,7 +143,7 @@ extension SettingsFilePersistence {
         }
         do {
             guard let edit = try prepareEdit(export, origins: origins) else { return }
-            try commit(edit, document: SettingsLuauDocument(edit.patch.source, at: fileURL), export: export)
+            try commit(edit, document: SettingsLuauDocument(edit.patch.source), export: export)
         } catch {
             if !staged { rejectEdit(error) }
             throw error
@@ -166,20 +166,23 @@ extension SettingsFilePersistence {
                 target: target, previous: nil, patch: SettingsLuauEdit(source: source, question: nil, expected: nil)
             )
         }
-        guard let document, files[fileURL]?.targetFingerprint == fingerprint, document.modules.isCurrent else {
+        guard let document, files[fileURL]?.targetFingerprint == fingerprint else {
             if deferSaves {
                 observeChange()
                 throw SettingsLuauError(message: "The settings files changed. Checking the new contents before saving.")
             }
-            let contents = try SettingsFileAccess.readContents(at: target, maximumBytes: ConfigScriptLoader.sourceLimit)
-            let latest = try SettingsLuauDocument(contents.data, at: fileURL)
+            let contents = try SettingsFileAccess.readContents(
+                at: target,
+                maximumBytes: SettingsReaderLimits.sourceBytes
+            )
+            let latest = try SettingsLuauDocument(contents.data)
             try Self.validate(latest.export, monitorProvider: monitorProvider)
             throw SettingsLuauError(message: "settings.luau changed. Read the latest file before saving.")
         }
         guard appliedExport != export || !origins.isEmpty else { return nil }
         let patch = try document.edit(from: appliedExport ?? document.export, to: export, origins: origins)
         guard patch.source != document.source else { return nil }
-        return SettingsFileEdit(target: target, previous: fingerprint, patch: patch, modules: document.modules)
+        return SettingsFileEdit(target: target, previous: fingerprint, patch: patch)
     }
 
     private func commit(
@@ -190,7 +193,6 @@ extension SettingsFilePersistence {
     ) throws {
         try Self.validate(candidate.export, monitorProvider: monitorProvider)
         try edit.verify(at: fileURL, originalSource: document?.source, approved: approved)
-        guard candidate.modules.isCurrent else { throw SettingsLuauError.changedHelper }
         try persist(candidate, at: edit.target, export: export, creating: edit.previous == nil)
     }
 
@@ -271,7 +273,7 @@ extension SettingsFilePersistence {
             return
         }
         do {
-            try finish(save, edit: edit, candidate: SettingsLuauDocument(edit.patch.source, at: fileURL))
+            try finish(save, edit: edit, candidate: SettingsLuauDocument(edit.patch.source))
             onSaveNotice?(nil)
         } catch {
             rejectEdit(error, restore: edit.patch.question == nil)
@@ -285,9 +287,7 @@ extension SettingsFilePersistence {
             return
         }
         guard confirmation.canPresent != nil else { return }
-        guard SettingsFileAccess.currentFingerprint(at: fileURL) == edit.previous, edit.modules.isCurrent,
-              candidate.modules.isCurrent
-        else {
+        guard SettingsFileAccess.currentFingerprint(at: fileURL) == edit.previous else {
             throw SettingsLuauError(
                 message: "settings.luau changed before confirmation. Try again with the latest file."
             )
@@ -310,7 +310,7 @@ extension SettingsFilePersistence {
         while let save = pendingSave, !Task.isCancelled {
             do {
                 if let edit = try save.prepared ?? prepareEdit(save.export, origins: save.origins) {
-                    let result = try await SettingsLuauEvaluator.shared.evaluate(edit.patch.source, at: fileURL)
+                    let result = try await SettingsLuauEvaluator.shared.evaluate(edit.patch.source)
                     guard !Task.isCancelled, save.revision == pendingSave?.revision else { continue }
                     try finish(save, edit: edit, candidate: SettingsLuauDocument(result))
                 }
@@ -347,10 +347,6 @@ extension SettingsFilePersistence {
 }
 
 extension SettingsFilePersistence {
-    func reloadIfChanged() -> SettingsExport? {
-        reloadOutcomeIfChanged()?.export
-    }
-
     func reloadOutcomeIfChanged() -> SettingsFileLoadOutcome? {
         do {
             let targetURL = try SettingsFileAccess.settingsTarget(for: fileURL)
@@ -366,9 +362,9 @@ extension SettingsFilePersistence {
     }
 
     private func readDocument(at target: URL, initial: Bool) throws -> SettingsFileLoadOutcome {
-        let contents = try SettingsFileAccess.readContents(at: target, maximumBytes: ConfigScriptLoader.sourceLimit)
+        let contents = try SettingsFileAccess.readContents(at: target, maximumBytes: SettingsReaderLimits.sourceBytes)
         if contents.fingerprint != files[fileURL]?.targetFingerprint || !files.isCurrent { confirmation.discard() }
-        let load = SettingsLuauLoad(SettingsLuauDocument.read(contents.data, at: fileURL))
+        let load = SettingsLuauLoad(SettingsLuauDocument.read(contents.data))
         return accept(load, fingerprint: contents.fingerprint, initial: initial)
     }
 
@@ -381,11 +377,7 @@ extension SettingsFilePersistence {
                 return candidate
             }
         }
-        var inputs = load.modules
-        if case .failure = result, let document {
-            for url in document.modules.keys where inputs[url] == nil { inputs[url] = ConfigScriptFileVersion(at: url) }
-        }
-        inputs[fileURL] = .target(fingerprint)
+        let inputs: SettingsFileVersions = [fileURL: .target(fingerprint)]
         files = inputs
         observation.refresh(files: inputs.mapValues(\.targetFingerprint))
         guard inputs.isCurrent else {
@@ -431,7 +423,7 @@ extension SettingsFilePersistence {
         var current = files
         let affected = event.map(observation.filesAffected(by:)) ?? Set(files.keys).union([fileURL])
         for url in affected
-            where url == fileURL || files[url] != nil { current[url] = ConfigScriptFileVersion(at: url) }
+            where url == fileURL || files[url] != nil { current[url] = SettingsFileVersion(at: url) }
         observation.refresh(files: current.mapValues(\.targetFingerprint))
         guard current != files else { return nil }
         formulaAfterSave = nil
@@ -477,10 +469,8 @@ extension SettingsFilePersistence {
         }
         writeBlockNotice = nil
         document = candidate
-        files = candidate.modules
-        files[fileURL] = ConfigScriptFileVersion(at: fileURL)
+        files = [fileURL: SettingsFileVersion(at: fileURL)]
         appliedExport = export
         observation.refresh(files: files.mapValues(\.targetFingerprint))
-        if !candidate.modules.isCurrent { observeChange() }
     }
 }

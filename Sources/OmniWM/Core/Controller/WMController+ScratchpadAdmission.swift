@@ -90,9 +90,7 @@ extension WMController {
         allowLiveFrameFallback: Bool = true,
         arrival: ScratchpadJoinArrival = .quiet(previousFocusToken: nil)
     ) -> Bool {
-        guard let entry = workspaceManager.entry(for: token),
-              entry.target.hostedMetadata?.role.parent == nil
-        else {
+        guard let entry = workspaceManager.entry(for: token) else {
             return false
         }
         let previousIndex = workspaceManager.scratchpadIndex(for: token)
@@ -185,8 +183,8 @@ extension WMController {
             axManager.forceApplyNextFrame(for: entry.windowId)
             axManager.applyFramesParallel([.init(pid: entry.pid, window: axRef, frame: frame)])
         } else {
-            shellAppWindowManager.setFrame(frame, for: token)
-            shellAppWindowManager.setHidden(false, for: token)
+            settingsWindowManager.setFrame(frame, for: token)
+            settingsWindowManager.setHidden(false, for: token)
         }
     }
 

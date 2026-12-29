@@ -1,35 +1,20 @@
-.PHONY: setup setup-tools doctor format format-check lint lint-fix build run dev-install use-dev use-release test-dev-tools test-shards energy-profile arc-audit script-arc-audit test-skylight-live release-check verify check check-tool-versions check-swiftformat-version check-swiftlint-version check-pins luau-check hooks
+.PHONY: setup setup-tools doctor format format-check lint lint-fix build run dev-install switch way-back compare compare-record icons test-dev-tools test-shards energy-profile test-skylight-live verify check check-tool-versions check-swiftformat-version check-swiftlint-version hooks
 
 include Scripts/dev-tools.env
 
-NIX_BUILD := nix --extra-experimental-features "nix-command flakes" build
-GHOSTTYKIT := Frameworks/GhosttyKit.xcframework
-DEV_TOOLS := $(if $(OMNIWM_DEV_TOOLS),$(OMNIWM_DEV_TOOLS),$(CURDIR)/.cache/flake-tools)
+DEV_TOOLS := $(if $(OMNIWM_DEV_TOOLS),$(OMNIWM_DEV_TOOLS),$(CURDIR)/.cache/tools)
 SWIFTFORMAT := $(DEV_TOOLS)/bin/swiftformat
 SWIFTLINT := $(DEV_TOOLS)/bin/swiftlint
-LUAU_CHECK := $(DEV_TOOLS)/bin/luau-check
-SWIFT_WITH_GHOSTTY = LIBRARY_PATH="$$(./Scripts/ghostty-preflight.sh print-library-dir)$${LIBRARY_PATH:+:$$LIBRARY_PATH}"
 SWIFT := $(or $(SWIFTLY_HOME_DIR),$(HOME)/.swiftly)/bin/swift
 
-setup: setup-tools
-	@if [ -e "$(GHOSTTYKIT)" ] && ! readlink "$(GHOSTTYKIT)" | grep -q '^/nix/store/'; then \
-		./Scripts/ghostty-preflight.sh verify || { echo "error: $(GHOSTTYKIT) does not match this checkout. It was preserved; move it aside before make setup." >&2; exit 1; }; \
-	else \
-		mkdir -p Frameworks && $(NIX_BUILD) .#ghosttykit -o "$(GHOSTTYKIT)"; \
-	fi
-	./Scripts/ghostty-preflight.sh verify
+setup:
+	./Scripts/fetch-tools.sh all
 
 setup-tools:
-	$(NIX_BUILD) .#default -o .cache/flake-tools
+	./Scripts/fetch-tools.sh tools
 
 doctor:
 	./Scripts/doctor.sh
-
-check-pins:
-	python3 Scripts/check-pinned-downloads.py
-
-luau-check:
-	python3 Scripts/luau_check.py "$(LUAU_CHECK)"
 
 hooks:
 	git config core.hooksPath .githooks
@@ -58,40 +43,43 @@ lint-fix: check-tool-versions
 	"$(SWIFTLINT)" lint
 
 build:
-	./Scripts/ghostty-preflight.sh verify
-	$(SWIFT_WITH_GHOSTTY) "$(SWIFT)" build --arch arm64
+	"$(SWIFT)" build --arch arm64
 
 run: dev-install
 
 dev-install:
 	./Scripts/omniwm-dev.sh install
 
-use-dev:
-	./Scripts/omniwm-dev.sh use dev
+switch:
+	./Scripts/omniwm-dev.sh switch
 
-use-release:
-	./Scripts/omniwm-dev.sh use release
+compare-record:
+	python3 Scripts/compare/compare.py record $(if $(APP),--app "$(APP)")
+
+compare:
+	python3 Scripts/compare/compare.py compare $(if $(APP),--app "$(APP)") $(ARGS)
+
+icons:
+	mkdir -p .cache
+	xcrun swiftc -o .cache/generate-icons Scripts/generate-icons.swift
+	./.cache/generate-icons
+
+way-back:
+	mkdir -p "$(HOME)/.local/bin"
+	install -m 755 Scripts/way-back.sh "$(HOME)/.local/bin/omnipages-way-back"
+	@echo "Run it from a macOS Shortcut with: $(HOME)/.local/bin/omnipages-way-back"
 
 test-dev-tools:
-	python3 -m unittest discover -s Tests/DevToolingTests
-	python3 -m unittest discover -s Tests/KittyControlTests
+	python3 Scripts/test_tools.py
 
 test-shards:
-	PATH="$(DEV_TOOLS)/bin:$$PATH" $(SWIFT_WITH_GHOSTTY) python3 Scripts/test_shards.py --swift "$(SWIFT)"$(if $(SHARDS), --shards $(SHARDS))
+	PATH="$(DEV_TOOLS)/bin:$$PATH" python3 Scripts/test_shards.py --swift "$(SWIFT)"$(if $(SHARDS), --shards $(SHARDS))
 
 energy-profile:
 	./Scripts/energy-profile.sh
 
-arc-audit:
-	./Scripts/arc-audit.sh
-
-script-arc-audit:
-	./Scripts/script-arc-audit.sh
-
 test-skylight-live:
 	OMNIWM_LIVE_CHECKS=1 "$(SWIFT)" test --filter SkyLightNativeSpaceInventoryLiveTests/testLiveTransactionMoveIsObservedThroughWindowServerBounds
-
-release-check: luau-check
 
 verify: format-check lint build
 

@@ -21,7 +21,6 @@ final class ServiceLifecycleManager {
     var monitorConfiguration: MonitorConfigurationHandler
 
     private var workspaceObservation = WorkspaceEventObservation()
-    private var displaySleepObservation: DisplaySleepObservation?
     private var screenParametersObserver: NSObjectProtocol?
     private var permissionCheckerTask: Task<Void, Never>?
 
@@ -43,13 +42,6 @@ final class ServiceLifecycleManager {
 
     func start() {
         guard let controller, !isStoppingForUser, !quitRequested else { return }
-        if displaySleepObservation == nil {
-            displaySleepObservation = DisplaySleepObservation { [weak controller] asleep in
-                guard let controller else { return }
-                controller.displaysAsleep = asleep
-                controller.workspaceBarManager.shellHost?.setDisplaysAsleep(asleep)
-            }
-        }
         let initialPermissionGranted = AccessibilityPermissionMonitor.shared.isGranted
         controller.updateAccessibilityPermissionGranted(initialPermissionGranted)
         setupSeparateSpacesObserver()
@@ -99,7 +91,8 @@ final class ServiceLifecycleManager {
               controller.desiredEnabled,
               AccessibilityPermissionMonitor.shared.isGranted
         else { return }
-        startServices()
+        guard let permit = ServiceStartPermit.request() else { return }
+        startServices(permit)
     }
 
     private func setupSeparateSpacesObserver() {
@@ -114,7 +107,7 @@ final class ServiceLifecycleManager {
         }
     }
 
-    private func startServices() {
+    private func startServices(_: ServiceStartPermit) {
         guard let controller, !controller.hasStartedServices else { return }
         if monitorConfiguration
             .refreshForServiceStart(currentMonitors: monitorConfiguration.currentMonitorsProvider())
@@ -122,16 +115,14 @@ final class ServiceLifecycleManager {
             controller.syncMonitorsToNiriEngine()
         }
         controller.hasStartedServices = true
-        controller.appVolumeMixer.start()
-        controller.updateWorkspaceBarNotificationBadgeSettings()
         controller.reconcileEnabledAndHotkeysState()
         controller.eventIntake.open(sink: controller.eventInterpreter)
         controller.layoutRefreshController.setup()
-        controller.axManager.onAppLaunched = { [weak controller] app, intake in
+        controller.axManager.onAppLaunched = { [weak controller] app in
             controller?.refreshUnavailableWorkspaceBarIconOverride(
                 bundleId: app.bundleIdentifier
             )
-            EventIntake.post(intake)
+            EventIntake.post(.application(.launched(pid: app.processIdentifier)))
         }
         controller.axManager.installWorkspaceObservers()
         let runningApplications = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
@@ -147,7 +138,8 @@ final class ServiceLifecycleManager {
         connectAXFrameCallbacks(controller)
         workspaceObservation.setupWorkspaceObservation()
         controller.mouseEventHandler.setup()
-        controller.syncMouseWarpPolicy()
+        controller.stopPointerEdgeBarrier()
+        controller.mouseEventHandler.reconcileMouseMoveSubscription()
         controller.syncWorkspaceBarRevealMonitor()
         monitorConfiguration.startObserving()
         workspaceObservation.setupAppActivationObserver()
@@ -161,8 +153,8 @@ final class ServiceLifecycleManager {
 
         controller.spaceTracker.start()
         startLockScreenObserver()
-        controller.shellAppWindowManager.reconcileManagementResume()
-        controller.shellAppWindowManager.admitPendingSettingsWindow()
+        controller.settingsWindowManager.reconcileManagementResume()
+        controller.settingsWindowManager.admitPending()
         performStartupRefresh()
         startSecureInputMonitor()
     }
@@ -243,7 +235,7 @@ final class ServiceLifecycleManager {
         guard let controller else { return }
         _ = controller.workspaceManager.recordReconcileEvent(.systemWake(source: .service))
         controller.axEventHandler.reconcileHiddenApplications()
-        controller.workspaceBarManager.cleanup(keepingShell: true)
+        controller.bar.cleanup()
         topologyInventory.schedule(reason: .unlock)
         controller.mouseEventHandler.requestMultitouchRevalidation(.wake)
     }
@@ -271,7 +263,6 @@ final class ServiceLifecycleManager {
 
     func stopServices(retainingAXWorkers: Bool) {
         guard let controller else { return }
-        controller.deferredNativeFullscreenFocus = nil
         controller.reconcileEnabledAndHotkeysState()
         if !retainingAXWorkers, let request = controller.intentLedger.activeManagedRequest,
            case .awaitingSameAppActivation = request.phase
@@ -279,8 +270,7 @@ final class ServiceLifecycleManager {
             controller.cancelManagedFocusRequestAndRestoreSource(request)
         }
         controller.hasStartedServices = false
-        let hostedRestorations = controller.shellAppWindowManager.prepareManagementStop()
-        controller.updateWorkspaceBarNotificationBadgeSettings()
+        let hostedRestorations = controller.settingsWindowManager.prepareManagementStop()
         controller.invalidateOverviewDeferredActionsForServiceStop()
         topologyInventory.cancel()
 
@@ -297,8 +287,8 @@ final class ServiceLifecycleManager {
 
         controller.mouseEventHandler.cleanup()
         controller.layoutRefreshController.resetState()
-        controller.shellAppWindowManager.restoreForManagementStop(hostedRestorations)
-        controller.resetMouseWarpPolicy()
+        controller.settingsWindowManager.restoreForManagementStop(hostedRestorations)
+        controller.pointerEdgeBarrier.stop()
         controller.axEventHandler.cleanup()
 
         controller.tabRailManager.removeAll()

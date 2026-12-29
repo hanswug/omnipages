@@ -27,6 +27,10 @@ disabled_rules:
   - vertical_whitespace
   # Preserve explicit replacement decoding and guaranteed UTF-8 encoder output.
   - optional_data_string_conversion
+  # Size limits split things that belong together.
+  - file_length
+  - function_body_length
+  - type_body_length
 
 # Swift 6 does not need Swift 5 compatibility annotations. Unowned captures are
 # reviewed against their actual lifetime contracts rather than prohibited.
@@ -71,17 +75,6 @@ large_tuple:
 
 no_extension_access_modifier:
   severity: warning
-
-type_body_length:
-  warning: 300
-  error: 3500
-
-file_length:
-  warning: 500
-  error: 4000
-
-function_body_length:
-  warning: 50
 
 identifier_name:
   min_length:

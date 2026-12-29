@@ -3,7 +3,6 @@
 
 import Foundation
 @testable import OmniWM
-import OmniWMScriptHost
 import XCTest
 
 @MainActor
@@ -63,25 +62,6 @@ final class SettingsLuauDocumentTests: XCTestCase {
         }
     }
 
-    func testConversionPastTheCPUBudgetReportsTheBudget() {
-        let source = "return { value = string.rep('x', \(OMNI_NATIVE_BUDGET_INTERVAL)) }"
-        omni_native_budget_expire_next_check()
-        XCTAssertThrowsError(try SettingsLuauDocument(Data(source.utf8))) { error in
-            XCTAssertTrue(
-                error.localizedDescription.hasSuffix("settings exceeded the CPU budget"),
-                error.localizedDescription
-            )
-        }
-        XCTAssertFalse(omni_native_budget_cancel_expiry())
-    }
-
-    func testRunningOutOfMemoryStillReportsMemory() {
-        let source = "return { value = string.rep('x', \(ConfigScriptLoader.heapLimit)) }"
-        XCTAssertThrowsError(try SettingsLuauDocument(Data(source.utf8))) { error in
-            XCTAssertTrue(error.localizedDescription.hasSuffix("not enough memory"), error.localizedDescription)
-        }
-    }
-
     func testNoninteractiveEditRefusesFormulaAndSavesLiteralList() throws {
         let root = try directory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -135,7 +115,7 @@ final class SettingsLuauDocumentTests: XCTestCase {
         let root = try directory()
         defer { try? FileManager.default.removeItem(at: root) }
         let storage = SettingsFilePersistence(directory: root, startWatching: false, deferSaves: false)
-        let source = "return { general = { ipcEnabled = not false }, gaps = { size = 5 } }"
+        let source = "local on = true\nreturn { general = { ipcEnabled = on }, gaps = { size = 5 } }"
         try Data(source.utf8).write(to: storage.fileURL)
         let settings = SettingsStore(persistence: storage, runtimeState: RuntimeStateStore(directory: root))
         XCTAssertTrue(settings.ipcEnabled)
@@ -166,11 +146,6 @@ final class SettingsLuauDocumentTests: XCTestCase {
         storage.handlePossibleSettingsFileChange()
         XCTAssertEqual(settings.gaps.size, external)
         XCTAssertNil(settings.configNotice)
-    }
-
-    func testSettingsHaveNoAutomationShellOrSystemServices() throws {
-        let source = "assert(omniwm == nil and ui == nil and os == nil and io == nil and require == nil)\nreturn {gaps = {size = math.max(2, 3)}}"
-        XCTAssertEqual(try SettingsLuauDocument(Data(source.utf8)).export.gaps.size, 3)
     }
 
     private func directory() throws -> URL {

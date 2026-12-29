@@ -43,7 +43,6 @@ extension WorkspaceManager {
     private func removeTrackedWindow(
         _ entry: WindowState, restoreCatalog: borrowing PersistedRestoreCatalogStore
     ) -> WindowState {
-        let workspaceName = scriptWindowCloseObserver == nil ? nil : workspaceCatalog.name(for: entry.workspaceId)
         let previousFocus = focusSessionSnapshot
         let removesNativeFullscreenFocusOwner = activeNativeFullscreenFocusOwnerToken == entry.token
         let departedEntry = settings.workspaces.restoreReopenedAppWindowsUntracked
@@ -68,20 +67,11 @@ extension WorkspaceManager {
             notifySessionStateChanged()
         }
         drainPendingRuntimeMonitorOverrideClears()
-        if scriptWindowCloseObserver != nil {
-            publishClosedWindow(
-                ConfigScriptWindowIdentity(entry),
-                name: workspaceName ?? workspaceCatalog.name(for: entry.workspaceId)
-            )
-        }
         onWindowRemoved?(entry)
         return entry
     }
 
     func setWorkspace(for token: WindowToken, to workspace: WorkspaceDescriptor.ID) {
-        if let parent = entry(for: token)?.target.hostedMetadata?.role.parent {
-            guard hostedFamilyRoot(for: token) == parent, entry(for: parent)?.workspaceId == workspace else { return }
-        }
         let previousWorkspace = windowQueries.workspace(for: token)
         guard previousWorkspace != workspace else { return }
         quietArrivalTokens.remove(token)
@@ -118,10 +108,6 @@ extension WorkspaceManager {
     }
 
     func setHiddenState(_ state: HiddenState?, for token: WindowToken) {
-        if let parent = withEntry(token, { $0.target.hostedMetadata?.role.parent }) ?? nil {
-            guard hostedFamilyRoot(for: token) == parent,
-                  (withEntry(parent, { $0.hiddenState?.reason }) ?? nil) == state?.reason else { return }
-        }
         guard windowQueries.hiddenState(for: token) != state else { return }
         guard let workspaceId = workspace(for: token) else { return }
         recordReconcileEvent(

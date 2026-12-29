@@ -71,7 +71,7 @@ extension WMController {
             return performWindowFronting(pid: entry.pid, windowId: entry.windowId, axRef: axRef)
         }
         guard canFocusWindow(pid: entry.pid, windowId: entry.windowId) else { return false }
-        return shellAppWindowManager.focus(entry.token)
+        return settingsWindowManager.focus(entry.token)
     }
 
     @discardableResult
@@ -110,7 +110,7 @@ extension WMController {
         if let entry = workspaceManager.entry(forWindowId: windowId) {
             guard !workspaceManager.isWindowSuppressedByMacOS(entry.token) else { return }
             if entry.axRef == nil {
-                _ = shellAppWindowManager.orderFront(entry.token)
+                _ = settingsWindowManager.orderFront(entry.token)
                 return
             }
         }

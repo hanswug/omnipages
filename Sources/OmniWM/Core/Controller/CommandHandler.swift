@@ -8,15 +8,10 @@ import OmniWMAutomation
 @MainActor
 final class CommandHandler {
     weak var controller: WMController?
-    private(set) lazy var scriptNotice = ShellTooltip(wrapping: true)
     var nativeFullscreenStateProvider: ((AXWindowRef) -> Bool)?
     var nativeFullscreenSetter: ((AXWindowRef, Bool) -> Bool)?
     var frontmostAppPidProvider: (() -> pid_t?)?
     var frontmostFocusedWindowTokenProvider: (() -> WindowToken?)?
-    var requestWindowMarkName: () -> String? = { CommandPaletteMarkNamePrompt.requestName() }
-    var chooseWindowMarkNameToRemove: ([String]) -> String? = {
-        CommandPaletteMarkRemovalPrompt.requestName(from: $0)
-    }
 
     init(controller: WMController) {
         self.controller = controller
@@ -106,8 +101,6 @@ final class CommandHandler {
             controller.commandHandler
         }
         switch command {
-        case let .configFunction(id): return controller.enqueueConfigFunction(id)
-        case let .namedKeyMode(id): return controller.hotkeys.enterNamedKeyMode(id).result
         case let .focus(direction): handler.focusWindow(direction: direction)
         case let .focusNavigation(action): return handler.perform(action, controller: controller)
         case let .move(direction): return handler.performMove(direction, controller: controller, widening: &changeStart)
@@ -119,39 +112,25 @@ final class CommandHandler {
         case let .moveColumn(direction): handler.moveContainer(direction: direction)
         case let .sizing(action): return handler.perform(action, source: source, controller: controller)
         case let .dwindle(action): return handler.perform(action, controller: controller)
-        case .paletteShortcut,
-             .overviewShortcut: return .notFound
+        case .overviewShortcut: return .notFound
         case .openCommandPalette: controller.openCommandPalette()
-        case let .openCommandPaletteMode(mode): controller.openCommandPalette(mode: CommandPaletteMode(ipc: mode))
         case .raiseAllFloatingWindows: return controller.raiseAllFloatingWindows()
         case .toggleFloatingFocus: return controller.toggleFloatingFocus()
         case .rescueOffscreenWindows: return controller.rescueOffscreenWindows() > 0 ? .executed : .noChange
         case .windowState(.toggleFloating): return controller.toggleFocusedWindowFloating()
-        case .windowState(.close): return controller.closeFocusedWindow()
         case let .windowState(command): return controller.placeFocusedFloatingWindow(command)
         case let .scratchpad(action): return handler.perform(action, controller: controller)
         case .openSettings: controller.openSettings()
-        case let .windowMark(action):
-            return handler.performWindowMarkAction(action, for: controller.workspaceManager.nativeManagedFocusToken)
         case .renameWorkspace: return controller.renameActiveWorkspace(on: source.originatingMonitor)
         case let .presentation(action): return handler.perform(action, controller: controller)
         case let .inactiveDimming(command): return controller.performInactiveDimming(command)
-        case let .media(action): handler.perform(action, controller: controller)
-        case let .keyboardMode(command): return controller.performKeyboardModeCommand(command)
-        case let .shellToggle(name): return controller.workspaceBarManager.toggleShell(name) ? .executed : .notFound
-        case let .shellAppOpen(appID): return controller.shellAppWindowManager.open(appID) ? .executed : .notFound
-        case let .shellAppNewWindow(appID):
-            return controller.shellAppWindowManager.newWindow(appID) ? .executed : .notFound
         case let .openApp(bundleID): return handler.openApp(bundleID, controller: controller)
-        case let .runProgram(argv): handler.runProgram(argv)
-        case let .showNotice(text): handler.scriptNotice.showTransient(text, at: controller.currentMouseLocation())
         }
         return .executed
     }
 
     static func shouldIgnoreCommand(_ command: HotkeyCommand, isOverviewOpen: Bool) -> Bool {
         guard isOverviewOpen else { return false }
-        if case .keyboardMode = command { return false }
         return command != .presentation(.overview)
     }
 }
@@ -203,16 +182,6 @@ extension CommandHandler {
         }
     }
 
-    func moveWindowWithinContainer(direction: Direction) {
-        switch currentLayoutType() {
-        case .dwindle:
-            controller?.dwindleLayoutHandler.moveGroupMember(direction: direction)
-        case .niri,
-             .defaultLayout:
-            controller?.niriLayoutHandler.moveWindowWithinContainer(direction: direction)
-        }
-    }
-
     private func moveContainer(direction: Direction) {
         switch currentLayoutType() {
         case .dwindle:
@@ -220,20 +189,6 @@ extension CommandHandler {
         case .niri,
              .defaultLayout:
             controller?.niriLayoutHandler.moveColumn(direction: direction)
-        }
-    }
-
-    func focusWindowWrapping(direction: Direction) {
-        switch currentLayoutType() {
-        case .dwindle:
-            _ = controller?.dwindleLayoutHandler.wrapGroupFocus(direction: direction)
-        case .niri,
-             .defaultLayout:
-            if direction == .down {
-                controller?.niriLayoutHandler.focusWindowDownOrTopInNiri()
-            } else if direction == .up {
-                controller?.niriLayoutHandler.focusWindowUpOrBottomInNiri()
-            }
         }
     }
 
@@ -406,51 +361,6 @@ extension CommandHandler {
         }
     }
 
-    func performWindowMarkAction(_ action: WindowMarkHotkeyAction, for token: WindowToken?) -> ExternalCommandResult {
-        guard let controller else { return .notFound }
-        let expectedHandle = token.flatMap { controller.workspaceManager.handle(for: $0) }
-        let interaction = CommandPaletteMarkInteraction(
-            selectedWindowToken: token,
-            isEligibleWindow: { token in
-                guard let expectedHandle,
-                      let entry = controller.workspaceManager.entry(for: token),
-                      entry.layoutReason == .standard,
-                      controller.workspaceManager.handle(for: token) === expectedHandle
-                else {
-                    return false
-                }
-                return true
-            },
-            requestName: requestWindowMarkName,
-            chooseRemovalName: chooseWindowMarkNameToRemove,
-            namesForWindow: { controller.windowMarkRegistry.names(for: $0) },
-            lookupMark: { controller.windowMarkRegistry.lookup($0) },
-            setMark: { token, name in controller.windowMarkRegistry.set(name, for: token) },
-            removeMark: { controller.windowMarkRegistry.remove($0) }
-        )
-        let outcome = switch action {
-        case .set:
-            interaction.setSelectedWindowMark()
-        case .remove:
-            interaction.removeMarkFromSelectedWindow(token)
-        }
-        return switch outcome {
-        case .marked,
-             .alreadyMarked,
-             .removed:
-            .executed
-        case .cancelled,
-             .noMarks:
-            .noChange
-        case .duplicateName,
-             .invalidName,
-             .staleWindow,
-             .noSelectedWindow,
-             .staleMark:
-            .windowActionFailed
-        }
-    }
-
     private func openApp(_ bundleID: String, controller: WMController) -> ExternalCommandResult {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
             return .notFound
@@ -467,15 +377,5 @@ extension CommandHandler {
             if let error { Log.config.error("openApp \(bundleID): \(error.localizedDescription)") }
         }
         return .executed
-    }
-
-    private func runProgram(_ argv: [String]) {
-        Task { @concurrent in
-            do {
-                try await LauncherProcess.start(argv)
-            } catch {
-                Log.config.error("omniwm.run: \(error.localizedDescription)")
-            }
-        }
     }
 }

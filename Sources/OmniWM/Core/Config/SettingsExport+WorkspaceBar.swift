@@ -6,20 +6,15 @@ import Foundation
 extension SettingsExport {
     struct WorkspaceBar: Codable, Equatable {
         var enabled: Bool
-        var hoverPreviewsEnabled: Bool
-        var notificationBadges: WorkspaceBarNotificationBadgeMode
-        var notificationBadgeRefreshIntervalSeconds: Double
         var showLabels: Bool
         var showFloatingWindows: Bool
         var windowLevel: WorkspaceBarWindowLevel
         var position: WorkspaceBarPosition
         var notchMode: WorkspaceBarNotchMode
-        var notchActiveZoneWidth: Double
         var fillLeftOfNotchWidth: WorkspaceBarFillWidth?
         var fullWidth: Bool = false
         var fullWidthNotchMode: WorkspaceBarFullWidthNotchMode = .rightOfNotch
         var fullWidthIgnoresDock = false
-        var systemStatsButton: Bool
         var deduplicateAppIcons: Bool
         var hideEmptyWorkspaces: Bool
         var excludedBundleIDs: [String]
@@ -34,15 +29,13 @@ extension SettingsExport {
         var hideInNativeFullscreen: Bool
         var height: Double
         var backgroundOpacity: Double
-        var inactiveIconOpacity: Double?
         var transparentBackground: Bool
         var solidBlackBackground: Bool
-        var showItemBackgrounds: Bool
-        var showAccentHighlights: Bool
         var xOffset: Double
         var yOffset: Double
         var accentColor: SettingsColor?
         var textColor: SettingsColor?
+        var backgroundColor: SettingsColor?
     }
 }
 
@@ -51,23 +44,15 @@ extension SettingsExport.WorkspaceBar {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Self.defaults()
         enabled = try container.decode(Bool.self, forKey: .enabled)
-        hoverPreviewsEnabled = try container.decode(.hoverPreviewsEnabled, or: defaults.hoverPreviewsEnabled)
-        notificationBadges = try container.decode(.notificationBadges, or: defaults.notificationBadges)
-        notificationBadgeRefreshIntervalSeconds = try container.decode(
-            .notificationBadgeRefreshIntervalSeconds,
-            or: defaults.notificationBadgeRefreshIntervalSeconds
-        )
         showLabels = try container.decode(Bool.self, forKey: .showLabels)
         showFloatingWindows = try container.decode(Bool.self, forKey: .showFloatingWindows)
         windowLevel = try container.decode(WorkspaceBarWindowLevel.self, forKey: .windowLevel)
         position = try container.decode(WorkspaceBarPosition.self, forKey: .position)
         notchMode = try container.decode(WorkspaceBarNotchMode.self, forKey: .notchMode)
-        notchActiveZoneWidth = try container.decode(Double.self, forKey: .notchActiveZoneWidth)
         fillLeftOfNotchWidth = try container.decodeIfPresent(WorkspaceBarFillWidth.self, forKey: .fillLeftOfNotchWidth)
         fullWidth = try container.decode(.fullWidth, or: defaults.fullWidth)
         fullWidthNotchMode = try container.decode(.fullWidthNotchMode, or: defaults.fullWidthNotchMode)
         fullWidthIgnoresDock = try container.decode(.fullWidthIgnoresDock, or: defaults.fullWidthIgnoresDock)
-        systemStatsButton = try container.decode(Bool.self, forKey: .systemStatsButton)
         deduplicateAppIcons = try container.decode(Bool.self, forKey: .deduplicateAppIcons)
         hideEmptyWorkspaces = try container.decode(Bool.self, forKey: .hideEmptyWorkspaces)
         excludedBundleIDs = try container.decode([String].self, forKey: .excludedBundleIDs)
@@ -88,30 +73,23 @@ extension SettingsExport.WorkspaceBar {
         hideInNativeFullscreen = try container.decode(Bool.self, forKey: .hideInNativeFullscreen)
         height = try container.decode(Double.self, forKey: .height)
         backgroundOpacity = try container.decode(Double.self, forKey: .backgroundOpacity)
-        inactiveIconOpacity = try container.decodeIfPresent(Double.self, forKey: .inactiveIconOpacity)
         transparentBackground = try container.decode(.transparentBackground, or: defaults.transparentBackground)
         solidBlackBackground = try container.decode(.solidBlackBackground, or: defaults.solidBlackBackground)
-        showItemBackgrounds = try container.decode(.showItemBackgrounds, or: defaults.showItemBackgrounds)
-        showAccentHighlights = try container.decode(.showAccentHighlights, or: defaults.showAccentHighlights)
         xOffset = try container.decode(Double.self, forKey: .xOffset)
         yOffset = try container.decode(Double.self, forKey: .yOffset)
         accentColor = try container.decodeIfPresent(SettingsColor.self, forKey: .accentColor)
         textColor = try container.decodeIfPresent(SettingsColor.self, forKey: .textColor)
+        backgroundColor = try container.decodeIfPresent(SettingsColor.self, forKey: .backgroundColor)
     }
 
     static func defaults() -> Self {
         Self(
             enabled: true,
-            hoverPreviewsEnabled: true,
-            notificationBadges: .off,
-            notificationBadgeRefreshIntervalSeconds: 5,
             showLabels: true,
             showFloatingWindows: false,
             windowLevel: .popup,
             position: .overlappingMenuBar,
             notchMode: .moveBelowMenuBar,
-            notchActiveZoneWidth: 180,
-            systemStatsButton: false,
             deduplicateAppIcons: false,
             hideEmptyWorkspaces: false,
             excludedBundleIDs: [],
@@ -123,15 +101,13 @@ extension SettingsExport.WorkspaceBar {
             hideInNativeFullscreen: false,
             height: 24.0,
             backgroundOpacity: 0.1,
-            inactiveIconOpacity: nil,
             transparentBackground: false,
             solidBlackBackground: false,
-            showItemBackgrounds: true,
-            showAccentHighlights: true,
             xOffset: 0.0,
             yOffset: 0.0,
             accentColor: nil,
-            textColor: nil
+            textColor: nil,
+            backgroundColor: nil
         )
     }
 }

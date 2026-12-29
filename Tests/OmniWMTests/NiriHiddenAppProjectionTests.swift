@@ -7,7 +7,7 @@ import XCTest
 
 @MainActor
 final class NiriHiddenAppProjectionTests: XCTestCase {
-    private let workingFrame = CGRect(x: 0, y: 0, width: 1200, height: 800)
+    let workingFrame = CGRect(x: 0, y: 0, width: 1200, height: 800)
     private let gap: CGFloat = 12
 
     func testUnexcludedProjectionTracksReorderReparentAndRemoval() throws {
@@ -43,42 +43,6 @@ final class NiriHiddenAppProjectionTests: XCTestCase {
             [[fixture.b.token, fixture.hidden.token], [fixture.a.token]]
         )
         XCTAssertEqual(root.columns.count, 2)
-    }
-
-    func testExcludedLayoutDiffProducesNoEffects() {
-        let handler = NiriLayoutHandler(controller: nil)
-        let engine = NiriLayoutEngine()
-        let workspaceId = WorkspaceDescriptor.ID()
-        let token = WindowToken(pid: 699, windowId: 1)
-        let window = LayoutWindowSnapshot(
-            token: token,
-            constraints: .unconstrained,
-            hiddenState: HiddenState(
-                proportionalPosition: .zero,
-                referenceMonitorId: nil,
-                reason: .workspaceInactive
-            ),
-            layoutReason: .standard
-        )
-
-        let diff = handler.layoutDiff(
-            windows: [window],
-            frames: [token: workingFrame],
-            hiddenHandles: [token: .left],
-            context: NiriLayoutDiffContext(
-                engine: engine,
-                workspaceId: workspaceId,
-                canRestoreHiddenWorkspaceWindows: true,
-                reassertHidden: true,
-                excludedTokens: [token],
-                pendingParkWindowIds: [token.windowId]
-            )
-        )
-
-        XCTAssertTrue(diff.frameChanges.isEmpty)
-        XCTAssertTrue(diff.visibilityChanges.isEmpty)
-        XCTAssertTrue(diff.restoreChanges.isEmpty)
-        XCTAssertTrue(diff.deferredHides.isEmpty)
     }
 
     func testExcludedMiddleColumnPreservesDurableTreeAndRestoresInPlace() throws {

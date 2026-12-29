@@ -13,23 +13,13 @@ enum WorkspaceBarMenuAction: Equatable {
     case moveWindowsToMonitor([WindowToken], Monitor.ID)
     case toggleFloating(WindowToken)
     case summonRight(WindowToken)
-    case windowMark(WindowToken, WindowMarkHotkeyAction)
     case assignToScratchpad(WindowToken, ScratchpadIndex)
     case createAppRule(WindowToken)
     case closeWindow(WindowToken)
     case toggleScratchpad(ScratchpadIndex)
     case focusScratchpadWindow(WindowToken, ScratchpadIndex)
     case unassignScratchpadWindows([WindowToken])
-    case editShellWidget(String, ShellWidgetEdit)
-    case openBarWidgetSettings
-    case openNetworkPermissions(String)
-}
-
-enum ShellWidgetEdit: Equatable {
-    case earlier
-    case later
-    case lane(ShellLane)
-    case remove
+    case bar(BarCommand)
 }
 
 indirect enum WorkspaceBarMenuItem: Equatable {
@@ -76,8 +66,6 @@ struct WorkspaceBarWindowMenuTarget: Equatable {
     let isFloating: Bool
     let canMove: Bool
     let canSummon: Bool
-    let canMark: Bool
-    let hasMarks: Bool
 }
 
 struct WorkspaceBarScratchpadMenuTarget: Equatable {
@@ -215,17 +203,6 @@ enum WorkspaceBarMenuBuilder {
                 isEnabled: window.canMove
             ),
             .action("Create App Rule…", .createAppRule(window.token)),
-            .separator,
-            .action(
-                "Mark Window…",
-                .windowMark(window.token, .set),
-                isEnabled: window.canMark
-            ),
-            .action(
-                "Remove Mark…",
-                .windowMark(window.token, .remove),
-                isEnabled: window.canMark && window.hasMarks
-            ),
             .separator,
             .action("Close Window", .closeWindow(window.token))
         ]

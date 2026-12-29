@@ -43,39 +43,28 @@ extension MouseEventHandler {
             return
         }
 
-        controller.workspaceBarManager.handleAutoHideMouseMoved(at: location)
+        controller.bar.handleAutoHideMouseMoved(at: location)
 
-        guard controller.focusFollowsMouseEnabled || state.isResizing else {
-            resetHoveredEdgesIfNeeded()
-            return
-        }
+        guard controller.focusFollowsMouseEnabled else { return }
 
-        if !state.isResizing, let windowIdUnderPointer, windowIdUnderPointer > 0,
+        if let windowIdUnderPointer, windowIdUnderPointer > 0,
            let focused = controller.workspaceManager.nativeManagedFocusToken,
            focused.windowId == windowIdUnderPointer, controller.workspaceManager.workspace(for: focused) != nil
         {
-            resetHoveredEdgesIfNeeded()
             return
         }
 
-        if shouldBlockOwnWindowHover(at: location, windowIdUnderPointer: windowIdUnderPointer) {
-            resetHoveredEdgesIfNeeded()
-            return
-        }
+        if shouldBlockOwnWindowHover(at: location, windowIdUnderPointer: windowIdUnderPointer) { return }
 
-        if controller.focusFollowsMouseEnabled,
-           !controller.settings.focus.lockModifier.isHeld(inRawFlags: modifiersRawValue),
+        if !controller.settings.focus.lockModifier.isHeld(inRawFlags: modifiersRawValue),
            shouldHandleFocusFollowsMouse(at: location)
         {
             handleFocusFollowsMouse(at: location, windowIdUnderPointer: windowIdUnderPointer)
         }
-
-        guard !state.isResizing else { return }
-        resetHoveredEdgesIfNeeded()
     }
 
     private func shouldHandleFocusFollowsMouse(at location: CGPoint) -> Bool {
-        guard !state.isMoving, !state.isResizing, !isTrackpadSwipeSessionActive else { return false }
+        guard !isTrackpadSwipeSessionActive else { return false }
         guard let controller else { return false }
         guard let workspaceId = workspaceIdForPointer(at: location) else {
             return true
@@ -118,7 +107,7 @@ extension MouseEventHandler {
 
     private func shouldBlockOwnWindowHover(at location: CGPoint, windowIdUnderPointer: Int?) -> Bool {
         let hostedWindow = windowIdUnderPointer.flatMap {
-            controller?.shellAppWindowManager.window(withWindowNumber: $0)
+            controller?.settingsWindowManager.window(withWindowNumber: $0)
         }
         return shouldBlockOwnWindowInput(
             at: location, windowIdUnderPointer: windowIdUnderPointer, excludingWindow: hostedWindow
@@ -292,7 +281,7 @@ extension MouseEventHandler {
             guard let monitor = controller.workspaceManager.monitor(for: workspaceId),
                   let entry = controller.workspaceManager.entry(for: window.token),
                   let frame = entry.axRef.flatMap(nativeWindowFrameProvider)
-                  ?? controller.shellAppWindowManager.frame(for: entry.token),
+                  ?? controller.settingsWindowManager.frame(for: entry.token),
                   !frame.isEmpty,
                   monitor.frame.contains(frame),
                   frame.contains(location)
@@ -339,8 +328,6 @@ extension MouseEventHandler {
               !controller.isOverviewOpen(),
               !shouldBlockOwnWindowHover(at: sample.location, windowIdUnderPointer: sample.windowIdUnderPointer),
               !controller.settings.focus.lockModifier.isHeld(inRawFlags: sample.modifiersRawValue),
-              !state.isMoving,
-              !state.isResizing,
               !isTrackpadSwipeSessionActive,
               controller.focusPolicyEngine.evaluate(.focusFollowsMouse).allowsFocusChange,
               !externalFocusBlocksFocusFollowsMouse,

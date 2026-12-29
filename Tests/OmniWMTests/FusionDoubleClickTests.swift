@@ -56,11 +56,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
             return orientation == .horizontal ? frame.minX ... frame.maxX : frame.minY ... frame.maxY
         }
 
-        func primaryEdge(_ token: WindowToken, trailing: Bool) throws -> CGPoint {
-            if orientation == .horizontal { return try trailing ? rightEdge(token) : leftEdge(token) }
-            return try trailing ? topEdge(token) : bottomEdge(token)
-        }
-
         func relayout() {
             let gap = controller.innerGap(for: monitor)
             _ = engine.calculateLayoutWithVisibility(
@@ -82,11 +77,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
                 orientation: orientation,
                 animationTime: time
             )
-        }
-
-        func secondaryEdge(_ token: WindowToken, trailing: Bool = true) throws -> CGPoint {
-            if orientation == .horizontal { return try trailing ? topEdge(token) : bottomEdge(token) }
-            return try trailing ? rightEdge(token) : leftEdge(token)
         }
 
         func secondarySpring(_ token: WindowToken) throws -> SpringAnimation {
@@ -120,16 +110,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         func topEdge(_ token: WindowToken) throws -> CGPoint {
             let frame = try frame(token)
             return CGPoint(x: frame.midX, y: frame.maxY - 1)
-        }
-
-        func bottomEdge(_ token: WindowToken) throws -> CGPoint {
-            let frame = try frame(token)
-            return CGPoint(x: frame.midX, y: frame.minY + 1)
-        }
-
-        func leftEdge(_ token: WindowToken) throws -> CGPoint {
-            let frame = try frame(token)
-            return CGPoint(x: frame.minX + 1, y: frame.midY)
         }
 
         var screenSides: (left: CGFloat, right: CGFloat) {
@@ -166,61 +146,23 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         }
     }
 
-    func testTheZoneIsAnEdgeBandInsideOrOutsideTheFrameButNeverACorner() {
-        let frame = CGRect(x: 100, y: 100, width: 400, height: 300)
-        let bounds = CGRect(x: 0, y: 0, width: 1000, height: 1000)
-        func zone(_ x: CGFloat, _ y: CGFloat, gap: CGFloat = 16) -> FusionDoubleClickZone? {
-            NiriLayoutEngine.fusionDoubleClickZone(at: CGPoint(x: x, y: y), in: frame, gap: gap, bounds: bounds)
-        }
-
-        XCTAssertEqual(zone(300, 399), .edge(.top))
-        XCTAssertEqual(zone(300, 405), .edge(.top))
-        XCTAssertEqual(zone(300, 101), .edge(.bottom))
-        XCTAssertEqual(zone(300, 95), .edge(.bottom))
-        XCTAssertEqual(zone(101, 250), .edge(.left))
-        XCTAssertEqual(zone(95, 250), .edge(.left))
-        XCTAssertEqual(zone(499, 250), .edge(.right))
-        XCTAssertEqual(zone(505, 250), .edge(.right))
-        XCTAssertNil(zone(300, 407))
-        XCTAssertNil(zone(101, 399))
-        XCTAssertNil(zone(95, 95))
-    }
-
-    func testTheOuterBandStopsHalfWayToTheNextWindowAndAtTheVisibleFrame() {
-        let frame = CGRect(x: 100, y: 100, width: 400, height: 300)
-        let open = CGRect(x: 0, y: 0, width: 1000, height: 1000)
-
-        XCTAssertEqual(
-            NiriLayoutEngine.fusionDoubleClickZone(at: CGPoint(x: 300, y: 402), in: frame, gap: 6, bounds: open),
-            .edge(.top)
-        )
-        XCTAssertNil(
-            NiriLayoutEngine.fusionDoubleClickZone(at: CGPoint(x: 300, y: 404), in: frame, gap: 6, bounds: open)
-        )
-        XCTAssertNil(
-            NiriLayoutEngine.fusionDoubleClickZone(at: CGPoint(x: 300, y: 402), in: frame, gap: 0, bounds: open)
-        )
-        XCTAssertNil(
-            NiriLayoutEngine.fusionDoubleClickZone(
-                at: CGPoint(x: 300, y: 402),
-                in: frame,
-                gap: 16,
-                bounds: CGRect(x: 0, y: 0, width: 1000, height: 400)
-            )
-        )
-    }
-
     func testTheTitleZoneIsBelowTheTopBandWithinItsDepthAndTheBodyIsNoZone() {
         let frame = CGRect(x: 100, y: 100, width: 400, height: 300)
         let bounds = CGRect(x: 0, y: 0, width: 1000, height: 1000)
-        func zone(_ y: CGFloat) -> FusionDoubleClickZone? {
-            NiriLayoutEngine.fusionDoubleClickZone(at: CGPoint(x: 300, y: y), in: frame, gap: 16, bounds: bounds)
+        func zone(_ x: CGFloat, _ y: CGFloat) -> FusionDoubleClickZone? {
+            NiriLayoutEngine.fusionDoubleClickZone(at: CGPoint(x: x, y: y), in: frame, gap: 16, bounds: bounds)
         }
 
-        XCTAssertEqual(zone(395), .titleBar)
-        XCTAssertEqual(zone(400 - NiriLayoutEngine.doubleClickTitleBarDepth), .titleBar)
-        XCTAssertNil(zone(400 - NiriLayoutEngine.doubleClickTitleBarDepth - 1))
-        XCTAssertNil(zone(250))
+        XCTAssertEqual(zone(300, 395), .titleBar)
+        XCTAssertEqual(zone(300, 400 - NiriLayoutEngine.doubleClickTitleBarDepth), .titleBar)
+        XCTAssertNil(zone(300, 396))
+        XCTAssertNil(zone(300, 399))
+        XCTAssertNil(zone(300, 405))
+        XCTAssertNil(zone(103, 395))
+        XCTAssertNil(zone(496, 395))
+        XCTAssertNil(zone(300, 101))
+        XCTAssertNil(zone(300, 400 - NiriLayoutEngine.doubleClickTitleBarDepth - 1))
+        XCTAssertNil(zone(300, 250))
     }
 
     func testTheTapAsksAboutPlainDoubleClicksArmedNearby() {
@@ -253,15 +195,19 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
     func testAFirstClickOnADoubleClickZoneArmsTheTap() throws {
         let fixture = try makeFixture(pid: 941_027)
         let frame = try fixture.frame(fixture.tokens[1])
+        let titleBar = try fixture.titleBar(fixture.tokens[1])
         let edge = try fixture.rightEdge(fixture.tokens[1])
 
+        fixture.handler.receiveTapMouseDown(at: titleBar, modifiers: [], clickCount: 1)
+        XCTAssertEqual(fixture.handler.inputTapThread.filterSnapshot.fusionDoubleClickArmedAt, titleBar)
+
         fixture.handler.receiveTapMouseDown(at: edge, modifiers: [], clickCount: 1)
-        XCTAssertEqual(fixture.handler.inputTapThread.filterSnapshot.fusionDoubleClickArmedAt, edge)
+        XCTAssertNil(fixture.handler.inputTapThread.filterSnapshot.fusionDoubleClickArmedAt)
 
         fixture.handler.receiveTapMouseDown(at: CGPoint(x: frame.midX, y: frame.midY), modifiers: [], clickCount: 1)
         XCTAssertNil(fixture.handler.inputTapThread.filterSnapshot.fusionDoubleClickArmedAt)
 
-        fixture.handler.receiveTapMouseDown(at: edge, modifiers: .maskAlternate, clickCount: 1)
+        fixture.handler.receiveTapMouseDown(at: titleBar, modifiers: .maskAlternate, clickCount: 1)
         XCTAssertNil(fixture.handler.inputTapThread.filterSnapshot.fusionDoubleClickArmedAt)
     }
 
@@ -371,114 +317,13 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         XCTAssertEqual(try fixture.frame(fixture.tokens[0]).height, full, accuracy: 1)
     }
 
-    func testATopOrBottomEdgeDoubleClickOnALoneWindowIsTakenAndChangesNothing() throws {
-        let fixture = try makeFixture(pid: 941_002)
-        let lone = try fixture.window(fixture.tokens[0])
-        let frame = try fixture.frame(fixture.tokens[0])
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(fixture.tokens[0])))
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.bottomEdge(fixture.tokens[0])))
-
-        XCTAssertTrue(lone.height.isAuto)
-        XCTAssertEqual(try fixture.frame(fixture.tokens[0]), frame)
-    }
-
     func testATakenDoubleClickCountsAsOneUserAction() throws {
         let fixture = try makeFixture(pid: 941_302)
         let before = fixture.controller.userActionCount
 
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(fixture.tokens[0])))
+        XCTAssertTrue(fixture.doubleClick(at: try fixture.titleBar(fixture.tokens[0])))
 
         XCTAssertEqual(fixture.controller.userActionCount, before + 1)
-    }
-
-    func testTheBottomEdgeOfAStackedWindowActsLikeItsTopEdge() throws {
-        let fixture = try makeFixture(pid: 941_003, stackFirstTwo: true)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.bottomEdge(fixture.tokens[0])))
-
-        XCTAssertTrue(try fixture.column(fixture.tokens[0]).isTabbed)
-    }
-
-    func testDoubleClickingAStackedWindowsTopEdgeMakesTheColumnTabbedWithThatWindowShown() throws {
-        let fixture = try makeFixture(pid: 941_004, stackFirstTwo: true)
-        let column = try fixture.column(fixture.tokens[1])
-        let window = try fixture.window(fixture.tokens[1])
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(fixture.tokens[1])))
-
-        XCTAssertTrue(column.isTabbed)
-        XCTAssertTrue(fixture.engine.projectedActiveWindow(in: column, workspaceId: fixture.workspaceId) === window)
-        XCTAssertEqual(column.windowNodes.map(\.token), [fixture.tokens[0], fixture.tokens[1]])
-    }
-
-    func testDoubleClickingATabbedColumnsTopEdgeMakesItAStackAgain() throws {
-        let fixture = try makeFixture(pid: 941_005, stackFirstTwo: true)
-        let column = try fixture.column(fixture.tokens[0])
-        let upper = try fixture.window(fixture.tokens[0])
-        upper.height = .fixed(300)
-        fixture.doubleClick(at: try fixture.topEdge(fixture.tokens[0]))
-        XCTAssertTrue(column.isTabbed)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(fixture.tokens[0])))
-
-        XCTAssertFalse(column.isTabbed)
-        XCTAssertEqual(upper.height, .fixed(300))
-    }
-
-    func testATabbedColumnTurnedBackIntoAStackShrinksTheShownWindowAndSnapsTheOthersIn() throws {
-        for (index, portrait) in [false, true].enumerated() {
-            let fixture = try makeFixture(pid: pid_t(941_018 + index), stackFirstTwo: true, portrait: portrait)
-            let column = try fixture.column(fixture.tokens[0])
-            let stacked = try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.secondaryEdge(fixture.tokens[1])))
-            XCTAssertTrue(column.isTabbed)
-            let tabbed = try fixture.frame(fixture.tokens[1])
-
-            fixture.controller.motionPolicy.animationsEnabled = true
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.secondaryEdge(fixture.tokens[1])))
-            let spring = try fixture.secondarySpring(fixture.tokens[1])
-            fixture.sampleLayout(at: spring.startTime)
-
-            XCTAssertFalse(column.isTabbed)
-            let shown = try fixture.frame(fixture.tokens[1])
-            XCTAssertEqual(
-                portrait ? shown.minX : shown.minY,
-                portrait ? tabbed.minX : tabbed.minY,
-                accuracy: fixture.tolerance
-            )
-            XCTAssertEqual(
-                portrait ? shown.width : shown.height,
-                portrait ? tabbed.width : tabbed.height,
-                accuracy: fixture.tolerance
-            )
-            let other = try fixture.frame(fixture.tokens[0])
-            XCTAssertEqual(
-                portrait ? other.minX : other.minY,
-                portrait ? stacked[0].minX : stacked[0].minY,
-                accuracy: fixture.tolerance
-            )
-            XCTAssertEqual(
-                portrait ? other.width : other.height,
-                portrait ? stacked[0].width : stacked[0].height,
-                accuracy: fixture.tolerance
-            )
-            XCTAssertFalse(try fixture.window(fixture.tokens[0]).hasAnyAnimationRunning)
-            fixture.sampleLayout(at: .infinity)
-            for (token, expected) in zip(fixture.tokens[0 ..< 2], stacked) {
-                let frame = try fixture.frame(token)
-                XCTAssertEqual(
-                    portrait ? frame.minX : frame.minY,
-                    portrait ? expected.minX : expected.minY,
-                    accuracy: fixture.tolerance
-                )
-                XCTAssertEqual(
-                    portrait ? frame.width : frame.height,
-                    portrait ? expected.width : expected.height,
-                    accuracy: fixture.tolerance
-                )
-            }
-        }
     }
 
     func testTheTabbedCommandAlsoSnapsTheOtherWindowsIn() throws {
@@ -486,12 +331,17 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
             let fixture = try makeFixture(pid: pid_t(941_026 + index), stackFirstTwo: true, portrait: portrait)
             let column = try fixture.column(fixture.tokens[0])
             let stacked = try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.secondaryEdge(fixture.tokens[1])))
+            let handle = try XCTUnwrap(fixture.controller.workspaceManager.handle(for: fixture.tokens[1]))
+            let window = try fixture.window(fixture.tokens[1])
+            fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.workspaceId) {
+                fixture.engine.activateWindow(window.id, in: fixture.workspaceId)
+            }
+            XCTAssertTrue(fixture.controller.niriLayoutHandler.toggleColumnTabbed(target: .window(handle)))
+            fixture.relayout()
             XCTAssertTrue(column.isTabbed)
             let tabbed = try fixture.frame(fixture.tokens[1])
 
             fixture.controller.motionPolicy.animationsEnabled = true
-            let handle = try XCTUnwrap(fixture.controller.workspaceManager.handle(for: fixture.tokens[1]))
             XCTAssertTrue(fixture.controller.niriLayoutHandler.toggleColumnTabbed(target: .window(handle)))
             fixture.sampleLayout(at: try fixture.secondarySpring(fixture.tokens[1]).startTime)
 
@@ -521,9 +371,14 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         for (index, portrait) in [false, true].enumerated() {
             let fixture = try makeFixture(pid: pid_t(941_019 + index), stackFirstTwo: true, portrait: portrait)
             let stacked = try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }
+            let handle = try XCTUnwrap(fixture.controller.workspaceManager.handle(for: fixture.tokens[1]))
+            let window = try fixture.window(fixture.tokens[1])
+            fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.workspaceId) {
+                fixture.engine.activateWindow(window.id, in: fixture.workspaceId)
+            }
 
             fixture.controller.motionPolicy.animationsEnabled = true
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.secondaryEdge(fixture.tokens[1])))
+            XCTAssertTrue(fixture.controller.niriLayoutHandler.toggleColumnTabbed(target: .window(handle)))
             let startTime = try XCTUnwrap(
                 fixture.tokens[0 ..< 2].map { try fixture.secondarySpring($0).startTime }
                     .min()
@@ -554,7 +409,7 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         let start = try fixture.frame(fixture.tokens[1])
 
         XCTAssertFalse(fixture.handler.receiveTapMouseDown(
-            at: try fixture.rightEdge(fixture.tokens[1]),
+            at: try fixture.titleBar(fixture.tokens[1]),
             modifiers: [],
             clickCount: 2
         ))
@@ -563,126 +418,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         XCTAssertNil(fixture.handler.tapInputs.capturedInteractionButton)
         XCTAssertEqual(column.width, width)
         XCTAssertEqual(try fixture.frame(fixture.tokens[1]), start)
-    }
-
-    func testDoubleClickingTheRightEdgeStretchesItToTheScreenEdgeAndBack() throws {
-        let fixture = try makeFixture(pid: 941_006)
-        let column = try fixture.column(fixture.tokens[1])
-        let width = column.width
-        let start = try fixture.frame(fixture.tokens[1])
-        XCTAssertLessThan(start.maxX, fixture.screenSides.right - 50)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(fixture.tokens[1])))
-        var frame = try fixture.frame(fixture.tokens[1])
-        XCTAssertEqual(frame.minX, start.minX, accuracy: 1)
-        XCTAssertEqual(frame.maxX, fixture.screenSides.right, accuracy: 1)
-        XCTAssertFalse(column.isFullWidth)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(fixture.tokens[1])))
-        frame = try fixture.frame(fixture.tokens[1])
-        XCTAssertEqual(frame.minX, start.minX, accuracy: 1)
-        XCTAssertEqual(frame.maxX, start.maxX, accuracy: 1)
-        XCTAssertEqual(column.width, width)
-    }
-
-    func testDoubleClickingTheLeftEdgeStretchesItToTheScreenEdgeAndBack() throws {
-        let fixture = try makeFixture(pid: 941_021)
-        try fixture.settleStripStart()
-        let column = try fixture.column(fixture.tokens[1])
-        let width = column.width
-        let start = try fixture.frame(fixture.tokens[1])
-        XCTAssertGreaterThan(start.minX, fixture.screenSides.left + 50)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.leftEdge(fixture.tokens[1])))
-        var frame = try fixture.frame(fixture.tokens[1])
-        XCTAssertEqual(frame.maxX, start.maxX, accuracy: 1)
-        XCTAssertEqual(frame.minX, fixture.screenSides.left, accuracy: 1)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.leftEdge(fixture.tokens[1])))
-        frame = try fixture.frame(fixture.tokens[1])
-        XCTAssertEqual(frame.maxX, start.maxX, accuracy: 1)
-        XCTAssertEqual(frame.minX, start.minX, accuracy: 1)
-        XCTAssertEqual(column.width, width)
-    }
-
-    func testAWindowThatPacksItsWidthStillGetsItsEarlierWidthBack() throws {
-        let fixture = try makeFixture(pid: 941_024)
-        let column = try fixture.column(fixture.tokens[1])
-        let width = column.width
-        let start = try fixture.frame(fixture.tokens[1])
-        let reach = fixture.screenSides.right - start.minX
-        try fixture.window(fixture.tokens[1]).packingHints = ObservedPackingHints(
-            width: ObservedAxisHint(requested: reach - 2, observed: reach + 20)
-        )
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(fixture.tokens[1])))
-        var frame = try fixture.frame(fixture.tokens[1])
-        XCTAssertEqual(frame.width, reach + 20, accuracy: 1)
-        XCTAssertEqual(frame.maxX, fixture.screenSides.right, accuracy: 1)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(fixture.tokens[1])))
-        frame = try fixture.frame(fixture.tokens[1])
-        XCTAssertEqual(frame.minX, start.minX, accuracy: 1)
-        XCTAssertEqual(frame.width, start.width, accuracy: 1)
-        XCTAssertEqual(column.width, width)
-    }
-
-    func testTheOtherSideStaysPutWhicheverColumnIsActive() throws {
-        for (offset, activeColumn) in [0, 2].enumerated() {
-            for rightSide in [false, true] {
-                let fixture = try makeFixture(pid: 941_030 + Int32(offset * 2 + (rightSide ? 1 : 0)))
-                try fixture.settleStripStart()
-                let shift = try fixture.frame(fixture.tokens[activeColumn]).minX - fixture.frame(fixture.tokens[0]).minX
-                fixture.controller.workspaceManager.withNiriViewportState(for: fixture.workspaceId) { state in
-                    state.activeColumnIndex = activeColumn
-                    state.jumpOffset(to: state.viewOffset - shift)
-                }
-                fixture.relayout()
-                let start = try fixture.frame(fixture.tokens[1])
-                let label = "active \(activeColumn), \(rightSide ? "right" : "left") side"
-
-                let edge = rightSide ? try fixture.rightEdge(fixture.tokens[1]) : try fixture
-                    .leftEdge(fixture.tokens[1])
-                XCTAssertTrue(fixture.doubleClick(at: edge), label)
-
-                let frame = try fixture.frame(fixture.tokens[1])
-                if rightSide {
-                    XCTAssertEqual(frame.minX, start.minX, accuracy: 1, label)
-                    XCTAssertEqual(frame.maxX, fixture.screenSides.right, accuracy: 1, label)
-                } else {
-                    XCTAssertEqual(frame.maxX, start.maxX, accuracy: 1, label)
-                    XCTAssertEqual(frame.minX, fixture.screenSides.left, accuracy: 1, label)
-                }
-            }
-        }
-    }
-
-    func testASideAlreadyAtTheScreenEdgeStaysPut() throws {
-        let fixture = try makeFixture(pid: 941_022)
-        try fixture.settleStripStart()
-        let last = try fixture.frame(fixture.tokens[2])
-        XCTAssertEqual(last.maxX, fixture.screenSides.right, accuracy: 1)
-        let width = try fixture.column(fixture.tokens[2]).width
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(fixture.tokens[2])))
-
-        XCTAssertEqual(try fixture.frame(fixture.tokens[2]), last)
-        XCTAssertEqual(try fixture.column(fixture.tokens[2]).width, width)
-    }
-
-    func testAStackStretchesAsAWholeColumn() throws {
-        let fixture = try makeFixture(pid: 941_023, stackFirstTwo: true)
-        try fixture.settleStripStart()
-        let starts = try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(fixture.tokens[1])))
-
-        XCTAssertFalse(try fixture.column(fixture.tokens[0]).isTabbed)
-        for (token, start) in zip(fixture.tokens[0 ..< 2], starts) {
-            let frame = try fixture.frame(token)
-            XCTAssertEqual(frame.minX, start.minX, accuracy: 1, "\(token)")
-            XCTAssertEqual(frame.maxX, fixture.screenSides.right, accuracy: 1, "\(token)")
-        }
     }
 
     func testDoubleClickingTheTitleBarGoesToFullWidthAndBack() throws {
@@ -911,7 +646,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
 
             XCTAssertEqual(pressed?.flags.contains(modifier), true, "\(modifier)")
             XCTAssertNotNil(dragged, "\(modifier)")
-            XCTAssertFalse(fixture.handler.state.isMoving, "\(modifier)")
             fixture.handler.cancelActiveMouseInteraction()
         }
     }
@@ -1109,21 +843,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         }
     }
 
-    func testAnEdgeDoubleClickOnAWindowCoveringTheEdgeIsLeftToThatWindow() throws {
-        let fixture = try makeFixture(pid: 941_031)
-        let column = try fixture.column(fixture.tokens[1])
-        let width = column.width
-        let edge = try fixture.rightEdge(fixture.tokens[1])
-
-        fixture.handler.topmostWindowIdProvider = { _ in 999_999 }
-        XCTAssertFalse(fixture.doubleClick(at: edge))
-        XCTAssertEqual(column.width, width)
-
-        fixture.handler.topmostWindowIdProvider = { _ in fixture.tokens[1].windowId }
-        XCTAssertTrue(fixture.doubleClick(at: edge))
-        XCTAssertNotEqual(column.width, width)
-    }
-
     func testAFloatingPanelOverAnEdgeIsTheWindowOnTopButTheDockAndMenuBarAreNot() {
         func window(
             _ id: Int,
@@ -1287,75 +1006,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         XCTAssertEqual(column.height, specification)
     }
 
-    func testPortraitPrimaryEdgesReachTheScreenAndRestoreTheOppositeEdge() throws {
-        for (index, trailing) in [false, true].enumerated() {
-            let fixture = try makeFixture(pid: pid_t(941_210 + index), portrait: true)
-            let token = fixture.tokens[1]
-            try fixture.settleStripStart()
-            let before = try fixture.primaryRange(token)
-            let column = try fixture.column(token)
-            let specification = column.height
-            let width = column.width
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.primaryEdge(token, trailing: trailing)))
-            let stretched = try fixture.primaryRange(token)
-            XCTAssertEqual(
-                trailing ? stretched.upperBound : stretched.lowerBound,
-                trailing ? fixture.primarySides.upperBound : fixture.primarySides.lowerBound,
-                accuracy: fixture.tolerance
-            )
-            XCTAssertEqual(
-                trailing ? stretched.lowerBound : stretched.upperBound,
-                trailing ? before.lowerBound : before.upperBound,
-                accuracy: fixture.tolerance
-            )
-            XCTAssertEqual(column.width, width)
-            XCTAssertFalse(column.isFullHeight)
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.primaryEdge(token, trailing: trailing)))
-            let restored = try fixture.primaryRange(token)
-            XCTAssertEqual(restored.lowerBound, before.lowerBound, accuracy: fixture.tolerance)
-            XCTAssertEqual(restored.upperBound, before.upperBound, accuracy: fixture.tolerance)
-            XCTAssertEqual(column.height, specification)
-        }
-    }
-
-    func testPortraitEdgeExpansionRespectsTheMaximumHeight() throws {
-        let fixture = try makeFixture(pid: 941_224, portrait: true)
-        let token = fixture.tokens[1]
-        let window = try fixture.window(token)
-        let column = try fixture.column(token)
-        let before = try fixture.primaryRange(token)
-        let original = column.height
-        let gap = fixture.controller.innerGap(for: fixture.monitor)
-        let maximum = before.upperBound - before.lowerBound + gap
-        window.constraints.maxSize.height = maximum
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(token)))
-        XCTAssertEqual(column.settledHeight, maximum, accuracy: fixture.tolerance)
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(token)))
-        XCTAssertEqual(column.height, original)
-    }
-
-    func testPortraitObservedHeightPackingStillRestoresTheEarlierHeight() throws {
-        let fixture = try makeFixture(pid: 941_225, portrait: true)
-        let token = fixture.tokens[1]
-        let column = try fixture.column(token)
-        let original = column.height
-        let before = try fixture.primaryRange(token)
-        let reach = fixture.primarySides.upperBound - before.lowerBound
-        let gap = fixture.controller.innerGap(for: fixture.monitor)
-        try fixture.window(token).packingHints = ObservedPackingHints(
-            height: ObservedAxisHint(requested: reach - fixture.tolerance, observed: reach + gap)
-        )
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(token)))
-        let stretched = try fixture.primaryRange(token)
-        XCTAssertEqual(stretched.upperBound - stretched.lowerBound, reach + gap, accuracy: fixture.tolerance)
-        XCTAssertEqual(stretched.upperBound, fixture.primarySides.upperBound, accuracy: fixture.tolerance)
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.topEdge(token)))
-        let restored = try fixture.primaryRange(token)
-        XCTAssertEqual(restored.lowerBound, before.lowerBound, accuracy: fixture.tolerance)
-        XCTAssertEqual(restored.upperBound, before.upperBound, accuracy: fixture.tolerance)
-        XCTAssertEqual(column.height, original)
-    }
-
     func testPortraitTitleBarKeepsAnAlwaysCenteredColumnCentered() throws {
         let fixture = try makeFixture(pid: 941_226, portrait: true)
         let current = fixture.engine.effectiveSettings(in: fixture.workspaceId)
@@ -1385,65 +1035,23 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         }
     }
 
-    func testPortraitSecondaryEdgesToggleTabsAndProtectedHitRegionsPassThrough() throws {
+    func testPortraitProtectedHitRegionsPassThrough() throws {
         let fixture = try makeFixture(pid: 941_220, stackFirstTwo: true, portrait: true)
         let token = fixture.tokens[1]
         let column = try fixture.column(token)
         let height = column.height
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.leftEdge(token)))
-        XCTAssertTrue(column.isTabbed)
-        XCTAssertTrue(
-            fixture.engine
-                .projectedActiveWindow(in: column, workspaceId: fixture.workspaceId) === (try fixture.window(token))
-        )
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(token)))
-        XCTAssertFalse(column.isTabbed)
         XCTAssertFalse(fixture.doubleClick(at: try fixture.titleBar(token), modifiers: .maskShift))
         let frame = try fixture.frame(token)
         XCTAssertFalse(fixture.doubleClick(at: CGPoint(x: frame.midX, y: frame.midY)))
         let inset = NiriLayoutEngine.doubleClickEdgeInset / 2
         XCTAssertFalse(fixture.doubleClick(at: CGPoint(x: frame.maxX - inset, y: frame.maxY - inset)))
+        XCTAssertFalse(fixture.doubleClick(at: try fixture.topEdge(token)))
+        XCTAssertFalse(fixture.doubleClick(at: try fixture.rightEdge(token)))
         fixture.handler.titleBarHitProvider = { _, _ in TitleBarHit(role: "AXButton") }
         XCTAssertFalse(fixture.doubleClick(at: try fixture.titleBar(token)))
-        fixture.handler.topmostWindowIdProvider = { _ in token.windowId + 1 }
-        XCTAssertFalse(fixture.doubleClick(at: try fixture.topEdge(token)))
         XCTAssertEqual(column.height, height)
+        XCTAssertFalse(column.isTabbed)
         XCTAssertNil(fixture.handler.inputTapThread.filterSnapshot.fusionDoubleClickArmedAt)
-    }
-
-    func testPortraitTabEdgesPreserveUnequalWidthsAndEachToggleHasOneUndo() throws {
-        for (index, trailing) in [false, true].enumerated() {
-            let fixture = try makeFixture(pid: pid_t(941_240 + index), stackFirstTwo: true, portrait: true)
-            let token = fixture.tokens[1]
-            let column = try fixture.column(token)
-            let windows = try fixture.tokens[0 ..< 2].map { try fixture.window($0) }
-            let total = try fixture.tokens[0 ..< 2].reduce(CGFloat.zero) { try $0 + fixture.frame($1).width }
-            windows[0].windowWidth = .fixed(total / 3)
-            windows[1].windowWidth = .fixed(total * 2 / 3)
-            fixture.relayout()
-            let frames = try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }
-            let widths = windows.map(\.windowWidth)
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.secondaryEdge(token, trailing: trailing)))
-            XCTAssertTrue(column.isTabbed)
-            XCTAssertTrue(
-                fixture.engine
-                    .projectedActiveWindow(in: column, workspaceId: fixture.workspaceId) === windows[1]
-            )
-            XCTAssertEqual(windows.map(\.windowWidth), widths)
-            XCTAssertTrue(fixture.controller.niriLayoutHandler.stepLayoutHistory(.undo))
-            fixture.relayout()
-            XCTAssertFalse(column.isTabbed)
-            XCTAssertEqual(windows.map(\.windowWidth), widths)
-            XCTAssertEqual(try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }, frames)
-            XCTAssertFalse(fixture.controller.niriLayoutHandler.stepLayoutHistory(.undo))
-            XCTAssertTrue(fixture.controller.niriLayoutHandler.stepLayoutHistory(.redo))
-            fixture.relayout()
-            XCTAssertTrue(column.isTabbed)
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.secondaryEdge(token, trailing: trailing)))
-            XCTAssertFalse(column.isTabbed)
-            XCTAssertEqual(windows.map(\.windowWidth), widths)
-            XCTAssertEqual(try fixture.tokens[0 ..< 2].map { try fixture.frame($0) }, frames)
-        }
     }
 
     func testPortraitCycleUsesItsPresetsAndReturnsThroughThemInReverse() throws {
@@ -1515,83 +1123,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         fixture.relayout()
     }
 
-    private func checkARightEdgeStretchFromACentredRow(keepsStripEnds: Bool) async throws {
-        let fixture = try await makeCentredRowFixture(
-            pid: keepsStripEnds ? 941_162 : 941_160, keepsStripEnds: keepsStripEnds
-        )
-        let (first, last) = (fixture.tokens[0], fixture.tokens[1])
-        let start = try fixture.frame(first)
-        let sides = centredRowSides(fixture)
-        XCTAssertGreaterThan(start.minX, sides.left + 100)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(first)))
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-
-        XCTAssertEqual(try fixture.frame(first).minX, sides.left, accuracy: 1)
-        XCTAssertEqual(try fixture.frame(first).maxX, sides.rightPeek, accuracy: 1)
-        XCTAssertEqual(try fixture.frame(last).minX, fixture.monitor.frame.maxX - sides.peek, accuracy: 1)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.rightEdge(first)))
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-
-        XCTAssertEqual(try fixture.frame(first).minX, start.minX, accuracy: 1)
-        XCTAssertEqual(try fixture.frame(first).width, start.width, accuracy: 1)
-    }
-
-    private func checkALeftEdgeStretchFromACentredRow(keepsStripEnds: Bool) async throws {
-        let fixture = try await makeCentredRowFixture(
-            pid: keepsStripEnds ? 941_163 : 941_161, selecting: 1, keepsStripEnds: keepsStripEnds
-        )
-        let (first, last) = (fixture.tokens[0], fixture.tokens[1])
-        let start = try fixture.frame(last)
-        let sides = centredRowSides(fixture)
-        XCTAssertLessThan(start.maxX, sides.right - 100)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.leftEdge(last)))
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-
-        XCTAssertEqual(try fixture.frame(last).maxX, sides.right, accuracy: 1)
-        XCTAssertEqual(try fixture.frame(last).minX, sides.leftPeek, accuracy: 1)
-        XCTAssertEqual(try fixture.frame(first).maxX, fixture.monitor.frame.minX + sides.peek, accuracy: 1)
-
-        XCTAssertTrue(fixture.doubleClick(at: try fixture.leftEdge(last)))
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-
-        XCTAssertEqual(try fixture.frame(last).maxX, start.maxX, accuracy: 1)
-        XCTAssertEqual(try fixture.frame(last).width, start.width, accuracy: 1)
-    }
-
-    private func makeCentredRowFixture(
-        pid: pid_t,
-        selecting index: Int = 0,
-        keepsStripEnds: Bool
-    ) async throws -> Fixture {
-        let fixture = try makeFixture(pid: pid, windowCount: 2)
-        let settings = fixture.controller.settings
-        settings.niri.alwaysCenterSingleColumn = true
-        settings.niri.centerFocusedColumn = .onOverflow
-        settings.niri.edgeGaps = false
-        settings.niri.edgePeekPercent = 2
-        settings.niri.keepStripEndsOnScreen = keepsStripEnds
-        fixture.controller.workspaceManager.applySettings()
-        fixture.controller.updateNiriConfig(edgePeekShare: fixture.controller.edgePeekShare)
-        fixture.controller.applyNiriStripPolicies()
-        try fixture.select(fixture.tokens[index])
-        fixture.controller.layoutRefreshController.requestRelayout(reason: .workspaceConfigChanged)
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-        return fixture
-    }
-
-    private func centredRowSides(
-        _ fixture: Fixture
-    ) -> (left: CGFloat, right: CGFloat, leftPeek: CGFloat, rightPeek: CGFloat, peek: CGFloat) {
-        let frame = fixture.controller.shownNiriWorkingFrame(on: fixture.monitor)
-        let display = fixture.monitor.frame
-        let gap = fixture.controller.innerGap(for: fixture.monitor)
-        let peek = fixture.engine.edgePeekSpans(in: fixture.workspaceId)?.trailing ?? 0
-        return (frame.minX + gap, frame.maxX - gap, display.minX + peek + gap, display.maxX - peek - gap, peek)
-    }
-
     private func makeFixture(
         pid: pid_t,
         windowCount: Int = 3,
@@ -1619,7 +1150,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
             hasNotch: false,
             name: "Fusion Double Click"
         )
-        controller.settings.niri.edgePeekPercent = 0
         if portrait {
             controller.settings.monitors.updateOrientationSettings(
                 MonitorOrientationSettings(
@@ -1646,7 +1176,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
             _ = WindowAdmissionTestSupport.track(token, in: workspaceId, controller: controller)
         }
         controller.enableNiriLayout()
-        controller.updateNiriConfig(edgePeekShare: controller.edgePeekShare)
         let engine = try XCTUnwrap(controller.niriEngine)
         var previous: NiriWindow?
         for (index, token) in tokens.enumerated() {

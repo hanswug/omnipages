@@ -6,10 +6,7 @@ import Foundation
 enum SettingsConfigDiagnostics {
     static func issues(
         directoryURL: URL = SettingsFilePersistence.defaultDirectoryURL,
-        notice: SettingsConfigNotice? = nil,
-        scriptLoadError: String? = nil,
-        scriptCallbackError: String? = nil,
-        scriptShortcutConflict: String? = nil
+        notice: SettingsConfigNotice? = nil
     ) -> [DiagnosticsIssue] {
         var issues: [DiagnosticsIssue] = []
         if let notice {
@@ -19,16 +16,6 @@ enum SettingsConfigDiagnostics {
             }
             issues.append(DiagnosticsIssue(
                 kind: kind, configFileURL: directoryURL.appendingPathComponent(SettingsFilePersistence.fileName)
-            ))
-        }
-        for case let message? in [scriptLoadError, scriptCallbackError] {
-            let url = directoryURL.appendingPathComponent(ConfigScriptController.fileName, isDirectory: false)
-            issues.append(DiagnosticsIssue(kind: .configScriptFailed(message: message), configFileURL: url))
-        }
-        if let scriptShortcutConflict {
-            let url = directoryURL.appendingPathComponent(ConfigScriptController.fileName, isDirectory: false)
-            issues.append(DiagnosticsIssue(
-                kind: .configScriptShortcutConflict(message: scriptShortcutConflict), configFileURL: url
             ))
         }
         return issues

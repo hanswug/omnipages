@@ -4,7 +4,7 @@
 enum CLICompletionSelector {
     private typealias Catalog = CLICompletionCatalog
 
-    static func suggestions(words: [String], filterPrefix: Bool = true) -> [String] {
+    static func suggestions(words: [String]) -> [String] {
         guard words.count > 1, let prefix = words.last else { return [] }
         let valueFlags = Catalog.valueFlags
         var positionals: [String] = []
@@ -39,7 +39,7 @@ enum CLICompletionSelector {
         if completingFields || (valueFlag == nil && ["subscribe", "watch"].contains(family) && prefix.contains(",")) {
             return commaSuggestions(choices, prefix: prefix)
         }
-        return Set(choices.filter { !flags.contains($0) && (!filterPrefix || $0.hasPrefix(prefix)) }).sorted()
+        return Set(choices.filter { !flags.contains($0) && $0.hasPrefix(prefix) }).sorted()
     }
 
     private static func candidates(positionals: [String]) -> [String] {
@@ -67,8 +67,6 @@ enum CLICompletionSelector {
             return workspaceCandidates(positionals: positionals, action: action)
         case "window":
             return windowCandidates(positionals: positionals, action: action)
-        case "shell":
-            return positionals.count == 1 ? Catalog.shellActionNames : []
         case "subscribe":
             return Catalog.subscribeTokens
         case "watch":
@@ -100,10 +98,7 @@ enum CLICompletionSelector {
 
     private static func windowCandidates(positionals: [String], action: String) -> [String] {
         if positionals.count == 1 { return Catalog.windowActionNames }
-        if action == "gather" { return [Catalog.windowGatherReachFlag] }
-        guard action == "mark" else { return [] }
-        if positionals.count == 2 { return Catalog.windowMarkActionNames }
-        return positionals.count == 3 && positionals.last == "list" ? Catalog.windowMarkListFlags : []
+        return action == "gather" ? [Catalog.windowGatherReachFlag] : []
     }
 
     private static func commaSuggestions(_ choices: [String], prefix: String) -> [String] {

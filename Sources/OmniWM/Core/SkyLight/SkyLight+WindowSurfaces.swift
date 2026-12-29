@@ -143,13 +143,4 @@ extension SkyLight {
         else { return nil }
         return (value as AnyObject) === (kCFBooleanTrue as AnyObject)
     }
-
-    @discardableResult
-    func flushWindow(_ wid: UInt32) -> Bool {
-        let cid = getMainConnectionID()
-        guard cid != 0 else { return false }
-        let ok = surfaces.flushWindowContentRegion(cid, wid, nil) == .success
-        if !ok { FallbackFiringRecorder.shared.note(.skylight, "flushWindowFailed") }
-        return ok
-    }
 }

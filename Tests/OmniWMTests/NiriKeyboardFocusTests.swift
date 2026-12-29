@@ -84,23 +84,6 @@ final class NiriKeyboardFocusTests: XCTestCase {
         }
     }
 
-    func testTraverseShortcutsSubmitFocusWhenChangingColumns() throws {
-        for (action, targetIndex) in [(FocusNavigationAction.downOrLeft, 0), (.upOrRight, 2)] {
-            try withFixture(selection: 1) { fixture in
-                let controller = fixture.controller
-                let hotkey = HotkeyInvocation(command: .focusNavigation(action), trigger: nil)
-                let target = fixture.windows[targetIndex].token
-
-                XCTAssertEqual(controller.commandHandler.handleHotkeyInvocation(hotkey), .executed)
-
-                let request = try XCTUnwrap(controller.intentLedger.activeManagedRequest)
-                XCTAssertEqual(request.token, target)
-                XCTAssertEqual(fixture.recorder.operations, [.submittedFocus(target)])
-                XCTAssertTrue(controller.intentLedger.defersRetryRaise(for: request))
-            }
-        }
-    }
-
     func testKeyboardTraceLinksIntakeSequenceToSelectedAndPendingWindow() throws {
         try withFixture { fixture in
             let controller = fixture.controller
@@ -937,7 +920,6 @@ final class NiriKeyboardFocusTests: XCTestCase {
         )
         controller.settings.niri.visibleContainerCount = 3
         controller.settings.niri.infiniteLoop = false
-        controller.settings.niri.centerFocusedColumn = .never
         controller.motionPolicy.animationsEnabled = true
         controller.layoutRefreshController.displayLinkActivationForTests = { _ in true }
         let monitor = Monitor(

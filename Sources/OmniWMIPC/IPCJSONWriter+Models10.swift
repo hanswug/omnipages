@@ -5,215 +5,6 @@ import Foundation
 import OmniWMAutomation
 
 extension IPCJSONWriter {
-    mutating func argument(_ name: StaticString, _ value: borrowing IPCWorkspaceLayout, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCNewWindowPlace) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func argument(_ name: StaticString, _ value: borrowing IPCNewWindowPlace, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCNewWindowJoin) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func argument(_ name: StaticString, _ value: borrowing IPCNewWindowJoin, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func arguments(_ value: borrowing IPCWorkspaceLayoutCommand, _ first: inout Bool) throws {
-        switch value {
-        case let .set(layout):
-            try argument("layout", layout, &first)
-        case let .setPadding(position):
-            try argument("paddingPosition", position, &first)
-        case let .setNewWindowPlace(place):
-            try argument("place", place, &first)
-        case let .setNewWindowJoin(join):
-            try argument("join", join, &first)
-        case .toggle,
-             .cyclePadding,
-             .cycleNewWindowPlace,
-             .cycleNewWindowJoin,
-             .toggleJoinWhenVCFull:
-            break
-        }
-    }
-
-    mutating func value(_ value: borrowing IPCFocusFeedbackMode) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func argument(_ name: StaticString, _ value: borrowing IPCFocusFeedbackMode, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func argument(_ name: StaticString, _ value: borrowing Double, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func arguments(_ value: borrowing IPCInactiveDimmingCommand, _ first: inout Bool) throws {
-        switch value {
-        case let .setFocusFeedback(mode):
-            try argument("mode", mode, &first)
-        case let .setDarkModeStrength(strength),
-             let .setLightModeStrength(strength):
-            try argument("strength", strength, &first)
-        case .cycleFocusFeedback:
-            break
-        }
-    }
-
-    mutating func arguments(_ value: borrowing IPCScratchpadCommand, _ first: inout Bool) throws {
-        switch value {
-        case let .assign(index):
-            try argument("scratchpadIndex", index, &first)
-        case let .toggle(index):
-            try argument("scratchpadIndex", index, &first)
-        }
-    }
-
-    mutating func value(_ value: borrowing IPCCommandPaletteMode) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func argument(_ name: StaticString, _ value: borrowing String, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCCommandRequest) throws {
-        begin(123)
-        var first = true
-        switch value.command {
-        case let .shellAppOpen(appID),
-             let .shellAppNewWindow(appID):
-            try argument("appId", appID, &first)
-        case let .focus(command):
-            try arguments(command, &first)
-        case let .windowMovement(command):
-            try arguments(command, &first)
-        case let .workspace(command):
-            try arguments(command, &first)
-        case let .column(command):
-            try arguments(command, &first)
-        case let .sizing(command):
-            try arguments(command, &first)
-        case let .dwindle(command):
-            try arguments(command, &first)
-        case let .workspaceLayout(command):
-            try arguments(command, &first)
-        case let .inactiveDimming(command):
-            try arguments(command, &first)
-        case let .scratchpad(command):
-            try arguments(command, &first)
-        case let .swapWorkspaceWithMonitor(argument):
-            try self.argument("direction", argument, &first)
-        case let .openCommandPaletteMode(argument):
-            try self.argument("mode", argument.rawValue, &first)
-        case .monitorFocus,
-             .openCommandPalette,
-             .raiseAllFloatingWindows,
-             .toggleFloatingFocus,
-             .rescueOffscreenWindows,
-             .fullscreen,
-             .presentation,
-             .media,
-             .keyboardMode,
-             .windowState,
-             .openSettings:
-            break
-        }
-        self.key("name", &first)
-        try self.value(value.name)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCCaptureRequest) throws {
-        switch value {
-        case let .start(profile):
-            begin(123)
-            var first = true
-            self.key("name", &first)
-            try self.value("start")
-            self.key("profile", &first)
-            try self.value(profile)
-            end(125)
-        case .stop:
-            begin(123)
-            var first = true
-            self.key("name", &first)
-            try self.value("stop")
-            end(125)
-        case .status:
-            begin(123)
-            var first = true
-            self.key("name", &first)
-            try self.value("status")
-            end(125)
-        }
-    }
-
-    mutating func fields0(_ value: borrowing IPCQuerySelectors, _ first: inout Bool) throws {
-        if let fieldValue = value.app {
-            self.key("app", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.bundleId {
-            self.key("bundleId", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.current {
-            self.key("current", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.display {
-            self.key("display", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.floating {
-            self.key("floating", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.focused {
-            self.key("focused", &first)
-            try self.value(fieldValue)
-        }
-    }
-
     mutating func fields1(_ value: borrowing IPCQuerySelectors, _ first: inout Bool) throws {
         if let fieldValue = value.main {
             self.key("main", &first)
@@ -263,5 +54,212 @@ extension IPCJSONWriter {
             try self.value(fieldValue)
         }
         end(125)
+    }
+
+    mutating func fields0(_ value: borrowing IPCRuleDefinition, _ first: inout Bool) throws {
+        if let fieldValue = value.appNameSubstring {
+            self.key("appNameSubstring", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.assignToWorkspace {
+            self.key("assignToWorkspace", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.assignToWorkspaceForAllWindows {
+            self.key("assignToWorkspaceForAllWindows", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.axRole {
+            self.key("axRole", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.axSubrole {
+            self.key("axSubrole", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.borderPlacement {
+            self.key("borderPlacement", &first)
+            try self.value(fieldValue)
+        }
+    }
+
+    mutating func fields1(_ value: borrowing IPCRuleDefinition, _ first: inout Bool) throws {
+        self.key("bundleId", &first)
+        try self.value(value.bundleId)
+        if let fieldValue = value.initialContainerPrimarySpan {
+            self.key("initialContainerPrimarySpan", &first)
+            try self.value(fieldValue)
+        }
+        self.key("layout", &first)
+        try self.value(value.layout)
+        if let fieldValue = value.minHeight {
+            self.key("minHeight", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.minWidth {
+            self.key("minWidth", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.scratchpad {
+            self.key("scratchpad", &first)
+            try self.value(fieldValue)
+        }
+    }
+
+    mutating func fields2(_ value: borrowing IPCRuleDefinition, _ first: inout Bool) throws {
+        if let fieldValue = value.titleRegex {
+            self.key("titleRegex", &first)
+            try self.value(fieldValue)
+        }
+        if let fieldValue = value.titleSubstring {
+            self.key("titleSubstring", &first)
+            try self.value(fieldValue)
+        }
+    }
+
+    mutating func value(_ value: borrowing IPCRuleDefinition) throws {
+        begin(123)
+        var first = true
+        try fields0(value, &first)
+        try fields1(value, &first)
+        try fields2(value, &first)
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCRuleApplyTarget) throws {
+        switch value {
+        case .focused:
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("focused")
+            end(125)
+        case let .window(id):
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("window")
+            self.key("windowId", &first)
+            try self.value(id)
+            end(125)
+        case let .pid(pid):
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("pid")
+            self.key("pid", &first)
+            try self.value(pid)
+            end(125)
+        }
+    }
+
+    mutating func ruleRequestAdd(_ rule: borrowing IPCRuleDefinition) throws {
+        begin(123)
+        var first = true
+        self.key("arguments", &first)
+        begin(123)
+        var firstNested = true
+        self.key("rule", &firstNested)
+        try self.value(rule)
+        end(125)
+        self.key("name", &first)
+        try self.value("add")
+        end(125)
+    }
+
+    mutating func ruleRequestReplace(_ id: borrowing String, _ rule: borrowing IPCRuleDefinition) throws {
+        begin(123)
+        var first = true
+        self.key("arguments", &first)
+        begin(123)
+        var firstNested = true
+        self.key("id", &firstNested)
+        try self.value(id)
+        self.key("rule", &firstNested)
+        try self.value(rule)
+        end(125)
+        self.key("name", &first)
+        try self.value("replace")
+        end(125)
+    }
+
+    mutating func ruleRequestRemove(_ id: borrowing String) throws {
+        begin(123)
+        var first = true
+        self.key("arguments", &first)
+        begin(123)
+        var firstNested = true
+        self.key("id", &firstNested)
+        try self.value(id)
+        end(125)
+        self.key("name", &first)
+        try self.value("remove")
+        end(125)
+    }
+
+    mutating func ruleRequestMove(_ id: borrowing String, _ position: borrowing Int) throws {
+        begin(123)
+        var first = true
+        self.key("arguments", &first)
+        begin(123)
+        var firstNested = true
+        self.key("id", &firstNested)
+        try self.value(id)
+        self.key("position", &firstNested)
+        try self.value(position)
+        end(125)
+        self.key("name", &first)
+        try self.value("move")
+        end(125)
+    }
+
+    mutating func ruleRequestApply(_ target: borrowing IPCRuleApplyTarget) throws {
+        begin(123)
+        var first = true
+        self.key("arguments", &first)
+        begin(123)
+        var firstNested = true
+        self.key("target", &firstNested)
+        try self.value(target)
+        end(125)
+        self.key("name", &first)
+        try self.value("apply")
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCRuleRequest) throws {
+        switch value {
+        case let .add(rule):
+            try ruleRequestAdd(rule)
+        case let .replace(id, rule):
+            try ruleRequestReplace(id, rule)
+        case let .remove(id):
+            try ruleRequestRemove(id)
+        case let .move(id, position):
+            try ruleRequestMove(id, position)
+        case let .apply(target):
+            try ruleRequestApply(target)
+        }
+    }
+
+    mutating func value(_ value: borrowing WorkspaceTarget) throws {
+        switch value {
+        case let .rawID(text):
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("raw-id")
+            self.key("value", &first)
+            try self.value(text)
+            end(125)
+        case let .displayName(text):
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("display-name")
+            self.key("value", &first)
+            try self.value(text)
+            end(125)
+        }
     }
 }

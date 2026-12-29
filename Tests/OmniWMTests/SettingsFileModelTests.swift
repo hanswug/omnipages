@@ -141,26 +141,6 @@ final class SettingsFileModelTests: XCTestCase {
         XCTAssertTrue(settings.showSecureInputExplanation)
     }
 
-    func testSlideWorkspaceSwitchesDefaultsOffAndRoundTrips() throws {
-        var export = SettingsExport.defaults()
-        XCTAssertFalse(export.slideWorkspaceSwitches)
-        for enabled in [false, true] {
-            export.slideWorkspaceSwitches = enabled
-            let data = try SettingsLuauDocument.initialSource(export)
-            XCTAssertEqual(try SettingsLuauFixture.decode(data), export)
-        }
-
-        let omitted = try canonicalDefaultLines { lines in
-            let index = try XCTUnwrap(
-                lines
-                    .firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("slideWorkspaceSwitches = ") }
-            )
-            lines.remove(at: index)
-        }
-        let result = try SettingsLuauDocument(omitted)
-        XCTAssertFalse(result.export.slideWorkspaceSwitches)
-    }
-
     @MainActor
     func testWorkspaceFocusBorderFadeDefaultsOffAndRoundTrips() throws {
         let settings = makeSettingsStore()
@@ -372,62 +352,6 @@ final class SettingsFileModelTests: XCTestCase {
         }
     }
 
-    func testSavedCenterColumnShortcutLoadsAsCenterAlignmentAndRemainsEditable() throws {
-        let savedID = "centerColumn"
-        let canonicalID = "alignColumn.center"
-        let savedChord = "Option+H"
-        let savedModeKey = "Y"
-        let source = Data("""
-        return {
-            hotkeys = {
-                { id = "\(savedID)", binding = "\(savedChord)", modeKey = "\(savedModeKey)" },
-            },
-        }
-        """.utf8)
-
-        let document = try SettingsLuauDocument(source)
-        var desired = document.export
-        let index = try XCTUnwrap(desired.hotkeyBindings.firstIndex { $0.id == canonicalID })
-        let loaded = desired.hotkeyBindings[index]
-        XCTAssertEqual(loaded.binding, try XCTUnwrap(HotkeyTrigger.fromHumanReadable(savedChord)))
-        XCTAssertEqual(loaded.modeKey, try XCTUnwrap(KeySymbolMapper.fromHumanReadable(savedModeKey)))
-        XCTAssertEqual(loaded.command, .focusNavigation(.alignColumn(.center)))
-        XCTAssertFalse(desired.hotkeyBindings.contains { $0.id == savedID })
-
-        let regenerated = String(decoding: try SettingsLuauDocument.initialSource(desired), as: UTF8.self)
-        XCTAssertTrue(regenerated.contains(#"id = "\#(canonicalID)""#))
-        XCTAssertFalse(regenerated.contains(#"id = "\#(savedID)""#))
-
-        desired.hotkeyBindings[index].binding = try XCTUnwrap(HotkeyTrigger.fromHumanReadable("Control+H"))
-        let edit = try document.edit(from: document.export, to: desired)
-        XCTAssertNil(edit.question)
-        XCTAssertEqual(try SettingsLuauDocument(edit.source).export, desired)
-    }
-
-    func testLuauRejectsDuplicateCenterAlignmentAfterRenamingSavedID() throws {
-        let canonicalID = "alignColumn.center"
-        let source = Data("""
-        return { hotkeys = { { id = "centerColumn" }, { id = "\(canonicalID)" } } }
-        """.utf8)
-
-        XCTAssertThrowsError(try SettingsLuauDocument(source)) { error in
-            XCTAssertTrue(
-                error.localizedDescription
-                    .contains(HotkeyBindingResolutionError.duplicateActionID(canonicalID).localizedDescription)
-            )
-        }
-    }
-
-    func testCodableHotkeyBindingRenamesTheSavedCenterColumnID() throws {
-        let savedChord = "Option+H"
-        let input = Data(#"{"id":"centerColumn","binding":"\#(savedChord)"}"#.utf8)
-        let binding = try JSONDecoder().decode(HotkeyBinding.self, from: input)
-
-        XCTAssertEqual(binding.id, "alignColumn.center")
-        XCTAssertEqual(binding.binding, try XCTUnwrap(HotkeyTrigger.fromHumanReadable(savedChord)))
-        XCTAssertEqual(binding.command, .focusNavigation(.alignColumn(.center)))
-    }
-
     func testMissingFieldsUseNativeDefaults() throws {
         let result = try SettingsLuauFixture.decode(Data("return { focus = {}, gaps = {} }".utf8))
         let defaults = SettingsExport.defaults()
@@ -453,7 +377,7 @@ final class SettingsFileModelTests: XCTestCase {
     }
 
     func testLuauRejectsCorruptHyperSettings() throws {
-        for (key, value) in [("systemHyperTrigger", "NotAKey"), ("hyperKeyModifiers", "Control")] {
+        for (key, value) in [("hyperKeyModifiers", "Control")] {
             let source = Data("return { general = { \(key) = '\(value)' } }".utf8)
             XCTAssertThrowsError(try SettingsLuauFixture.decode(source)) { error in
                 XCTAssertTrue(error.localizedDescription.contains("general.\(key)"), error.localizedDescription)
@@ -699,61 +623,6 @@ final class SettingsFileModelTests: XCTestCase {
         XCTAssertTrue(destination.toExport().focus.raiseOnMouseFocus)
     }
 
-    func testOverviewGestureSettingsRoundTripAndExistingConfigDefaults() throws {
-        var export = SettingsExport.defaults()
-        export.gestures.overviewGestureEnabled = true
-        export.gestures.overviewGestureFingerCount = .three
-        let encoded = try SettingsLuauDocument.initialSource(export)
-        let decoded = try SettingsLuauFixture.decode(encoded)
-        XCTAssertEqual(decoded.gestures.overviewGestureEnabled, true)
-        XCTAssertEqual(decoded.gestures.overviewGestureFingerCount, .three)
-
-        let oldConfig = String(decoding: encoded, as: UTF8.self)
-            .split(separator: "\n")
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("overviewGesture") }
-            .joined(separator: "\n")
-        let defaults = try SettingsLuauFixture.decode(Data(oldConfig.utf8))
-        XCTAssertEqual(defaults.gestures.overviewGestureEnabled, false)
-        XCTAssertEqual(defaults.gestures.overviewGestureFingerCount, .four)
-    }
-
-    @MainActor
-    func testOverviewOnlyGestureAvailabilityFollowsEnablement() {
-        let settings = makeSettingsStore()
-        settings.gestures.scrollEnabled = false
-        settings.gestures.workspaceSwipeEnabled = false
-        var changes: [Bool] = []
-        settings.onTrackpadGestureAvailabilityChanged = { changes.append($0) }
-        settings.gestures.overviewGestureEnabled = true
-        XCTAssertTrue(settings.effectiveTrackpadGesturesEnabled)
-        settings.gestures.overviewGestureEnabled = false
-        XCTAssertFalse(settings.effectiveTrackpadGesturesEnabled)
-        XCTAssertEqual(changes, [true, false])
-    }
-
-    func testWorkspaceSwipeSettingsRoundTrip() throws {
-        let defaults = SettingsExport.defaults()
-        XCTAssertFalse(defaults.gestures.workspaceSwipeEnabled)
-        XCTAssertEqual(defaults.gestures.workspaceSwipeFingerCount, .three)
-        XCTAssertEqual(defaults.gestures.workspaceSwipeAxis, .vertical)
-
-        var export = defaults
-        export.gestures.workspaceSwipeEnabled = true
-        export.gestures.workspaceSwipeFingerCount = .four
-        export.gestures.workspaceSwipeAxis = .horizontal
-        let data = try SettingsLuauDocument.initialSource(export)
-        let encoded = String(decoding: data, as: UTF8.self)
-
-        XCTAssertTrue(encoded.contains("workspaceSwipeEnabled = true"))
-        XCTAssertTrue(encoded.contains("workspaceSwipeFingerCount = 4"))
-        XCTAssertTrue(encoded.contains("workspaceSwipeAxis = \"horizontal\""))
-
-        let decoded = try SettingsLuauFixture.decode(data)
-        XCTAssertTrue(decoded.gestures.workspaceSwipeEnabled)
-        XCTAssertEqual(decoded.gestures.workspaceSwipeFingerCount, .four)
-        XCTAssertEqual(decoded.gestures.workspaceSwipeAxis, .horizontal)
-    }
-
     @MainActor
     func testNonfiniteScrollSensitivityIsRejectedOnLoad() throws {
         for literal in ["math.huge", "-math.huge", "(0 / 0)"] {
@@ -777,97 +646,8 @@ final class SettingsFileModelTests: XCTestCase {
         XCTAssertEqual(settings.toExport().gestures.scrollSensitivity, 100)
     }
 
-    @MainActor
-    func testWorkspaceSwipeEdgeBehaviorRoundTripsAndDefaultsToCycleWhenOmitted() throws {
-        var export = SettingsExport.defaults()
-        XCTAssertEqual(export.gestures.workspaceSwipeEdgeBehavior, .cycle)
-        export.gestures.workspaceSwipeEdgeBehavior = .onePast
-        let data = try SettingsLuauDocument.initialSource(export)
-        let encoded = String(decoding: data, as: UTF8.self)
-        XCTAssertTrue(encoded.contains("workspaceSwipeEdgeBehavior = \"onePast\""))
-        XCTAssertEqual(try SettingsLuauFixture.decode(data).gestures.workspaceSwipeEdgeBehavior, .onePast)
-
-        let omitted = encoded.replacingOccurrences(of: "workspaceSwipeEdgeBehavior = \"onePast\",\n", with: "")
-        let decoded = try SettingsLuauFixture.decode(Data(omitted.utf8))
-        let settings = makeSettingsStore()
-        settings.gestures.apply(decoded.gestures)
-        XCTAssertEqual(settings.gestures.workspaceSwipeEdgeBehavior, .cycle)
-    }
-
-    @MainActor
-    func testWorkspaceSwipeSensitivityRoundTripsClampsAndDefaultsWhenOmitted() throws {
-        let range = GestureSettings.workspaceSwipeSensitivityRange
-        let defaultSensitivity = SettingsExport.Gestures.defaultWorkspaceSwipeSensitivity
-        for (value, expected) in [
-            (2.5, 2.5), (0, range.lowerBound), (range.upperBound.nextUp, range.upperBound),
-            (.nan, defaultSensitivity), (.infinity, defaultSensitivity)
-        ] {
-            let settings = makeSettingsStore()
-            settings.gestures.workspaceSwipeSensitivity = value
-            XCTAssertEqual(settings.gestures.workspaceSwipeSensitivity, expected)
-            let data = try SettingsLuauDocument.initialSource(settings.toExport())
-            let decoded = try SettingsLuauFixture.decode(data)
-            XCTAssertEqual(decoded.gestures.workspaceSwipeSensitivity, expected)
-            settings.gestures.workspaceSwipeSensitivity = 3
-            settings.gestures.apply(decoded.gestures)
-            XCTAssertEqual(settings.gestures.workspaceSwipeSensitivity, expected)
-        }
-
-        let settings = makeSettingsStore()
-        var export = SettingsExport.defaults()
-        export.gestures.workspaceSwipeSensitivity = nil
-        settings.gestures.workspaceSwipeSensitivity = 3
-        settings.gestures.apply(export.gestures)
-        XCTAssertEqual(settings.gestures.workspaceSwipeSensitivity, defaultSensitivity)
-    }
-
-    @MainActor
-    func testWorkspaceSwipeSensitivityFromTheFileIsClamped() throws {
-        var export = SettingsExport.defaults()
-        export.gestures.workspaceSwipeSensitivity = 2.5
-        let encoded = try String(decoding: SettingsLuauDocument.initialSource(export), as: UTF8.self)
-        XCTAssertTrue(encoded.contains("workspaceSwipeSensitivity = 2.5,\n"))
-        let range = GestureSettings.workspaceSwipeSensitivityRange
-        for (text, expected) in [("99", range.upperBound), ("0.1", range.lowerBound)] {
-            let edited = encoded.replacingOccurrences(
-                of: "workspaceSwipeSensitivity = 2.5,\n", with: "workspaceSwipeSensitivity = \(text),\n"
-            )
-            let decoded = try SettingsLuauFixture.decode(Data(edited.utf8))
-            let settings = makeSettingsStore()
-            settings.gestures.apply(decoded.gestures)
-            XCTAssertEqual(settings.gestures.workspaceSwipeSensitivity, expected, text)
-        }
-    }
-
-    @MainActor
-    func testHorizontalWorkspaceSwipeSelectionSurvivesFingerCountCollision() {
-        var export = SettingsExport.defaults()
-        export.gestures.scrollEnabled = true
-        export.gestures.fingerCount = .three
-        export.gestures.workspaceSwipeEnabled = true
-        export.gestures.workspaceSwipeFingerCount = .three
-        export.gestures.workspaceSwipeAxis = .horizontal
-
-        let settings = makeSettingsStore()
-        settings.applyExport(export)
-
-        XCTAssertEqual(settings.gestures.workspaceSwipeAxis, .horizontal)
-        XCTAssertTrue(settings.gestures.workspaceSwipeAxisLockedToVertical)
-        XCTAssertEqual(settings.gestures.effectiveWorkspaceSwipeAxis, .vertical)
-
-        settings.gestures.workspaceSwipeFingerCount = .four
-
-        XCTAssertEqual(settings.gestures.workspaceSwipeAxis, .horizontal)
-        XCTAssertFalse(settings.gestures.workspaceSwipeAxisLockedToVertical)
-        XCTAssertEqual(settings.gestures.effectiveWorkspaceSwipeAxis, .horizontal)
-    }
-
     func testMalformedOrUnsupportedSettingValuesRejectDecode() throws {
         let replacements = [
-            ("workspaceSwipeEnabled = false,\n", "workspaceSwipeEnabled = \"false\",\n"),
-            ("workspaceSwipeFingerCount = 3,\n", "workspaceSwipeFingerCount = \"three\",\n"),
-            ("workspaceSwipeAxis = \"vertical\",\n", "workspaceSwipeAxis = 3,\n"),
-            ("overviewGestureFingerCount = 4", "overviewGestureFingerCount = 2"),
             ("fingerCount = 3", "fingerCount = 2")
         ]
 
@@ -875,70 +655,6 @@ final class SettingsFileModelTests: XCTestCase {
             let malformed = try defaultsWithReplacements((target, replacement))
             XCTAssertThrowsError(try SettingsLuauFixture.decode(malformed), replacement)
         }
-    }
-
-    @MainActor
-    func testMalformedExternalWorkspaceSwipeReloadDoesNotPartiallyApplyOrNotify() throws {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("OmniWMSettingsCodecTests-\(UUID().uuidString)", isDirectory: true)
-        defer {
-            try? FileManager.default.removeItem(at: root)
-        }
-        let persistence = SettingsFilePersistence(
-            directory: root.appendingPathComponent("config", isDirectory: true),
-            startWatching: false,
-            deferSaves: false
-        )
-        let settings = SettingsStore(
-            persistence: persistence,
-            runtimeState: RuntimeStateStore(
-                directory: root.appendingPathComponent("state", isDirectory: true),
-                deferSaves: false
-            ),
-            autosaveEnabled: false
-        )
-        var working = settings.toExport()
-        working.gestures.workspaceSwipeEnabled = true
-        working.gestures.workspaceSwipeFingerCount = .four
-        working.gestures.workspaceSwipeAxis = .horizontal
-        try SettingsLuauDocument.initialSource(working).write(to: persistence.fileURL, options: .atomic)
-        persistence.handlePossibleSettingsFileChange()
-        var noticeChangeCount = 0
-        settings.onConfigNoticeChanged = {
-            noticeChangeCount += 1
-        }
-        var externalReloadCount = 0
-        settings.onExternalSettingsReloaded = {
-            externalReloadCount += 1
-        }
-
-        let malformed = Data("return {gestures = { workspaceSwipeAxis = 3 }}".utf8)
-        try malformed.write(to: persistence.fileURL, options: .atomic)
-        persistence.handlePossibleSettingsFileChange()
-
-        guard case let .invalidRejected(reason) = settings.configNotice else {
-            return XCTFail("Malformed external settings must publish a rejection notice")
-        }
-        XCTAssertFalse(reason.isEmpty)
-        XCTAssertEqual(noticeChangeCount, 1)
-        XCTAssertEqual(try Data(contentsOf: persistence.fileURL), malformed)
-        persistence.handlePossibleSettingsFileChange()
-        XCTAssertEqual(noticeChangeCount, 1)
-        XCTAssertEqual(externalReloadCount, 0)
-        XCTAssertTrue(settings.gestures.workspaceSwipeEnabled)
-        XCTAssertEqual(settings.gestures.workspaceSwipeFingerCount, .four)
-        XCTAssertEqual(settings.gestures.workspaceSwipeAxis, .horizontal)
-
-        let valid = try SettingsLuauDocument.initialSource(.defaults())
-        try valid.write(to: persistence.fileURL, options: .atomic)
-        persistence.handlePossibleSettingsFileChange()
-
-        XCTAssertNil(settings.configNotice)
-        XCTAssertEqual(noticeChangeCount, 2)
-        XCTAssertEqual(externalReloadCount, 1)
-        XCTAssertFalse(settings.gestures.workspaceSwipeEnabled)
-        XCTAssertEqual(settings.gestures.workspaceSwipeFingerCount, .three)
-        XCTAssertEqual(settings.gestures.workspaceSwipeAxis, .vertical)
     }
 
     func testFocusLockModifierRoundTrips() throws {
@@ -959,8 +675,7 @@ final class SettingsFileModelTests: XCTestCase {
     func testBooleanSettingsRoundTrip() throws {
         let cases: [(key: String, path: WritableKeyPath<SettingsExport, Bool>)] = [
             ("crossesMonitorAtEdge", \.focus.crossesMonitorAtEdge),
-            ("moveCrossesMonitorAtEdge", \.focus.moveCrossesMonitorAtEdge),
-            ("constrainToArrangement", \.mouseWarp.constrainToArrangement)
+            ("moveCrossesMonitorAtEdge", \.focus.moveCrossesMonitorAtEdge)
         ]
         for (key, path) in cases {
             XCTAssertFalse(SettingsExport.defaults()[keyPath: path], key)
@@ -978,13 +693,6 @@ final class SettingsFileModelTests: XCTestCase {
         let cases: [(line: String, invalid: String, key: String)] = [
             ("defaultLayoutType = \"\(LayoutType.niri.rawValue)\"", "defaultLayoutType = \"bsp\"", "defaultLayoutType"),
             ("lockModifier = \"\(FocusLockModifier.off.rawValue)\"", "lockModifier = \"hyper\"", "lockModifier"),
-            ("mode = \"\(MonitorRoutingMode.macOS.rawValue)\"", "mode = \"sideways\"", "routing.mode"),
-            (
-                "centerFocusedColumn = \"\(CenterFocusedColumn.never.rawValue)\"",
-                "centerFocusedColumn = \"sometimes\"",
-                "centerFocusedColumn"
-            ),
-            ("singleWindowFit = \"fill\"", "singleWindowFit = \"stretch\"", "singleWindowFit"),
             (
                 "windowLevel = \"\(WorkspaceBarWindowLevel.popup.rawValue)\"",
                 "windowLevel = \"basement\"",
@@ -1010,46 +718,11 @@ final class SettingsFileModelTests: XCTestCase {
                 "scrollModifierKey = \"fn\"",
                 "scrollModifierKey"
             ),
-            ("fingerCount = \(GestureFingerCount.three.rawValue),\n", "fingerCount = 7,\n", "fingerCount"),
+            ("fingerCount = 3,\n", "fingerCount = 7,\n", "fingerCount"),
             (
                 "trackpadScrollStyle = \"\(TrackpadScrollStyle.snap.rawValue)\"",
                 "trackpadScrollStyle = \"drift\"",
                 "trackpadScrollStyle"
-            ),
-            (
-                "workspaceSwipeFingerCount = \(GestureFingerCount.three.rawValue),\n",
-                "workspaceSwipeFingerCount = 7,\n",
-                "workspaceSwipeFingerCount"
-            ),
-            (
-                "workspaceSwipeAxis = \"\(WorkspaceSwipeAxis.vertical.rawValue)\"",
-                "workspaceSwipeAxis = \"diagonal\"",
-                "gestures.workspaceSwipeAxis"
-            ),
-            (
-                "workspaceSwipeEdgeBehavior = \"\(WorkspaceSwipeEdgeBehavior.cycle.rawValue)\"",
-                "workspaceSwipeEdgeBehavior = \"bounce\"",
-                "gestures.workspaceSwipeEdgeBehavior"
-            ),
-            (
-                "position = \"\(QuakeTerminalPosition.center.rawValue)\"",
-                "position = \"corner\"",
-                "quakeTerminal.position"
-            ),
-            (
-                "backgroundEffect = \"\(QuakeTerminalBackgroundEffect.standardBlur.rawValue)\"",
-                "backgroundEffect = \"futureGlass\"",
-                "backgroundEffect"
-            ),
-            (
-                "monitorMode = \"\(QuakeTerminalMonitorMode.focusedWindow.rawValue)\"",
-                "monitorMode = \"everywhere\"",
-                "monitorMode"
-            ),
-            (
-                "workspaceSwipeFingerCount = 3,\n",
-                "workspaceSwipeFingerCount = 5,\n",
-                "gestures.workspaceSwipeFingerCount"
             ),
             ("revealModifier = \"off\"", "revealModifier = \"garbage\"", "workspaceBar.revealModifier")
         ]
@@ -1071,11 +744,11 @@ final class SettingsFileModelTests: XCTestCase {
     func testUnknownStringAndIntegerChoicesShowTheirLuauValues() throws {
         let cases = [
             (
-                "workspaceSwipeAxis",
-                "'diagonal'",
-                #"Unsupported choice "diagonal". Expected one of "horizontal", "vertical"."#
+                "trackpadScrollStyle",
+                "'drift'",
+                #"Unsupported choice "drift". Expected one of "snap", "momentum"."#
             ),
-            ("workspaceSwipeFingerCount", "7", "Unsupported choice 7. Expected one of 2, 3, 4.")
+            ("fingerCount", "7", "Unsupported choice 7. Expected one of 3, 4.")
         ]
         for (field, invalid, reason) in cases {
             let source = ["return { gestures = {", "\(field) = \(invalid)", "} }"]
@@ -1086,43 +759,24 @@ final class SettingsFileModelTests: XCTestCase {
         }
     }
 
-    func testMonitorOverrideUnknownEnumValuesRejectDecode() throws {
-        var export = SettingsExport.defaults()
-        export.monitorNiriSettings = [
-            MonitorNiriSettings(monitorName: "Override", singleWindowFit: SingleWindowFit(mode: .containerPrimarySpan))
-        ]
-        export.monitorDwindleSettings = [
-            MonitorDwindleSettings(
-                monitorName: "Override",
-                singleWindowFit: SingleWindowFit(mode: .containerPrimarySpan)
-            )
-        ]
-        let source = String(decoding: try SettingsLuauDocument.initialSource(export), as: UTF8.self)
-        XCTAssertEqual(source.components(separatedBy: "singleWindowFit = \"container_primary_span\"").count, 3)
-        XCTAssertNoThrow(try SettingsLuauFixture.decode(Data(source.utf8)))
-        for table in ["monitorNiriOverrides", "monitorDwindleOverrides"] {
-            var lines = source.components(separatedBy: "\n")
-            let header = try XCTUnwrap(lines.firstIndex { $0.contains("\(table) = {") })
-            let value = try XCTUnwrap(lines.indices.dropFirst(header + 1).first {
-                lines[$0].contains("singleWindowFit = \"container_primary_span\"")
-            })
-            lines[value] = "singleWindowFit = \"stretch\","
-            let invalid = Data(lines.joined(separator: "\n").utf8)
-            XCTAssertThrowsError(try SettingsLuauFixture.decode(invalid), table) { error in
-                XCTAssertTrue(
-                    error.localizedDescription.contains("\(table)[0].singleWindowFit"),
-                    error.localizedDescription
-                )
-            }
+    func testEmptyMonitorNiriAndDwindleOverridesStillLoad() throws {
+        let niriId = UUID()
+        let dwindleId = UUID()
+        let source = """
+        return {
+            monitorNiriOverrides = {
+                { id = "\(niriId.uuidString)", monitorName = "Main" },
+            },
+            monitorDwindleOverrides = {
+                { id = "\(dwindleId.uuidString)", monitorName = "Side" },
+            },
         }
-    }
-
-    func testEmptySingleWindowFitRejectsDecode() throws {
-        let data = try defaultsWithReplacements(("singleWindowFit = \"fill\"", "singleWindowFit = \"\""))
-
-        XCTAssertThrowsError(try SettingsLuauFixture.decode(data)) { error in
-            XCTAssertTrue(SettingsLuauError.diagnosticDescription(for: error).contains("singleWindowFit"))
-        }
+        """
+        let decoded = try SettingsLuauFixture.decode(Data(source.utf8))
+        XCTAssertEqual(decoded.monitorNiriSettings, [MonitorNiriSettings(id: niriId, monitorName: "Main")])
+        XCTAssertEqual(decoded.monitorDwindleSettings, [MonitorDwindleSettings(id: dwindleId, monitorName: "Side")])
+        XCTAssertFalse(try XCTUnwrap(decoded.monitorNiriSettings.first).hasOverrides)
+        XCTAssertFalse(try XCTUnwrap(decoded.monitorDwindleSettings.first).hasOverrides)
     }
 
     private func defaultsWithReplacements(_ replacements: (String, String)...) throws -> Data {

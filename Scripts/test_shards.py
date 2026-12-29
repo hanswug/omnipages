@@ -18,12 +18,18 @@ import threading
 import time
 from pathlib import Path
 
-import ci_test_plan
-
 ROOT = Path(__file__).resolve().parents[1]
 PINNED_SWIFT = Path(os.environ.get("SWIFTLY_HOME_DIR", Path.home() / ".swiftly")) / "bin/swift"
 SHARDS = 8
-TEST_MODULE = "(?:" + "|".join(map(re.escape, ci_test_plan.TEST_TARGETS)) + ")"
+TEST_TARGETS = ("OmniWMTests",)
+SHELL_SUITES = {
+    "OmniWMTests.CLICompletionSelectorTests", "OmniWMTests.CLICompletionTemplateTests",
+    "OmniWMTests.NuCompletionTests", "OmniWMTests.WorkspaceMoveIPCContractTests",
+}
+DEFAULT_SECONDS = 0.1
+SUITE_END = re.compile(r"Test Suite '(\w+)' (?:passed|failed) at")
+EXECUTED = re.compile(r"Executed \d+ tests?, .* in ([\d.]+) \(")
+TEST_MODULE = "(?:" + "|".join(map(re.escape, TEST_TARGETS)) + ")"
 TEST_SUITE = rf"{TEST_MODULE}\.\w+"
 TEST_ID = re.compile(rf"{TEST_SUITE}/\w+")
 CASE = re.compile(rf"Test Case '-\[({TEST_SUITE}) (\w+)\]' (passed|failed|skipped)")
@@ -61,7 +67,7 @@ def units(discovered, shards, seconds):
     tests = collections.defaultdict(list)
     for test in sorted(discovered):
         tests[test.partition("/")[0]].append(test)
-    shells = [name for name in sorted(tests) if name in ci_test_plan.SHELL_SUITES]
+    shells = [name for name in sorted(tests) if name in SHELL_SUITES]
     found = [(shells, sum(map(seconds, shells)))] if shells else []
     limit = sum(map(seconds, tests)) / (shards * BATCHES_PER_SHARD) or math.inf
     for name in sorted(set(tests) - set(shells)):
@@ -162,10 +168,22 @@ def recorded_seconds(path):
         return {}
 
 
+def measured_seconds(log):
+    measured = {}
+    suite = None
+    for line in log.splitlines():
+        if match := SUITE_END.search(line):
+            suite = match[1]
+        elif suite and (match := EXECUTED.search(line)):
+            measured[suite] = float(match[1])
+            suite = None
+    return measured
+
+
 def record_seconds(path, recorded, logs):
     measured = collections.Counter()
     for log in logs:
-        measured.update(ci_test_plan.measured_seconds(log))
+        measured.update(measured_seconds(log))
     measured = {suite: round(seconds, 1) for suite, seconds in measured.items()}
     staged = path.with_suffix(f".{os.getpid()}.tmp")
     staged.write_text(json.dumps(dict(sorted({**recorded, **measured}.items())), indent=2) + "\n")
@@ -211,8 +229,8 @@ def output(command):
 
 def test_bundles(bin_path):
     bundles = {path.stem: path for path in bin_path.glob("*.xctest")}
-    if set(bundles) != set(ci_test_plan.TEST_TARGETS):
-        raise SystemExit(f"expected test bundles for {', '.join(ci_test_plan.TEST_TARGETS)} in {bin_path}, "
+    if set(bundles) != set(TEST_TARGETS):
+        raise SystemExit(f"expected test bundles for {', '.join(TEST_TARGETS)} in {bin_path}, "
                          f"found {[bundles[target].name for target in sorted(bundles)]}")
     return bundles
 
@@ -317,7 +335,7 @@ def main():
             )
         discovered = discover(args.swift, scratch)
         xctest, bundles, environment = xctest_launch(args.swift, scratch)
-        queue = SuiteQueue(units(discovered, args.shards, lambda name: ci_test_plan.seconds(name, recorded)), args.shards)
+        queue = SuiteQueue(units(discovered, args.shards, lambda name: recorded.get(name.rsplit(".", 1)[-1], DEFAULT_SECONDS)), args.shards)
         shards, interruption = run_shards(args.shards, queue, xctest, bundles, environment, work)
         if interruption is not None:
             return 128 + interruption

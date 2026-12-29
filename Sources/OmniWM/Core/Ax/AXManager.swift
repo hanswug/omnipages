@@ -13,7 +13,7 @@ final class AXManager {
 
     private var appTerminationObserver: NSObjectProtocol?
     private var appLaunchObserver: NSObjectProtocol?
-    var onAppLaunched: ((NSRunningApplication, IntakeEvent) -> Void)?
+    var onAppLaunched: ((NSRunningApplication) -> Void)?
     var isWindowParked: ((Int) -> Bool)?
     var onTerminalFrameRefusal: ((AXFrameTerminalRefusal) -> Void)?
     var onFrameApplyTerminated: ((AXFrameApplyResult) -> Void)?
@@ -118,9 +118,7 @@ final class AXManager {
                 .terminated(
                     pid: pid,
                     frontmostPID: NSWorkspace.shared.frontmostApplication?.processIdentifier
-                ),
-                bundleId: app.bundleIdentifier,
-                name: app.localizedName
+                )
             )
             Task { @MainActor in
                 AppAXContextRegistry.clearNativeSuppressedWindows(for: pid)
@@ -150,11 +148,8 @@ final class AXManager {
                     )
                 )
             }
-            let intake = EventIntake.observeApplication(
-                .launched(pid: app.processIdentifier), bundleId: app.bundleIdentifier, name: app.localizedName
-            )
             Task { @MainActor in
-                self?.onAppLaunched?(app, intake)
+                self?.onAppLaunched?(app)
             }
         }
     }

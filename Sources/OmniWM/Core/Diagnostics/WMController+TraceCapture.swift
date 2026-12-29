@@ -15,8 +15,6 @@ private struct PerformanceOwnerSnapshots {
     let topology: NativeSpaceInventoryController.PerformanceSnapshot?
     let intake: EventIntake.PerformanceSnapshot?
     let input: MouseEventHandler.PerformanceSnapshot?
-    let hiddenBar: HiddenBarController.PerformanceSnapshot?
-    let sleep: SleepPreventionManager.PerformanceSnapshot?
     let ax: AppAXContextRuntimeSnapshot
     let pidBuffer: AXManagerPIDBufferRuntimeSnapshot
     let focus: ManagedFocusRetryRuntimeSnapshot
@@ -28,8 +26,6 @@ private struct PerformanceOwnerSnapshots {
         appendTopology(to: &lines)
         appendIntake(to: &lines)
         appendInput(to: &lines)
-        appendHiddenBar(to: &lines)
-        appendPeriodicServices(to: &lines)
         appendAX(to: &lines)
         lines.append(
             "pidScratch current=\(pidBuffer.currentSize) highWater=\(pidBuffer.highWater)"
@@ -122,7 +118,6 @@ private struct PerformanceOwnerSnapshots {
                 "input cgEvents=\(input.cgEvents) moved=\(input.mouseMovedEvents)"
                     + " dragged=\(input.mouseDraggedEvents) scroll=\(input.scrollEvents)"
                     + " buttons=\(input.buttonEvents) droppedTrackpadScroll=\(input.droppedTrackpadScrollEvents)"
-                    + " warpSamples=\(input.mouseWarpSamples)"
             )
             if let touch = input.multitouch {
                 lines.append(
@@ -132,25 +127,6 @@ private struct PerformanceOwnerSnapshots {
                         + " pending=\(touch.pendingFrames) maxPending=\(touch.maximumPendingFrames)"
                 )
             }
-        }
-    }
-
-    private func appendHiddenBar(to lines: inout [String]) {
-        if let hiddenBar {
-            lines.append(
-                "hiddenBar refreshEvents=\(hiddenBar.refreshEvents) menuQueries=\(hiddenBar.menuGuardQueries)"
-                    + " tasksStarted=\(hiddenBar.reconcealTasksStarted)"
-                    + " tasksCancelled=\(hiddenBar.reconcealTasksCancelled)"
-                    + " deferrals=\(hiddenBar.menuGuardDeferrals)"
-                    + " maxDeferrals=\(hiddenBar.maximumConsecutiveDeferrals)"
-                    + " terminal=\(hiddenBar.terminalReason.map { String(describing: $0) } ?? "none")"
-            )
-        }
-    }
-
-    private func appendPeriodicServices(to lines: inout [String]) {
-        if let sleep {
-            lines.append("periodic sleepAssertions=\(sleep.assertionAcquisitions)")
         }
     }
 
@@ -238,14 +214,6 @@ extension WMController {
                 guard profile == .performance else { return }
                 performanceSnapshots.finalOwnerSnapshots = self?.endPerformanceMetricsCapture()
             },
-            traceMetricsBegin: { [weak self] in
-                await self?.workspaceBarManager.shellHost?.beginTraceCapture()
-            },
-            traceMetricsEnd: { [weak self] in
-                ShellWidgetHost.sealTraceCapture()
-                await self?.workspaceBarManager.shellHost?.endTraceCapture()
-                await ShellWidgetHost.finishTraceRetirements()
-            },
             automaticEvidenceProvider: { [weak self] in
                 await self?.automaticTraceEvidence() ?? "status=controller_unavailable"
             }
@@ -253,7 +221,6 @@ extension WMController {
         if case .started = outcome, profile == .problem {
             seedWindowAdmissionTrace()
             mouseEventHandler.recordTrackpadTraceSnapshot()
-            layoutRefreshController.workspaceSwipe.trace("capture-start")
         }
         return outcome
     }
@@ -272,13 +239,8 @@ extension WMController {
             "locked=\(isLockScreenActive)",
             "animationsEnabled=\(settings.animationsEnabled)",
             "scrollGestureEnabled=\(settings.gestures.scrollEnabled)",
-            "workspaceSwipeEnabled=\(settings.gestures.workspaceSwipeEnabled)",
-            "windowMoveEnabled=\(settings.gestures.windowMoveEnabled)",
-            "windowResizeEnabled=\(settings.gestures.windowResizeEnabled)",
-            "mouseWarpEnabled=\(settings.pointer.enabled)",
             "focusFeedback=\(settings.borders.focusFeedback.rawValue)",
             "workspaceBarEnabled=\(settings.workspaceBar.enabled)",
-            "hiddenBarEnabled=\(settings.hiddenBar.enabled)",
             "worldSeq=\(workspaceManager.worldSeq)",
             "monitors=\(workspaceManager.monitors.count)",
             "workspaces=\(workspaceManager.workspaces.count)",
@@ -311,8 +273,6 @@ extension WMController {
         serviceLifecycleManager.topologyInventory.beginPerformanceCapture()
         eventIntake.beginPerformanceCapture()
         mouseEventHandler.beginPerformanceCapture()
-        hiddenBarController.performance.begin()
-        SleepPreventionManager.shared.beginPerformanceCapture()
         AppAXContextRuntimeMetrics.shared.beginCapture(
             initialDepths: AppAXContextRegistry.aggregateRuntimeMailboxDepths()
         )
@@ -328,8 +288,6 @@ extension WMController {
             topology: serviceLifecycleManager.topologyInventory.performanceSnapshot(),
             intake: eventIntake.performanceSnapshot(),
             input: mouseEventHandler.performanceSnapshot(),
-            hiddenBar: hiddenBarController.performance.snapshot(),
-            sleep: SleepPreventionManager.shared.performanceSnapshot(),
             ax: AppAXContextRuntimeMetrics.shared.snapshot(),
             pidBuffer: axManager.pidBufferRuntimeSnapshot(),
             focus: intentLedger.managedFocusRetryRuntimeSnapshot(),
@@ -343,8 +301,6 @@ extension WMController {
             topology: serviceLifecycleManager.topologyInventory.endPerformanceCapture(),
             intake: eventIntake.endPerformanceCapture(),
             input: mouseEventHandler.endPerformanceCapture(),
-            hiddenBar: hiddenBarController.performance.end(),
-            sleep: SleepPreventionManager.shared.endPerformanceCapture(),
             ax: endAXRuntimeCapture(),
             pidBuffer: endPIDBufferRuntimeCapture(),
             focus: endFocusRuntimeCapture(),

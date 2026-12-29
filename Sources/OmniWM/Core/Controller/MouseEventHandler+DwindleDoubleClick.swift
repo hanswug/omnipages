@@ -36,18 +36,11 @@ extension MouseEventHandler {
 
     func handleDwindleDoubleClick(at location: CGPoint, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
         guard let controller,
-              let hit = dwindlePressHit(at: location, in: workspaceId), let zone = hit.zone,
-              topmostWindowIdProvider(location) == hit.token.windowId
+              let hit = dwindlePressHit(at: location, in: workspaceId), hit.zone == .titleBar,
+              topmostWindowIdProvider(location) == hit.token.windowId,
+              isTitleBarDoubleClick(on: hit.token, at: location),
+              controller.dwindleLayoutHandler.toggleFullscreen(for: hit.token, in: workspaceId)
         else { return false }
-        switch zone {
-        case .titleBar:
-            guard isTitleBarDoubleClick(on: hit.token, at: location),
-                  controller.dwindleLayoutHandler.toggleFullscreen(for: hit.token, in: workspaceId)
-            else { return false }
-        case let .edge(edge):
-            guard controller.dwindleLayoutHandler.toggleEdgeExpansion(for: hit.token, edge: edge, in: workspaceId)
-            else { return false }
-        }
         clearNativeTitleBarDrag()
         controller.noteUserAction()
         tapInputs.capturedInteractionButton = .left

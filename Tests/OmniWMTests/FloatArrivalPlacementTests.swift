@@ -76,7 +76,7 @@ final class FloatArrivalPlacementTests: XCTestCase {
         XCTAssertTrue(workingFrame.contains(stored))
     }
 
-    func testOmniHWsSettingsWindowArrivingOverTheTopIsCentered() throws {
+    func testOmniPagessSettingsWindowArrivingOverTheTopIsCentered() throws {
         let fixture = try HostedSettingsWindowFixture()
         defer { fixture.close() }
         let window = fixture.makeWindow()
@@ -96,7 +96,7 @@ final class FloatArrivalPlacementTests: XCTestCase {
         XCTAssertEqual(window.frame, expected)
     }
 
-    func testOmniHWsSettingsWindowInsideTheAreaStaysUnlessTheToggleIsOn() throws {
+    func testOmniPagessSettingsWindowInsideTheAreaStaysUnlessTheToggleIsOn() throws {
         for centersEvery in [false, true] {
             let fixture = try HostedSettingsWindowFixture()
             defer { fixture.close() }

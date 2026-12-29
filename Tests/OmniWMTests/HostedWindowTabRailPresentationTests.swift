@@ -14,7 +14,7 @@ final class HostedWindowTabRailPresentationTests: XCTestCase {
             let entries = try [fixture.add(fixture.notes), fixture.add(fixture.timer)]
             let info = try groupedRail(entries, fixture: fixture)
             let view = TabRailView(
-                frame: fixture.management.sourceMonitor.visibleFrame,
+                frame: fixture.hosted.monitor.visibleFrame,
                 motionPolicy: fixture.controller.motionPolicy, appInfoCache: fixture.controller.appInfoCache
             )
             view.update(tabs: info.tabs, activeVisualIndex: info.activeVisualIndex, style: .appIcons)
@@ -40,7 +40,7 @@ final class HostedWindowTabRailPresentationTests: XCTestCase {
             defer { fixture.close() }
             let entries = try [fixture.add(fixture.notes), fixture.add(fixture.timer)]
             let info = try groupedRail(entries, fixture: fixture)
-            let frame = fixture.management.sourceMonitor.visibleFrame
+            let frame = fixture.hosted.monitor.visibleFrame
             let view = TabBarView(
                 frame: CGRect(x: 0, y: 0, width: frame.width, height: TabBarMetrics.height),
                 appInfoCache: fixture.controller.appInfoCache
@@ -101,7 +101,7 @@ final class HostedWindowTabRailPresentationTests: XCTestCase {
             let entries = try [fixture.add(fixture.notes), fixture.add(fixture.timer)]
             _ = try groupedRail(entries, fixture: fixture)
             let controller = fixture.controller
-            let monitor = controller.layoutRefreshController.shownSnapshot(on: fixture.management.sourceMonitor)
+            let monitor = controller.layoutRefreshController.shownSnapshot(on: fixture.hosted.monitor)
 
             for mode in TabRailMode.allCases {
                 controller.setTabRailMode(mode)
@@ -158,9 +158,9 @@ final class HostedWindowTabRailPresentationTests: XCTestCase {
                 for entry in entries {
                     _ = engine.addWindow(token: entry.token, to: workspace, activeWindowFrame: nil)
                 }
-                _ = engine.calculateLayout(for: workspace, screen: fixture.management.sourceMonitor.visibleFrame)
+                _ = engine.calculateLayout(for: workspace, screen: fixture.hosted.monitor.visibleFrame)
                 XCTAssertTrue(engine.groupWindow(direction: .left, in: workspace))
-                _ = engine.calculateLayout(for: workspace, screen: fixture.management.sourceMonitor.visibleFrame)
+                _ = engine.calculateLayout(for: workspace, screen: fixture.hosted.monitor.visibleFrame)
             }
             return try XCTUnwrap(fixture.controller.dwindleLayoutHandler.desiredTabRailInfos().first)
         }

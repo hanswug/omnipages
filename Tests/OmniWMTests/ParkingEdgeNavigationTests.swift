@@ -189,7 +189,6 @@ final class ParkingEdgeNavigationTests: XCTestCase {
         )
         defer { controller.layoutRefreshController.resetState() }
         controller.settings.niri.infiniteLoop = true
-        controller.settings.niri.centerFocusedColumn = .never
         controller.motionPolicy.animationsEnabled = false
         let monitors = (0 ..< 2).map { index in
             let displayId = CGDirectDisplayID(987_100 + index)

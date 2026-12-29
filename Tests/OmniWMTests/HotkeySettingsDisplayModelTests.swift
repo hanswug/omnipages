@@ -26,19 +26,6 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
         }
     }
 
-    func testSearchFindsWindowMarkActionsAndTheyDefaultUnassigned() throws {
-        let ids = ["setWindowMark", "removeWindowMark"]
-        let bindings = HotkeyBindingRegistry.defaults().filter { ids.contains($0.id) }
-
-        XCTAssertEqual(Set(searchIDs("mark", bindings: bindings)), Set(ids))
-        XCTAssertEqual(bindings.count, ids.count)
-        XCTAssertTrue(bindings.allSatisfy(\.binding.isUnassigned))
-        XCTAssertEqual(
-            Set(bindings.map(\.command.displayName)),
-            Set(["Set Mark on Focused Window", "Remove Mark from Focused Window"])
-        )
-    }
-
     func testSearchFindsAdvancedCommandByConfiguredShortcut() throws {
         let shortcut = try XCTUnwrap(KeySymbolMapper.fromHumanReadable("Hyper+Minus"))
         let binding = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(
@@ -78,13 +65,13 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
 
     func testSearchGroupsPresentationBindings() throws {
         let defaults = HotkeyBindingRegistry.defaults()
-        let next = try XCTUnwrap(defaults.first { $0.command == .paletteShortcut(.nextResult) })
-        let switchDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
-        let bindings = [next, switchDisplay]
+        let nextDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
+        let previousDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.previousDisplay) })
+        let bindings = [nextDisplay, previousDisplay]
         let shortcuts = PresentationShortcuts.defaults
 
         let groups = HotkeySettingsDisplayModel.search("", bindings: bindings, presentationShortcuts: shortcuts)
-        XCTAssertEqual(groups.map(\.category), [.commandPalette, .overview])
+        XCTAssertEqual(groups.map(\.category), [.overview])
         XCTAssertEqual(groups.flatMap(\.bindings), bindings)
     }
 
@@ -92,28 +79,29 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
     func testRecordingPresentationBindingKeepsGlobalAndOtherSurfaceBindings() throws {
         let settings = InputControllerTestSupport.controller(for: self).settings
         let defaults = HotkeyBindingRegistry.defaults()
-        let setMark = try XCTUnwrap(defaults.first { $0.command == .paletteShortcut(.nextResult) })
-        let removeMark = try XCTUnwrap(defaults.first { $0.command == .paletteShortcut(.previousResult) })
-        let switchDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
+        let firstOverview = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
+        let secondOverview = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.previousDisplay) })
         let openPalette = try XCTUnwrap(defaults.first { $0.command == .openCommandPalette })
 
-        let markSpec = try XCTUnwrap(ActionCatalog.spec(for: setMark.command))
-        let shared = HotkeyTrigger.chord(markSpec.defaultBinding)
-        settings.hotkeyBindings = [setMark, removeMark, switchDisplay, openPalette]
-        settings.updateTrigger(for: switchDisplay.id, newTrigger: shared)
+        let spec = try XCTUnwrap(ActionCatalog.spec(for: firstOverview.command))
+        let shared = HotkeyTrigger.chord(spec.defaultBinding)
+        settings.hotkeyBindings = [firstOverview, secondOverview, openPalette]
         settings.updateTrigger(for: openPalette.id, newTrigger: shared)
 
-        guard case let .conflict(alert) = HotkeyBindingEditor.capture(shared, for: removeMark.id, settings: settings)
+        guard case let .conflict(alert) = HotkeyBindingEditor.capture(
+            shared,
+            for: secondOverview.id,
+            settings: settings
+        )
         else {
-            return XCTFail("Expected Replace for a chord shared by two palette actions")
+            return XCTFail("Expected Replace for a chord shared by two overview actions")
         }
-        XCTAssertEqual(alert.conflictingCommands, [setMark.command.displayName])
+        XCTAssertEqual(alert.conflictingCommands, [firstOverview.command.displayName])
         HotkeyBindingEditor.applyConflictResolution(alert, settings: settings)
 
         let saved = Dictionary(uniqueKeysWithValues: settings.hotkeyBindings.map { ($0.id, $0.binding) })
-        XCTAssertEqual(saved[setMark.id], HotkeyTrigger.unassigned)
-        XCTAssertEqual(saved[removeMark.id], shared)
-        XCTAssertEqual(saved[switchDisplay.id], shared)
+        XCTAssertEqual(saved[firstOverview.id], HotkeyTrigger.unassigned)
+        XCTAssertEqual(saved[secondOverview.id], shared)
         XCTAssertEqual(saved[openPalette.id], shared)
     }
 
@@ -152,40 +140,170 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
         XCTAssertTrue(groups.isEmpty)
     }
 
-    func testScriptSearchFindsTheDeclaredChordArgumentsAndCurrentLine() async throws {
-        let loader = ConfigScriptLoader()
-        let prefix = ["local wm = omniwm"]
-        let increase = "+12%"
-        let decrease = "-12%"
-        let grow = "Control+Option+J"
-        let shrink = "Control+Option+K"
-        let command = "set-container-primary-span"
-        let declarations = [
-            "wm.keymap.set('\(grow)', wm.cmd.setContainerPrimarySpan('\(increase)'))",
-            "wm.keymap.set('\(shrink)', wm.cmd.setContainerPrimarySpan('\(decrease)'))"
+    func testFilterPillsClassifyDefaultsChangedClearedCustomAndPresentationDefault() throws {
+        let customChord = KeyBinding(keyCode: UInt32(kVK_F19), modifiers: UInt32(optionKey | shiftKey))
+        let visibleDefaults = HotkeySettingsDisplayModel.search("", bindings: HotkeyBindingRegistry.defaults())
+            .flatMap(\.bindings)
+        let assignedDefaults = visibleDefaults.filter {
+            if case .chord = $0.binding { return $0.binding != .chord(customChord) }
+            return false
+        }
+        XCTAssertGreaterThanOrEqual(assignedDefaults.count, 3)
+
+        let keptDefault = assignedDefaults[0]
+        let changedDefault = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(
+            id: assignedDefaults[1].id,
+            binding: customChord
+        ))
+        let clearedDefault = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(
+            id: assignedDefaults[2].id,
+            binding: .unassigned
+        ))
+        let customAssigned = HotkeyBinding(
+            id: "custom-assigned-binding",
+            command: .focusNavigation(.previous),
+            trigger: .chord(KeyBinding(keyCode: UInt32(kVK_F18), modifiers: UInt32(optionKey)))
+        )
+        let customUnassigned = HotkeyBinding(
+            id: "custom-unassigned-binding",
+            command: .focusNavigation(.previous),
+            trigger: .unassigned
+        )
+        let presentationDefault = try XCTUnwrap(
+            visibleDefaults.first { $0.binding == .presentationDefault }
+        )
+
+        let bindings = [
+            keptDefault,
+            changedDefault,
+            clearedDefault,
+            customAssigned,
+            customUnassigned,
+            presentationDefault
         ]
-        func evaluate(_ lines: [String]) async throws -> [ConfigScriptBinding] {
-            try await loader.evaluate(
-                Data(lines.joined(separator: "\n").utf8),
-                hyperMask: HyperKeyModifiers.default.carbonMask
-            ).bindings
-        }
-        let rows = try await evaluate(prefix + declarations)
-        let first = try XCTUnwrap(rows.first)
-        let location = "init.luau:\(prefix.count + 1)"
-        for term in [grow.uppercased(), increase, location] {
-            XCTAssertEqual(HotkeySettingsDisplayModel.search(term, scriptBindings: rows), [first], term)
-        }
-        XCTAssertEqual(HotkeySettingsDisplayModel.search(command, scriptBindings: rows), rows)
-        XCTAssertEqual(HotkeySettingsDisplayModel.search(" ", scriptBindings: rows), rows)
-        XCTAssertTrue(HotkeySettingsDisplayModel.search(command, bindings: []).isEmpty)
-        let shifted = try await evaluate(prefix + [""] + declarations)
-        XCTAssertEqual(shifted.map(\.chord), rows.map(\.chord))
-        XCTAssertTrue(HotkeySettingsDisplayModel.search(location, scriptBindings: shifted).isEmpty)
+
+        XCTAssertEqual(
+            Set(searchIDs("", bindings: bindings, filter: .all)),
+            Set(bindings.map(\.id))
+        )
+        XCTAssertEqual(
+            Set(searchIDs("", bindings: bindings, filter: .assigned)),
+            Set([keptDefault.id, changedDefault.id, customAssigned.id, presentationDefault.id])
+        )
+        XCTAssertEqual(
+            Set(searchIDs("", bindings: bindings, filter: .assignedByMe)),
+            Set([changedDefault.id, customAssigned.id])
+        )
+        XCTAssertEqual(
+            Set(searchIDs("", bindings: bindings, filter: .unassigned)),
+            Set([clearedDefault.id, customUnassigned.id])
+        )
     }
 
-    private func searchIDs(_ query: String, bindings: [HotkeyBinding]) -> [String] {
-        HotkeySettingsDisplayModel.search(query, bindings: bindings)
-            .flatMap(\.bindings).map(\.id)
+    func testFilterByPressedKeyAloneMatchesChordsAndPresentationDefaults() throws {
+        let chord = KeyBinding(keyCode: UInt32(kVK_F18), modifiers: UInt32(optionKey))
+        let otherChord = KeyBinding(keyCode: UInt32(kVK_F19), modifiers: UInt32(optionKey))
+        let matching = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(id: "move.left", binding: chord))
+        let nonMatching = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(id: "moveColumn.left", binding: otherChord))
+        let unassigned = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(id: "moveColumn.right", binding: .unassigned))
+        let presentation = try XCTUnwrap(
+            HotkeyBindingRegistry.defaults().first { $0.command == .overviewShortcut(.nextDisplay) }
+        )
+        let presentationChord = try XCTUnwrap(ActionCatalog.spec(for: presentation.command)?.defaultBinding)
+        let bindings = [matching, nonMatching, unassigned, presentation]
+
+        XCTAssertEqual(
+            searchIDs("", bindings: bindings, presentationShortcuts: .defaults, trigger: .chord(chord)),
+            [matching.id]
+        )
+        XCTAssertEqual(
+            searchIDs("", bindings: bindings, presentationShortcuts: .defaults, trigger: .chord(presentationChord)),
+            [presentation.id]
+        )
+    }
+
+    func testFilterCombinesKeyTextAndPillWithAnd() throws {
+        let sharedChord = KeyBinding(keyCode: UInt32(kVK_F18), modifiers: UInt32(optionKey))
+        let changedMatch = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(id: "move.left", binding: sharedChord))
+        let changedOtherText = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(
+            id: "resizeContainerPrimarySpan.grow",
+            binding: sharedChord
+        ))
+        let visibleDefaults = HotkeySettingsDisplayModel.search("", bindings: HotkeyBindingRegistry.defaults())
+            .flatMap(\.bindings)
+        let keptDefault = try XCTUnwrap(visibleDefaults.first {
+            if case .chord = $0.binding { return $0.id != changedMatch.id && $0.id != changedOtherText.id }
+            return false
+        })
+        let bindings = [changedMatch, changedOtherText, keptDefault]
+
+        XCTAssertEqual(
+            searchIDs("left", bindings: bindings, filter: .assignedByMe, trigger: .chord(sharedChord)),
+            [changedMatch.id]
+        )
+        XCTAssertEqual(
+            searchIDs("increase", bindings: bindings, filter: .assignedByMe, trigger: .chord(sharedChord)),
+            [changedOtherText.id]
+        )
+        XCTAssertTrue(
+            searchIDs("left", bindings: bindings, filter: .unassigned, trigger: .chord(sharedChord)).isEmpty
+        )
+        XCTAssertTrue(
+            searchIDs(
+                keptDefault.command.displayName,
+                bindings: bindings,
+                filter: .assignedByMe,
+                trigger: keptDefault.binding
+            ).isEmpty
+        )
+    }
+
+    func testFilterByEitherSidePressMatchesLeftOnlyChord() throws {
+        let leftOnly = KeyBinding(keyCode: UInt32(kVK_F18), modifiers: UInt32(optionKey)).settingSide(.left)
+        let rightOnly = KeyBinding(keyCode: UInt32(kVK_F18), modifiers: UInt32(optionKey)).settingSide(.right)
+        let eitherPress = KeyBinding(keyCode: UInt32(kVK_F18), modifiers: UInt32(optionKey))
+        let leftBinding = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(id: "move.left", binding: leftOnly))
+        let rightBinding = try XCTUnwrap(HotkeyBindingRegistry.makeBinding(id: "moveColumn.left", binding: rightOnly))
+        let bindings = [leftBinding, rightBinding]
+
+        XCTAssertEqual(
+            Set(searchIDs("", bindings: bindings, trigger: .chord(eitherPress))),
+            Set([leftBinding.id, rightBinding.id])
+        )
+        XCTAssertEqual(
+            searchIDs("", bindings: bindings, trigger: .chord(leftOnly)),
+            [leftBinding.id]
+        )
+    }
+
+    func testAllWithNoFilterMatchesDefaultSearchOutput() {
+        let bindings = HotkeyBindingRegistry.defaults()
+        let baseline = HotkeySettingsDisplayModel.search("", bindings: bindings, presentationShortcuts: .defaults)
+        let explicit = HotkeySettingsDisplayModel.search(
+            "",
+            bindings: bindings,
+            presentationShortcuts: .defaults,
+            filter: .all,
+            trigger: nil
+        )
+        XCTAssertEqual(explicit.map(\.category), baseline.map(\.category))
+        XCTAssertEqual(explicit.map { $0.bindings.map(\.id) }, baseline.map { $0.bindings.map(\.id) })
+    }
+
+    private func searchIDs(
+        _ query: String,
+        bindings: [HotkeyBinding],
+        presentationShortcuts: PresentationShortcuts? = nil,
+        filter: HotkeySettingsDisplayModel.Filter = .all,
+        trigger: HotkeyTrigger? = nil
+    ) -> [String] {
+        HotkeySettingsDisplayModel.search(
+            query,
+            bindings: bindings,
+            presentationShortcuts: presentationShortcuts,
+            filter: filter,
+            trigger: trigger
+        )
+        .flatMap(\.bindings).map(\.id)
     }
 }

@@ -43,6 +43,4 @@ enum CLIInvocation: Equatable {
 enum CLIShell: String, CaseIterable, Equatable {
     case zsh
     case bash
-    case fish
-    case nu
 }

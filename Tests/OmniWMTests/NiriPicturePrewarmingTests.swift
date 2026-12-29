@@ -210,7 +210,7 @@ final class NiriPicturePrewarmingTests: XCTestCase {
         XCTAssertEqual(log.tokens, [token])
     }
 
-    func testFractionalLandingWaitsForTheSubmittedFrameEvenAfterRetargeting() {
+    func testFractionalLandingWaitsForTheSubmittedFrame() {
         let log = CaptureLog()
         let presenter = presenter(log)
         let frame = display.insetBy(dx: 0, dy: 1.5)
@@ -221,12 +221,7 @@ final class NiriPicturePrewarmingTests: XCTestCase {
         presenter.reconcile(landing)
         XCTAssertEqual(presenter.pendingCaptures[token]?.targetFrame, change.applicationFrame)
 
-        var moved = LayoutFrameChange(token: token, frame: frame.offsetBy(dx: 0, dy: -1), forceApply: false)
-        moved.settledColumnAxis = .vertical
-        presenter.updatePendingCapture(for: moved, in: workspaceId)
         presenter.frameApplicationEnded(token: token, targetFrame: change.applicationFrame)
-        XCTAssertTrue(log.tokens.isEmpty)
-        presenter.frameApplicationEnded(token: token, targetFrame: moved.applicationFrame)
         XCTAssertEqual(log.tokens, [token])
         XCTAssertNil(presenter.pendingCaptures[token])
     }
@@ -373,35 +368,40 @@ final class NiriPicturePrewarmingTests: XCTestCase {
         }
     }
 
-    func testTurningSharedEdgePreviewsOffDestroysTheirSpareSurfaces() {
+    func testDeactivatingPortraitWorkspaceDestroysItsSpareSurfaces() {
         let factory = SurfaceFactory()
         let presenter = presenter(factory)
         let warm = [token: display.size, WindowToken(pid: token.pid, windowId: token.windowId + 1): display.size]
-        presenter.reconcile(sharedEdgePlan(warm: warm, previews: true))
+        presenter.reconcile(plan(warm: warm))
         XCTAssertEqual(presenter.spareSurfaces.count, warm.count)
-        presenter.reconcile(sharedEdgePlan(warm: warm, previews: false))
+        var inactive = plan(warm: warm)
+        inactive.isActiveWorkspace = false
+        presenter.reconcile(inactive)
         XCTAssertTrue(presenter.spareSurfaces.isEmpty)
         XCTAssertEqual(factory.made.filter(\.destroyed).count, warm.count)
     }
 
-    func testTurningSharedEdgePreviewsOffKeepsSparesAPortraitWorkspaceStillWarms() {
+    func testDeactivatingOnePortraitWorkspaceKeepsSparesAnotherStillWarms() {
         let factory = SurfaceFactory()
         let presenter = presenter(factory)
-        let portraitWarm = [WindowToken(pid: token.pid, windowId: token.windowId + 1): display.size]
-        let landscapeWarm = [token: display.size]
-        presenter.reconcile(plan(warm: portraitWarm, workspace: WorkspaceDescriptor.ID()))
-        presenter.reconcile(sharedEdgePlan(warm: landscapeWarm, previews: true))
-        XCTAssertEqual(presenter.spareSurfaces.count, portraitWarm.count + landscapeWarm.count)
-        presenter.reconcile(sharedEdgePlan(warm: landscapeWarm, previews: false))
-        XCTAssertEqual(presenter.spareSurfaces.count, portraitWarm.count)
-        XCTAssertEqual(factory.made.filter(\.destroyed).count, landscapeWarm.count)
+        let keptWorkspace = WorkspaceDescriptor.ID()
+        let keptWarm = [WindowToken(pid: token.pid, windowId: token.windowId + 1): display.size]
+        let deactivatedWarm = [token: display.size]
+        presenter.reconcile(plan(warm: keptWarm, workspace: keptWorkspace))
+        presenter.reconcile(plan(warm: deactivatedWarm))
+        XCTAssertEqual(presenter.spareSurfaces.count, keptWarm.count + deactivatedWarm.count)
+        var inactive = plan(warm: deactivatedWarm)
+        inactive.isActiveWorkspace = false
+        presenter.reconcile(inactive)
+        XCTAssertEqual(presenter.spareSurfaces.count, keptWarm.count)
+        XCTAssertEqual(factory.made.filter(\.destroyed).count, deactivatedWarm.count)
     }
 
     func testLeavingAWorkspaceDestroysItsSpareSurfaces() {
         let factory = SurfaceFactory()
         let presenter = presenter(factory)
         let warm = [token: display.size]
-        presenter.reconcile(sharedEdgePlan(warm: warm, previews: true))
+        presenter.reconcile(plan(warm: warm))
         XCTAssertEqual(presenter.spareSurfaces.count, warm.count)
         presenter.retainWorkspaces([])
         XCTAssertTrue(presenter.spareSurfaces.isEmpty)
@@ -421,12 +421,6 @@ final class NiriPicturePrewarmingTests: XCTestCase {
 
     private func presenter(_ factory: SurfaceFactory) -> NiriEdgePictures {
         NiriEdgePictures(capture: CaptureLog().capture, makeSurface: factory.make, activate: { _, _ in })
-    }
-
-    private func sharedEdgePlan(warm: [WindowToken: CGSize], previews: Bool) -> WorkspaceLayoutPlan {
-        var plan = plan(warm: warm, orientation: .horizontal)
-        plan.diff.showsSharedEdgePreviews = previews
-        return plan
     }
 
     private func presenter(_ log: CaptureLog, surface: Surface = Surface()) -> NiriEdgePictures {
@@ -489,22 +483,14 @@ extension NiriPicturePrewarmingTests {
 
         presenter.frameApplicationEnded(token: token, targetFrame: previousFrame)
         XCTAssertTrue(log.tokens.isEmpty)
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: workspaceId))
         presenter.frameApplicationEnded(token: token, targetFrame: currentFrame)
         XCTAssertEqual(log.tokens, [token])
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: workspaceId))
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: WorkspaceDescriptor.ID()))
         try XCTUnwrap(log.completions.first)(image())
         XCTAssertEqual(presenter.readyTokens, [token])
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: workspaceId))
 
         presenter.handleMemoryPressure(true)
         presenter.handleMemoryPressure(false)
         XCTAssertTrue(presenter.readyTokens.isEmpty)
-        XCTAssertTrue(presenter.requiresFullCarryDraw(in: workspaceId))
-        presenter.reconcile(landing)
-        presenter.frameApplicationEnded(token: token, targetFrame: currentFrame, applied: false)
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: workspaceId))
     }
 
     func testSettledCarryWaitsForAnEdgePictureUntilItRetires() throws {
@@ -514,46 +500,10 @@ extension NiriPicturePrewarmingTests {
         let warm = [token: display.size]
         presenter.reconcile(plan(warm: warm))
         try XCTUnwrap(log.completions.first)(image())
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: workspaceId))
 
         presenter.reconcile(plan(warm: warm, pictured: true))
         XCTAssertNotNil(surface.image)
-        XCTAssertTrue(presenter.requiresFullCarryDraw(in: workspaceId))
         presenter.reconcile(plan(warm: warm))
         XCTAssertTrue(surface.hidden)
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: workspaceId))
-    }
-
-    func testCarriedCaptureRetargetsOnlyAnEligiblePendingWindowInItsWorkspace() {
-        let log = CaptureLog()
-        let presenter = NiriEdgePictures(
-            capture: log.capture, makeSurface: { Surface() }, isCaptureEligible: { _ in log.eligible },
-            activate: { _, _ in }
-        )
-        let otherWorkspace = WorkspaceDescriptor.ID()
-        var landing = plan(warm: [token: display.size])
-        let change = LayoutFrameChange(token: token, frame: pictureFrame, forceApply: false)
-        landing.diff.frameChanges = [.init(token: token, frame: display, forceApply: false)]
-        presenter.reconcile(landing)
-        presenter.updatePendingCapture(for: change, in: otherWorkspace)
-        let otherWindow = WindowToken(pid: token.pid, windowId: token.windowId + 1)
-        presenter.updatePendingCapture(
-            for: .init(token: otherWindow, frame: pictureFrame, components: .position, forceApply: false),
-            in: workspaceId
-        )
-        XCTAssertEqual(presenter.pendingCaptures[token]?.targetFrame, display)
-        XCTAssertNil(presenter.capturedPictures[otherWindow])
-        XCTAssertTrue(log.tokens.isEmpty)
-
-        var transferred = plan(warm: [token: display.size], workspace: otherWorkspace)
-        transferred.diff.frameChanges = [change]
-        presenter.reconcile(transferred)
-        XCTAssertTrue(presenter.requiresFullCarryDraw(in: workspaceId))
-        XCTAssertFalse(presenter.requiresFullCarryDraw(in: otherWorkspace))
-
-        log.eligible = false
-        presenter.updatePendingCapture(for: change, in: otherWorkspace)
-        XCTAssertNil(presenter.pendingCaptures[token])
-        XCTAssertTrue(log.tokens.isEmpty)
     }
 }

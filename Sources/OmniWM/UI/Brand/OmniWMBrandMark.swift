@@ -6,8 +6,32 @@ import AppKit
 @MainActor
 enum OmniWMBrandMark {
     private static let statusTemplateSource = resourceImage(named: "OmniWMStatusTemplate", isTemplate: true)
-    private static let launchLockup = resourceImage(named: "OmniWMLaunchLockup", isTemplate: false)
     private static var statusTemplates: [CGFloat: NSImage] = [:]
+
+    // Scripts/generate-icons.swift owns these; `make icons` writes pageRGB.
+    static let pageRGB: UInt32 = 0x6D7CFF
+    static let tileRGB: UInt32 = 0x262627
+    static let neighbourStrength: CGFloat = 0.38
+
+    static func color(_ rgb: UInt32) -> CGColor {
+        CGColor(
+            srgbRed: CGFloat((rgb >> 16) & 0xFF) / 255,
+            green: CGFloat((rgb >> 8) & 0xFF) / 255,
+            blue: CGFloat(rgb & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+
+    // 1 is the page in front, 0 a neighbour dimmed toward the tile.
+    static func pageColor(presence: CGFloat) -> CGColor {
+        let strength = neighbourStrength + (1 - neighbourStrength) * min(1, max(0, presence))
+        func channel(_ shift: UInt32) -> CGFloat {
+            let page = CGFloat((pageRGB >> shift) & 0xFF)
+            let tile = CGFloat((tileRGB >> shift) & 0xFF)
+            return (tile + (page - tile) * strength) / 255
+        }
+        return CGColor(srgbRed: channel(16), green: channel(8), blue: channel(0), alpha: 1)
+    }
 
     static func statusItemImage(pointSize: CGFloat) -> NSImage {
         let template: NSImage
@@ -80,17 +104,6 @@ enum OmniWMBrandMark {
         }
         image.isTemplate = false
         return image
-    }
-
-    static var launchLockupImage: NSImage {
-        guard let image = launchLockup.copy() as? NSImage else {
-            fatalError("Unable to copy bundled brand resource OmniWMLaunchLockup.pdf")
-        }
-        return image
-    }
-
-    static var launchLockupAspect: CGFloat {
-        launchLockup.size.width / launchLockup.size.height
     }
 
     private static func resourceImage(named name: String, isTemplate: Bool) -> NSImage {

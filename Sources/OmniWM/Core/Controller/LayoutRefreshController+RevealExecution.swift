@@ -16,7 +16,7 @@ extension LayoutRefreshController {
         guard let controller else { return false }
         guard let hiddenState = controller.workspaceManager.hiddenState(for: entry.token) else {
             if entry.target.hostedMetadata != nil {
-                return controller.shellAppWindowManager.setHidden(false, for: entry.token)
+                return controller.settingsWindowManager.setHidden(false, for: entry.token)
             }
             if controller.axManager.pendingParkWindowIds.contains(entry.windowId),
                let frame = fastFrame(for: entry.token, axRef: entry.axRef)
@@ -135,8 +135,8 @@ extension LayoutRefreshController {
         controller: WMController
     ) -> Bool {
         guard let axRef = reveal.entry.axRef else {
-            guard controller.shellAppWindowManager.setFrame(frame, for: reveal.entry.token),
-                  controller.shellAppWindowManager.setHidden(false, for: reveal.entry.token)
+            guard controller.settingsWindowManager.setFrame(frame, for: reveal.entry.token),
+                  controller.settingsWindowManager.setHidden(false, for: reveal.entry.token)
             else { return false }
             prepareImmediateReveal(reveal, controller: controller)
             completeImmediateReveal(reveal, controller: controller)

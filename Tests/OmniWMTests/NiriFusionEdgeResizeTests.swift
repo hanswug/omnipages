@@ -841,8 +841,6 @@ final class NiriFusionEdgeResizeTests: NiriInteractionTestCase {
                 at: point, modifiers: .maskAlternate, windowIdUnderPointer: token.windowId
             ))
             let isResizePress = index != 2 && index != 3
-            XCTAssertFalse(fixture.handler.state.isMoving)
-            XCTAssertNil(fixture.engine.interactiveMove)
             XCTAssertNil(fixture.handler.tapInputs.capturedInteractionButton)
             XCTAssertEqual(fixture.handler.state.nativeTitleBarDrag?.token, token)
             if isResizePress {
@@ -1211,8 +1209,6 @@ final class NiriFusionEdgeResizeTests: NiriInteractionTestCase {
             modifiers: .maskAlternate,
             windowIdUnderPointer: pressed.windowId
         )
-
-        XCTAssertFalse(fixture.handler.state.isMoving)
     }
 
     func testACentredWidthDragAtTheScreenEdgeGrowsAwayFromIt() throws {
@@ -1259,14 +1255,12 @@ final class NiriFusionEdgeResizeTests: NiriInteractionTestCase {
             modifiers: .maskAlternate,
             windowIdUnderPointer: pressed.windowId
         ))
-        XCTAssertFalse(fixture.handler.state.isMoving)
 
         _ = fixture.handler.dispatchMouseDown(
             at: frame.center,
             modifiers: .maskAlternate,
             windowIdUnderPointer: pressed.windowId
         )
-        XCTAssertFalse(fixture.handler.state.isMoving)
     }
 
     @discardableResult
@@ -1352,7 +1346,6 @@ final class NiriFusionEdgeResizeTests: NiriInteractionTestCase {
             hasNotch: false,
             name: "Niri Live Edge Resize"
         )
-        controller.settings.niri.edgePeekPercent = 0
         controller.settings.workspaces.configurations = [
             WorkspaceConfiguration(
                 name: "1",
@@ -1369,7 +1362,6 @@ final class NiriFusionEdgeResizeTests: NiriInteractionTestCase {
             _ = WindowAdmissionTestSupport.track(token, in: workspaceId, controller: controller)
         }
         controller.enableNiriLayout()
-        controller.updateNiriConfig(edgePeekShare: controller.edgePeekShare)
         controller.mouseEventHandler.topmostWindowIdProvider = { _ in nil }
         let engine = try XCTUnwrap(controller.niriEngine)
         let first = engine.addWindow(token: tokens[0], to: workspaceId, afterSelection: nil)

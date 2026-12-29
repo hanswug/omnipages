@@ -14,7 +14,6 @@ extension MouseEventHandler {
     struct PressedStrip {
         let workspaceId: WorkspaceDescriptor.ID
         let layoutKind: ActiveLayoutKind
-        let hasEdgePeeks: Bool
         var doubleClick = FusionDoubleClickLookup.pending
     }
 
@@ -25,8 +24,7 @@ extension MouseEventHandler {
         let layoutKind = controller.workspaceManager.activeLayoutKind(for: workspaceId)
         return PressedStrip(
             workspaceId: workspaceId,
-            layoutKind: layoutKind,
-            hasEdgePeeks: layoutKind == .niri && controller.niriEngine?.edgePeeksPossible == true
+            layoutKind: layoutKind
         )
     }
 
@@ -44,8 +42,6 @@ extension MouseEventHandler {
         if shouldBlockOwnWindowInput(at: location) {
             return false
         }
-        guard !state.isMoving, !state.isResizing else { return false }
-
         guard var strip = strip ?? pressedStrip(at: location) else { return false }
         let nativeDwindleResize = keepsNativeDwindleResizePress(
             at: location, modifiers: modifiers, button: button, in: &strip, windowId: windowIdUnderPointer
@@ -55,7 +51,6 @@ extension MouseEventHandler {
            modifiers.isDisjoint(with: Self.relevantModifierFlags) || nativeDwindleResize
            || strip.layoutKind == .niri
         {
-            holdEdgeResizeAtThePeek(at: location, modifiers: modifiers, in: strip)
             recordPointerFocusIntent(
                 at: location,
                 strip: strip,
@@ -119,16 +114,6 @@ extension MouseEventHandler {
             let token = exactToken
             state.nativeTitleBarDrag = .init(token: token)
         }
-    }
-
-    func resizeEdges(for location: CGPoint, in frame: CGRect) -> ResizeEdge {
-        var edges: ResizeEdge = location.x < frame.midX ? [.left] : [.right]
-        edges.insert(location.y < frame.midY ? .bottom : .top)
-        return edges
-    }
-
-    func shouldAcceptInteractionButton(_ button: MouseButton) -> Bool {
-        state.activeInteractionSource == nil || state.activeInteractionSource == .mouse(button)
     }
 
     func isCapturedInteraction(_ button: MouseButton) -> Bool {

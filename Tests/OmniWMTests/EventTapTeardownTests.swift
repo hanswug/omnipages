@@ -71,53 +71,15 @@ final class EventTapTeardownTests: XCTestCase {
     func testHotkeyStopInvalidatesTap() throws {
         let fixture = try makeFixture()
         let hotkeys = HotkeyCenter()
-        hotkeys.hyperTriggerTap = fixture.tap
-        hotkeys.hyperTriggerRunLoopSource = fixture.source
+        hotkeys.keyTap = fixture.tap
+        hotkeys.keyTapRunLoopSource = fixture.source
 
-        hotkeys.stopHyperTriggerTap()
+        hotkeys.stopKeyTap()
 
         XCTAssertFalse(CFMachPortIsValid(fixture.tap))
         XCTAssertFalse(CFRunLoopContainsSource(CFRunLoopGetMain(), fixture.source, .commonModes))
-        XCTAssertNil(hotkeys.hyperTriggerTap)
-        XCTAssertNil(hotkeys.hyperTriggerRunLoopSource)
-    }
-
-    func testHyperReleaseRestoresSessionFlagsBeforeTheNextCommand() throws {
-        let hotkeys = HotkeyCenter()
-        hotkeys.start()
-        defer { hotkeys.stop() }
-        let chord = try XCTUnwrap(HyperKeyModifiers.fromHumanReadable("Control+Option+Command"))
-        KeySymbolMapper.setHyperKeyModifiers(chord)
-        defer { KeySymbolMapper.setHyperKeyModifiers(.default) }
-        hotkeys.hyperTrigger = HyperTriggerStateMachine(trigger: .key(UInt32(kVK_F18)), capsLockRemapped: false)
-
-        func send(_ code: Int, down: Bool, flags: CGEventFlags = []) throws -> CGEvent? {
-            let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: down))
-            event.flags = flags
-            return hotkeys.handleHyperTriggerEvent(type: event.type, event: event)?.takeUnretainedValue()
-        }
-
-        XCTAssertNil(try send(kVK_F18, down: true))
-        XCTAssertNil(try send(kVK_F18, down: false))
-        for held: CGEventFlags in [[], .maskShift, .maskControl] {
-            XCTAssertNil(try send(kVK_F18, down: true))
-            let pressed = try XCTUnwrap(send(kVK_ANSI_7, down: true, flags: held))
-            let lifted = try XCTUnwrap(send(kVK_ANSI_7, down: false, flags: held))
-            XCTAssertEqual(pressed.flags, held.union([.maskControl, .maskAlternate, .maskCommand]))
-            XCTAssertEqual(lifted.flags, pressed.flags)
-
-            let release = try XCTUnwrap(send(kVK_F18, down: false, flags: held))
-            XCTAssertEqual(release.type, .flagsChanged)
-            XCTAssertEqual(release.flags, held)
-            let code = held.contains(.maskControl) ? kVK_Option : kVK_Control
-            XCTAssertEqual(release.getIntegerValueField(.keyboardEventKeycode), Int64(code))
-            XCTAssertNil(try send(kVK_F18, down: false))
-        }
-
-        XCTAssertNil(try send(kVK_F18, down: true))
-        XCTAssertNotNil(try send(kVK_ANSI_7, down: true))
-        XCTAssertEqual(try send(kVK_F18, down: false)?.type, .flagsChanged)
-        XCTAssertEqual(try send(kVK_ANSI_7, down: false)?.flags, [])
+        XCTAssertNil(hotkeys.keyTap)
+        XCTAssertNil(hotkeys.keyTapRunLoopSource)
     }
 
     func testUnstartedHotkeyDestructionOnMainActorCleansUpImmediately() throws {
@@ -158,8 +120,8 @@ final class EventTapTeardownTests: XCTestCase {
         owner.withLock { center in
             center?.stop()
             center?.stop()
-            XCTAssertNil(center?.hyperTriggerTap)
-            XCTAssertNil(center?.hyperTriggerRunLoopSource)
+            XCTAssertNil(center?.keyTap)
+            XCTAssertNil(center?.keyTapRunLoopSource)
         }
         XCTAssertFalse(CFMachPortIsValid(fixture.tap))
         XCTAssertFalse(CFRunLoopContainsSource(CFRunLoopGetMain(), fixture.source, .commonModes))
@@ -184,12 +146,12 @@ final class EventTapTeardownTests: XCTestCase {
         start: Bool = false
     ) -> Mutex<HotkeyCenter?> {
         let center = HotkeyCenter()
-        center.updateBindings([], systemHyperTrigger: .none)
+        center.updateBindings([])
         if start {
             center.start()
         }
-        center.hyperTriggerTap = fixture.tap
-        center.hyperTriggerRunLoopSource = fixture.source
+        center.keyTap = fixture.tap
+        center.keyTapRunLoopSource = fixture.source
         let witness = HotkeyDestructionWitness(record: destruction)
         center.onCommand = { [witness] _ in
             withExtendedLifetime(witness) {}

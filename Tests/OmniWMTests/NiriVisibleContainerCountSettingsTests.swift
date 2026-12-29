@@ -44,7 +44,6 @@ final class NiriVisibleContainerCountSettingsTests: XCTestCase {
         )
 
         XCTAssertEqual(fixture.controller.settings.niri.visibleContainerCount, globalCount)
-        XCTAssertFalse(fixture.controller.settings.niri.fitToVisibleContainerCount)
         XCTAssertEqual(fixture.engine.effectiveSettings(in: fixture.leftWorkspaceId).visibleContainerCount, count)
         XCTAssertEqual(fixture.engine.effectiveSettings(for: fixture.leftMonitor.id).visibleContainerCount, globalCount)
         XCTAssertEqual(
@@ -61,7 +60,6 @@ final class NiriVisibleContainerCountSettingsTests: XCTestCase {
         let fixture = try makeFixture { niri in
             niri.defaultContainerPrimarySpan = nil
             niri.visibleContainerCount = count
-            niri.fitToVisibleContainerCount = true
         }
         try showLeftWorkspace(fixture)
         fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.leftWorkspaceId) {
@@ -157,8 +155,6 @@ final class NiriVisibleContainerCountSettingsTests: XCTestCase {
         try makeFixture { niri in
             niri.defaultContainerPrimarySpan = nil
             niri.visibleContainerCount = 3
-            niri.fitToVisibleContainerCount = true
-            niri.shrinkToFit = true
         }
     }
 
@@ -300,7 +296,6 @@ final class NiriVisibleContainerCountSettingsTests: XCTestCase {
         )
         settings.animationsEnabled = false
         settings.niri.visibleContainerCount = 2
-        settings.niri.fitToVisibleContainerCount = false
         settings.workspaces.defaultLayoutType = .niri
         settings.workspaces.configurations = [
             WorkspaceConfiguration(

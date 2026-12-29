@@ -69,7 +69,7 @@ extension DwindleLayoutHandler {
     func cycleSize(forward: Bool) {
         guard let controller else { return }
         withDwindleContext(recordingHistory: true) { engine, wsId in
-            if engine.cycleSplitRatio(forward: forward, in: wsId) {
+            if engine.cycleSplitRatio(forward: forward, presets: dwindlePresets, in: wsId) {
                 recordLayoutOperation(.splitRatioChanged, in: wsId)
             }
             controller.layoutRefreshController.requestLayoutCommandRelayout(
@@ -78,20 +78,24 @@ extension DwindleLayoutHandler {
         }
     }
 
-    func toggleEdgeExpansion(for token: WindowToken, edge: ResizeEdge, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        guard let controller, let engine = controller.dwindleEngine,
-              controller.workspaceManager.activeLayoutKind(for: workspaceId) == .dwindle,
-              let monitor = controller.workspaceManager.monitor(for: workspaceId)
-        else { return false }
-        return controller.workspaceManager.withEngineMutationScope(in: workspaceId, source: .mouse) {
-            applyResolvedSettings(controller.resolvedDwindleSettings(for: monitor), to: engine)
-            let before = engine.layoutSnapshot(in: workspaceId)
-            defer { engine.recordLayoutChange(in: workspaceId, since: before) }
-            guard engine.toggleEdgeExpansion(for: token, edge: edge, in: workspaceId) else { return false }
-            recordLayoutOperation(.splitRatioChanged, in: workspaceId, source: .mouse)
-            controller.layoutRefreshController.requestLayoutCommandRelayout(affectedWorkspaceIds: [workspaceId])
-            return true
+    func cycleSpan(_ axis: DwindleOrientation, forward: Bool) -> Bool {
+        guard let controller else { return false }
+        var changed = false
+        withDwindleContext(recordingHistory: true) { engine, wsId in
+            changed = engine.cycleSplitRatio(forward: forward, presets: dwindlePresets, along: axis, in: wsId)
+            guard changed else { return }
+            recordLayoutOperation(.splitRatioChanged, in: wsId)
+            controller.layoutRefreshController.requestLayoutCommandRelayout(affectedWorkspaceIds: [wsId])
         }
+        return changed
+    }
+
+    func stepSpan(_ axis: DwindleOrientation, grow: Bool) -> Bool {
+        resizeAlongAxisInDwindle(orientation: axis, grow: grow)
+    }
+
+    var dwindlePresets: [CGFloat] {
+        controller?.settings.sizing.presets.map { CGFloat($0) } ?? []
     }
 
     func balanceSizes() {
@@ -142,7 +146,6 @@ extension DwindleLayoutHandler {
         smartSplit: Bool? = nil,
         defaultSplitRatio: CGFloat? = nil,
         splitWidthMultiplier: CGFloat? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
         innerGap: CGFloat? = nil
     ) {
         guard let controller, let engine = controller.dwindleEngine else { return }
@@ -150,7 +153,7 @@ extension DwindleLayoutHandler {
             if let smartSplit { engine.settings.smartSplit = smartSplit }
             if let defaultSplitRatio { engine.settings.defaultSplitRatio = defaultSplitRatio }
             if let splitWidthMultiplier { engine.settings.splitWidthMultiplier = splitWidthMultiplier }
-            if singleWindowFit != nil { engine.settings.singleWindowFit = PagesLock.singleWindowFit }
+            engine.settings.singleWindowFit = PagesLock.singleWindowFit
             if let innerGap { engine.settings.innerGap = innerGap }
         }
         controller.workspaceManager.invalidateAllLayouts()

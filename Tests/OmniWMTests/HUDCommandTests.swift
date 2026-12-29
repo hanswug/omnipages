@@ -88,16 +88,24 @@ final class HUDCommandTests: XCTestCase {
         let engine = try XCTUnwrap(fixture.controller.niriEngine)
         let token = addWindow(840_451, to: fixture)
         fixture.controller.noteNewWindowForHUD(token)
+        let monitorId = try XCTUnwrap(engine.monitorContaining(workspace: fixture.workspaceId))
+        fixture.controller.workspaceManager.withEngineMutationScope {
+            engine.setNewWindowRule(.init(place: .focused, join: .tabbed), for: fixture.workspaceId, on: monitorId)
+        }
         engine.noteInitialPlacement(
-            NiriInitialPlacement(
-                workspaceId: fixture.workspaceId,
-                action: .init(otherwise: .default, atColumnCount: 2, atCountAction: .focusedTab),
-                anchor: fixture.tokens[1]
-            ),
+            NiriInitialPlacement(workspaceId: fixture.workspaceId, anchor: fixture.tokens[1]),
             for: token
         )
 
-        sync(fixture.tokens + [token], in: fixture)
+        let monitor = try XCTUnwrap(fixture.controller.workspaceManager.monitor(for: fixture.workspaceId))
+        let context = NiriInteractionContext(
+            workspaceId: fixture.workspaceId,
+            motion: fixture.controller.motionPolicy.snapshot(),
+            workingFrame: fixture.controller.shownNiriWorkingFrame(on: monitor),
+            gaps: fixture.controller.innerGap(for: monitor),
+            orientation: .horizontal
+        )
+        sync(fixture.tokens + [token], in: fixture, join: NiriArrivalJoin(context: context) { _ in nil })
 
         let column = try XCTUnwrap(engine.findNode(for: token, in: fixture.workspaceId)?.parent as? NiriContainer)
         XCTAssertEqual(column.children.count, 2)
@@ -150,14 +158,16 @@ final class HUDCommandTests: XCTestCase {
         )
     }
 
-    private func sync(_ tokens: [WindowToken], in fixture: Fixture) {
+    private func sync(_ tokens: [WindowToken], in fixture: Fixture, join: NiriArrivalJoin? = nil) {
         let controller = fixture.controller
         guard let engine = controller.niriEngine else { return XCTFail("no Niri engine") }
         let arrivals = controller.hudArrivals(among: tokens, in: fixture.workspaceId, engine: engine)
         controller.workspaceManager.withEngineMutationScope {
             engine.syncWindowsWithInitialPlacement(
                 tokens,
-                target: NiriInsertionTarget(workspaceId: fixture.workspaceId, selectedNodeId: nil, focusedToken: nil),
+                target: NiriInsertionTarget(
+                    workspaceId: fixture.workspaceId, selectedNodeId: nil, focusedToken: nil, join: join
+                ),
                 unpositionedPlacements: nil,
                 allowsInitialPlacement: true
             ) { _ in nil }
@@ -182,7 +192,6 @@ final class HUDCommandTests: XCTestCase {
             autosaveEnabled: false
         )
         settings.niri.visibleContainerCount = visibleContainers
-        settings.niri.shrinkToFit = true
         let controller = WMController(
             settings: settings,
             windowFocusOperations: WindowFocusOperations(
@@ -200,7 +209,8 @@ final class HUDCommandTests: XCTestCase {
         let workspaceId = try XCTUnwrap(controller.workspaceManager.workspaceId(for: "1", createIfMissing: true))
         _ = controller.workspaceManager.focusWorkspace(named: "1")
         controller.niriLayoutHandler.enableNiriLayout()
-        controller.updateNiriConfig(visibleContainerCount: visibleContainers, shrinkToFit: true)
+        controller.updateNiriConfig(visibleContainerCount: visibleContainers)
+        controller.niriLayoutHandler.applyPagesLockDefaults()
         controller.layoutRefreshController.resetState()
         let engine = try XCTUnwrap(controller.niriEngine)
         var tokens: [WindowToken] = []

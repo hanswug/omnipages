@@ -63,18 +63,10 @@ enum CLIRenderer {
              .notFound,
              .noChange,
              .windowActionFailed,
-             .attachedWindow,
              .workspaceAssignmentConflict,
              .workspaceStateConflict,
              .captureStateConflict,
-             .staleMark,
-             .unknownMark,
-             .noFocusedWindow,
-             .selfSummon,
-             .hiddenWindow,
              .unsupportedLayout,
-             .duplicateMark,
-             .invalidMark,
              .ineligibleWindow,
              .doesNotFit,
              .staleRevision,
@@ -125,7 +117,7 @@ enum CLIRenderer {
     static func transportErrorOutput(_ error: Error, format: CLIOutputFormat) throws -> CLIRenderedOutput {
         try localFailureOutput(
             code: .transportFailure,
-            message: "omniwmctl: \(error)",
+            message: "omnipagesctl: \(error)",
             exitCode: .transportFailure,
             format: format
         )
@@ -134,7 +126,7 @@ enum CLIRenderer {
     static func internalErrorOutput(_ error: Error, format: CLIOutputFormat) throws -> CLIRenderedOutput {
         try localFailureOutput(
             code: .internalError,
-            message: "omniwmctl: \(error)",
+            message: "omnipagesctl: \(error)",
             exitCode: .internalError,
             format: format
         )
@@ -218,12 +210,8 @@ enum CLIRenderer {
             return "subscribed: \(payload.channels.map(\.rawValue).joined(separator: ", "))"
         case let .metrics(payload):
             return CLIDiagnosticsRenderer.formattedMetrics(payload, format: format)
-        case let .windowMarks(payload):
-            return formattedWindowMarks(payload, format: format)
         case let .windowGather(payload):
             return formattedWindowGather(payload, format: format)
-        case let .shellWidgets(payload):
-            return formattedShellWidgets(payload, format: format)
         case let .dwindleTree(payload):
             return formattedDwindleTree(payload, format: format)
         case let .inactiveDimming(payload):
@@ -316,15 +304,12 @@ extension CLIRenderer {
         }
         let workspaceRows = payload.workspaceActions.map { [$0.path, $0.summary, "workspace"] }
         let windowRows = payload.windowActions.map { [$0.path, $0.summary, "window"] }
-        let windowMarkRows = payload.windowMarkActions.map { [$0.path, $0.summary, "window-mark"] }
         let windowGatherRows = payload.windowGatherActions.map { [$0.path, $0.summary, "window-gather"] }
         let dwindleRows = payload.dwindleActions.map { [$0.path, $0.summary, "dwindle"] }
-        let shellRows = payload.shellActions.map { [$0.path, $0.summary, "shell"] }
 
         return CLITableRenderer.formatRows(
             headers: ["PATH", "SUMMARY", "SURFACE"],
-            rows: commandRows + workspaceRows + windowRows + windowMarkRows + windowGatherRows + dwindleRows +
-                shellRows,
+            rows: commandRows + workspaceRows + windowRows + windowGatherRows + dwindleRows,
             format: format
         )
     }
@@ -354,34 +339,12 @@ extension CLIRenderer {
             ["capture-actions", String(payload.captureActions.count)],
             ["workspace-actions", String(payload.workspaceActions.count)],
             ["window-actions", String(payload.windowActions.count)],
-            ["window-mark-actions", String(payload.windowMarkActions.count)],
             ["window-gather-actions", String(payload.windowGatherActions.count)],
             ["dwindle-actions", String(payload.dwindleActions.count)],
-            ["shell-actions", String(payload.shellActions.count)],
             ["subscriptions", String(payload.subscriptions.count)]
         ]
 
         return CLITableRenderer.formatRows(headers: ["CAPABILITY", "VALUE"], rows: rows, format: format)
-    }
-
-    private static func formattedWindowMarks(
-        _ payload: IPCWindowMarksResult,
-        format: CLIOutputFormat
-    ) -> String {
-        let rows = payload.marks.map { mark in
-            [
-                mark.name,
-                dashIfEmpty(mark.id),
-                mark.workspace.displayName,
-                mark.app.name,
-                dashIfEmpty(mark.title ?? "")
-            ]
-        }
-        return CLITableRenderer.formatRows(
-            headers: ["MARK", "ID", "WORKSPACE", "APP", "TITLE"],
-            rows: rows,
-            format: format
-        )
     }
 
     private static func formattedWindowGather(
@@ -397,27 +360,6 @@ extension CLIRenderer {
         let destination = payload.workspace.map { " on \($0.displayName)" } ?? ""
         let reason = payload.reason.map { ": \($0.rawValue)" } ?? ""
         return "\(payload.outcome.rawValue)\(destination)\(reason)\n\(table)"
-    }
-
-    private static func formattedShellWidgets(
-        _ payload: IPCShellWidgetsQueryResult,
-        format: CLIOutputFormat
-    ) -> String {
-        let table = CLITableRenderer.formatRows(
-            headers: ["WIDGET", "STATE", "PLACEMENTS", "SOURCE", "ERROR"],
-            rows: payload.widgets.map { widget in
-                [
-                    widget.name,
-                    widget.state,
-                    dashIfEmpty(widget.placements.joined(separator: ", ")),
-                    widget.source,
-                    dashIfEmpty(widget.error ?? "")
-                ]
-            },
-            format: format
-        )
-        guard format == .table || format == .text, !payload.problems.isEmpty else { return table }
-        return ([table, "", "Problems:"] + payload.problems.map { "  \($0)" }).joined(separator: "\n")
     }
 
     private static func formattedDwindleTree(

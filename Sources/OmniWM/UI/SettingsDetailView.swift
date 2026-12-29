@@ -6,7 +6,6 @@ import SwiftUI
 struct SettingsDetailView: View {
     @Bindable var settings: SettingsStore
     @Bindable var controller: WMController
-    @Bindable var windowCornerPreferences: GlobalWindowCornerPreferences
     @Bindable var navigation: SettingsNavigationModel
 
     var body: some View {
@@ -42,23 +41,17 @@ struct SettingsDetailView: View {
         case .general:
             GeneralSettingsTab(settings: settings, controller: controller)
         case .appearance:
-            AppearanceSettingsPage(
-                settings: settings,
-                controller: controller,
-                windowCornerPreferences: windowCornerPreferences
-            )
-        case .styles:
-            ShellDesktopEditorPage(settings: settings, controller: controller)
+            AppearanceSettingsPage(settings: settings, controller: controller)
+        case .workspaceBar:
+            WorkspaceBarSettingsPage(settings: settings, controller: controller)
         case .menuBar:
             MenuBarSettingsPage(settings: settings, controller: controller)
-        case .network:
-            NetworkPermissionsSettingsPage(settings: settings, controller: controller)
         case .workspaces:
             WorkspacesSettingsTab(settings: settings, controller: controller)
         case .layouts:
             LayoutSettingsPage(settings: settings, controller: controller)
         case .monitors:
-            MonitorSettingsTab(settings: settings, controller: controller, navigation: navigation)
+            MonitorSettingsTab(settings: settings, controller: controller)
         case .appRules:
             AppRulesView(settings: settings, controller: controller, editorState: navigation.ruleEditorState)
         case .overview:
@@ -69,10 +62,6 @@ struct SettingsDetailView: View {
             MouseTrackpadSettingsTab(settings: settings, controller: controller)
         case .commandPalette:
             CommandPaletteSettingsTab(settings: settings)
-        case .quakeTerminal:
-            QuakeTerminalSettingsTab(settings: settings, controller: controller)
-        case .diagnostics:
-            DiagnosticsSettingsTab(controller: controller)
         case .advanced:
             AdvancedSettingsPage(settings: settings, controller: controller)
         }

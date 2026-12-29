@@ -8,8 +8,7 @@ extension NiriLayoutEngine {
     func expandContainerToAvailablePrimarySpan(
         _ column: NiriContainer,
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
+        state: inout ViewportState
     ) {
         assertSanctionedMutation()
         switch context.orientation {
@@ -24,8 +23,7 @@ extension NiriLayoutEngine {
             toggleContainerFullPrimarySpan(
                 column,
                 context: context,
-                state: &state,
-                readySharedEdgeTokens: readySharedEdgeTokens
+                state: &state
             )
             return
         }
@@ -43,8 +41,7 @@ extension NiriLayoutEngine {
                 scale: displayScale(in: context.workspaceId)
             ) else { return }
             resultingWidth = applyColumnExpansion(
-                plan, to: column, context: context, state: &projectedState,
-                readySharedEdgeTokens: readySharedEdgeTokens
+                plan, to: column, context: context, state: &projectedState
             )
         }
         if let resultingWidth {
@@ -56,12 +53,11 @@ extension NiriLayoutEngine {
         _ plan: NiriColumnExpansionPlan,
         to column: NiriContainer,
         context: NiriInteractionContext,
-        state: inout ViewportState,
-        readySharedEdgeTokens: borrowing Set<WindowToken>?
+        state: inout ViewportState
     ) -> CGFloat? {
         if !plan.countedNonActiveColumn {
             toggleContainerFullPrimarySpan(
-                column, context: context, state: &state, readySharedEdgeTokens: readySharedEdgeTokens
+                column, context: context, state: &state
             )
             return column.cachedWidth
         }
@@ -86,8 +82,7 @@ extension NiriLayoutEngine {
         )
         recoverSettledCoverage(
             context: context,
-            state: &state,
-            readySharedEdgeTokens: readySharedEdgeTokens
+            state: &state
         )
         return resultingWidth
     }

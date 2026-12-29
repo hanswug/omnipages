@@ -119,7 +119,7 @@ final class NiriSizingCommandContractTests: XCTestCase {
     func testNiriSizingSettingsRoundTripOnlyNewKeys() throws {
         var export = SettingsExport.defaults()
         export.niri.visibleContainerCount = 4
-        export.niri.containerPrimarySpanPresets = [0.25, 0.5, 0.75]
+        export.sizing.presets = [0.25, 0.5, 0.75]
         export.niri.defaultContainerPrimarySpan = 0.5
 
         let data = try SettingsLuauDocument.initialSource(export)
@@ -128,7 +128,7 @@ final class NiriSizingCommandContractTests: XCTestCase {
 
         XCTAssertTrue(source.contains("visibleContainerCount = 4"))
         XCTAssertEqual(
-            try SettingsLuauFixture.fields(in: data)["niri"]?["containerPrimarySpanPresets"],
+            try SettingsLuauFixture.fields(in: data)["sizing"]?["presets"],
             .list([.number(0.25), .number(0.5), .number(0.75)])
         )
         XCTAssertTrue(source.contains("defaultContainerPrimarySpan = 0.5"))
@@ -136,7 +136,7 @@ final class NiriSizingCommandContractTests: XCTestCase {
         XCTAssertFalse(source.contains("columnWidthPresets"))
         XCTAssertFalse(source.contains("defaultColumnWidth"))
         XCTAssertEqual(decoded.niri.visibleContainerCount, 4)
-        XCTAssertEqual(decoded.niri.containerPrimarySpanPresets, [0.25, 0.5, 0.75])
+        XCTAssertEqual(decoded.sizing.presets, [0.25, 0.5, 0.75])
         XCTAssertEqual(decoded.niri.defaultContainerPrimarySpan, 0.5)
     }
 }

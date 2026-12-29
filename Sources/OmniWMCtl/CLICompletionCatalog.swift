@@ -29,7 +29,6 @@ enum CLICompletionCatalog {
             "capture",
             "workspace",
             "window",
-            "shell",
             "subscribe",
             "watch"
         ]
@@ -82,7 +81,7 @@ enum CLICompletionCatalog {
     }
 
     static var windowActionNames: [String] {
-        sortedUnique(IPCAutomationManifest.windowActionDescriptors.map(\.name.rawValue) + ["mark", "gather"])
+        sortedUnique(IPCAutomationManifest.windowActionDescriptors.map(\.name.rawValue) + ["gather"])
     }
 
     static var windowGatherReachFlag: String {
@@ -91,18 +90,6 @@ enum CLICompletionCatalog {
 
     static var windowGatherReaches: [String] {
         IPCWindowGatherReach.allCases.map(\.rawValue)
-    }
-
-    static var windowMarkActionNames: [String] {
-        IPCAutomationManifest.windowMarkActionDescriptors.map(\.name.rawValue)
-    }
-
-    static var windowMarkListFlags: [String] {
-        ["--json"]
-    }
-
-    static var shellActionNames: [String] {
-        IPCAutomationManifest.shellActionDescriptors.map(\.name.rawValue)
     }
 
     static var commandFirstWords: [String] {

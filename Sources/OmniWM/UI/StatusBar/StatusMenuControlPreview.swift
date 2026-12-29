@@ -29,8 +29,7 @@ struct StatusMenuControlPreviewView: View {
              .focusEdge,
              .mouseToFocused,
              .followMonitor,
-             .moveEdge,
-             .mouseWarp:
+             .moveEdge:
             true
         case .focusedWindow,
              .workspaceBar,
@@ -76,8 +75,6 @@ private struct StatusMenuControlPreviewCanvas: View {
                 drawFollowMonitor(in: &context)
             case .moveEdge:
                 drawMoveEdge(in: &context)
-            case .mouseWarp:
-                drawMouseWarp(in: &context)
             case .hiddenMenuIcons:
                 drawHiddenMenuIcons(in: &context)
             case .dimInactiveWindows:
@@ -192,18 +189,6 @@ extension StatusMenuControlPreviewCanvas {
         drawRoutedWindow(movingWindow, in: &context)
         drawFocusRing(movingWindow, in: &context)
         drawArrow(from: geometry.arrowStart, to: geometry.arrowEnd, in: &context)
-    }
-
-    private func drawMouseWarp(in context: inout GraphicsContext) {
-        let leftDisplay = CGRect(x: 2, y: 13, width: 31, height: 43)
-        let rightDisplay = CGRect(x: 39, y: 13, width: 31, height: 43)
-        drawDisplay(leftDisplay, active: false, in: &context)
-        drawDisplay(rightDisplay, active: false, in: &context)
-        let cursorX = progress < 0.5
-            ? 20 + 12 * (progress / 0.5)
-            : 41 + 12 * ((progress - 0.5) / 0.5)
-        drawCursor(at: CGPoint(x: cursorX, y: 34), in: &context)
-        drawArrow(from: CGPoint(x: 31, y: 47), to: CGPoint(x: 42, y: 47), in: &context)
     }
 
     private func drawHiddenMenuIcons(in context: inout GraphicsContext) {

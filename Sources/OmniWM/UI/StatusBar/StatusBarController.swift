@@ -8,9 +8,7 @@ import QuartzCore
 final class StatusBarController: NSObject {
     private var statusItem: NSStatusItem?
     private var menuHost: StatusMenuHost?
-    private var menuBarAppearanceObservation: NSKeyValueObservation?
 
-    private let hiddenBarController: HiddenBarController
     private let settings: SettingsStore
     private let cliManager: AppCLIManager?
     private let statusItemDefaults: UserDefaults
@@ -28,11 +26,9 @@ final class StatusBarController: NSObject {
     init(
         settings: SettingsStore,
         controller: WMController,
-        hiddenBarController: HiddenBarController,
         cliManager: AppCLIManager? = nil,
         statusItemDefaults: UserDefaults = .standard
     ) {
-        self.hiddenBarController = hiddenBarController
         self.settings = settings
         self.cliManager = cliManager
         self.statusItemDefaults = statusItemDefaults
@@ -59,24 +55,10 @@ final class StatusBarController: NSObject {
         model.ipcMenuEnabled = cliManager != nil
         model.cliManager = cliManager
         let host = StatusMenuHost(model: model, controller: controller)
-        host.isExemptWindow = { [weak hiddenBarController] in
-            hiddenBarController?.statusItems.ownsStatusItemWindow($0) == true
-                || WorkspaceBarMenuButton.contains(NSApp.currentEvent, in: $0)
-        }
+        host.isExemptWindow = { BarStatusButton.contains(NSApp.currentEvent, in: $0) }
         menuHost = host
 
-        hiddenBarController.setup()
         if settings.statusBar.enabled { installStatusItem() }
-        updateMenuBarAppearance()
-    }
-
-    enum StatusItemClickRoute {
-        case hiddenIconsBar
-        case menu
-    }
-
-    nonisolated static func clickRoute(isRightClick: Bool, optionHeld: Bool) -> StatusItemClickRoute {
-        isRightClick || optionHeld ? .hiddenIconsBar : .menu
     }
 
     nonisolated static func labeledImagePosition(
@@ -88,45 +70,19 @@ final class StatusBarController: NSObject {
     }
 
     @objc private func handleClick(_ button: NSStatusBarButton) {
-        routeClick(event: NSApp.currentEvent, anchor: button)
+        routeClick(anchor: button)
     }
 
     func routeClick(
-        event: NSEvent?,
         anchor: NSView,
-        edge: PopupAttachment.Edge = .below,
-        monitorId: Monitor.ID? = nil
+        edge: PopupAttachment.Edge = .below
     ) {
         guard let window = anchor.window else { return }
-        routeClick(
-            route: Self.clickRoute(
-                isRightClick: event?.type == .rightMouseUp,
-                optionHeld: event?.modifierFlags.contains(.option) == true
-            ),
+        menuHost?.toggle(
             anchorFrame: window.convertToScreen(anchor.convert(anchor.bounds, to: nil)),
             screen: window.screen,
-            edge: edge,
-            monitorId: monitorId
+            edge: edge
         )
-    }
-
-    func routeClick(
-        route: StatusItemClickRoute,
-        anchorFrame: CGRect,
-        screen: NSScreen?,
-        edge: PopupAttachment.Edge,
-        monitorId: Monitor.ID?
-    ) {
-        switch route {
-        case .hiddenIconsBar:
-            controller?.toggleHiddenBarPanel(
-                on: monitorId,
-                attachment: PopupAttachment(sourceFrame: anchorFrame, edge: edge)
-            )
-        case .menu:
-            hiddenBarController.dismissPanel()
-            menuHost?.toggle(anchorFrame: anchorFrame, screen: screen, edge: edge)
-        }
     }
 
     func dismissPanel() {
@@ -158,8 +114,6 @@ final class StatusBarController: NSObject {
         let icon = StatusIconKey(
             profile: controller?.traceCaptureStatus.profile,
             secureInput: controller?.isSecureInputIndicated == true,
-            mode: controller?.keyboardModeKind ?? .normal,
-            modeName: controller?.keyboardModeName,
             layout: settings.statusBar.showLayout ? summary?.layout : nil,
             showIcon: settings.statusBar.showIcon,
             hasStateIcon: hasStateIcon
@@ -208,7 +162,7 @@ final class StatusBarController: NSObject {
         } : nil
         let focusedAppName = settings.statusBar.showWorkspaceName && settings.statusBar.showAppNames
             ? summary?.focusedAppName : nil
-        button.setAccessibilityLabel("OmniHW")
+        button.setAccessibilityLabel("OmniPages")
         button.setAccessibilityValue(
             Self.statusButtonAccessibilityValue(
                 workspaceLabel: workspaceLabel,
@@ -218,7 +172,7 @@ final class StatusBarController: NSObject {
                 layout: settings.statusBar.showLayout ? summary?.layout : nil
             )
         )
-        button.setAccessibilityHelp("Press to open OmniHW controls.")
+        button.setAccessibilityHelp("Press to open OmniPages controls.")
     }
 
     func refreshWorkspaces() {
@@ -228,17 +182,12 @@ final class StatusBarController: NSObject {
         let summary = settings.statusBar.showWorkspaceName || settings.statusBar.showLayout
             ? controller?.activeStatusBarWorkspaceSummary()
             : nil
-        let modeTitle = Self.keyboardModeTitle(
-            controller?.keyboardModeKind ?? .normal,
-            name: controller?.keyboardModeName
-        )
         let hasStateIcon = controller?.traceCaptureStatus.profile != nil || controller?.isSecureInputIndicated == true
-            || modeTitle != nil
         updateButtonAppearance(button, controller: controller, summary: summary, hasStateIcon: hasStateIcon)
 
         guard let summary else {
-            button.title = modeTitle.map { " \($0)" } ?? ""
-            button.imagePosition = modeTitle == nil ? .imageOnly : .imageLeft
+            button.title = ""
+            button.imagePosition = .imageOnly
             return
         }
 
@@ -248,8 +197,7 @@ final class StatusBarController: NSObject {
             ? summary.focusedAppName : nil
         let title = Self.statusButtonTitle(
             workspaceLabel: workspaceLabel,
-            focusedAppName: focusedAppName,
-            modeTitle: modeTitle
+            focusedAppName: focusedAppName
         )
         button.title = title
         button.imagePosition = Self.labeledImagePosition(
@@ -266,8 +214,6 @@ final class StatusBarController: NSObject {
     private func cleanupOwnedStatusItems() {
         dismissPanel()
         menuHost = nil
-        hiddenBarController.cleanup()
-        controller?.workspaceBarManager.menuBarIsDark = false
         removeStatusItem()
     }
 }
@@ -276,7 +222,6 @@ extension StatusBarController {
     func applyStatusItemVisibility() {
         guard menuHost != nil, settings.statusBar.enabled != (statusItem != nil) else { return }
         if settings.statusBar.enabled { installStatusItem() } else { removeStatusItem() }
-        updateMenuBarAppearance()
     }
 
     private func installStatusItem() {
@@ -291,25 +236,13 @@ extension StatusBarController {
         button.action = #selector(handleClick(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         button.setAccessibilityElement(true)
-        menuBarAppearanceObservation = button.observe(\.effectiveAppearance) { [weak self] _, _ in
-            Task { @MainActor in self?.updateMenuBarAppearance() }
-        }
-        hiddenBarController.statusItems.bind(omniButton: button)
         refreshWorkspaces()
     }
 
     private func removeStatusItem() {
-        menuBarAppearanceObservation = nil
         guard let item = statusItem else { return }
         NSStatusBar.system.removeStatusItem(item)
         statusItem = nil
-    }
-
-    func updateMenuBarAppearance() {
-        guard let manager = controller?.workspaceBarManager else { return }
-        manager.menuBarIsDark = statusButton.map { WorkspaceBarManager.isDark($0.effectiveAppearance) }
-            ?? WMController.effectiveAppearanceUsesDarkAqua
-        manager.refreshMenuBarAppearance()
     }
 }
 
@@ -317,8 +250,6 @@ extension StatusBarController {
     struct StatusIconKey: Equatable {
         let profile: TraceCaptureProfile?
         let secureInput: Bool
-        let mode: KeyboardModeKind
-        let modeName: String?
         let layout: ActiveLayoutKind?
         let showIcon: Bool
         let hasStateIcon: Bool
@@ -332,12 +263,11 @@ extension StatusBarController {
 
     static func statusToolTip(_ icon: StatusIconKey) -> String? {
         switch icon.profile {
-        case .problem: return "OmniHW — recording diagnostics (auto-stops in 10 min)"
-        case .performance: return "OmniHW — measuring performance (auto-stops in 10 min)"
+        case .problem: return "OmniPages — recording diagnostics (auto-stops in 10 min)"
+        case .performance: return "OmniPages — measuring performance (auto-stops in 10 min)"
         case nil: break
         }
         if icon.secureInput { return "Secure Input is on: Option shortcuts are paused" }
-        if icon.mode != .normal { return keyboardModeToolTip(icon.mode, name: icon.modeName) }
         return icon.layout.map(layoutDisplayName)
     }
 
@@ -346,21 +276,20 @@ extension StatusBarController {
         case .problem:
             return stateSymbol(
                 "record.circle.fill", color: .systemRed,
-                description: "OmniHW, recording diagnostics"
+                description: "OmniPages, recording diagnostics"
             )
         case .performance:
             return stateSymbol(
                 "gauge.with.dots.needle.67percent", color: .systemBlue,
-                description: "OmniHW, measuring performance"
+                description: "OmniPages, measuring performance"
             )
         case nil: break
         }
         if icon.secureInput {
             let image = OmniWMBrandMark.secureInputStatusImage(pointSize: statusIconPointSize, tint: .labelColor)
-            image.accessibilityDescription = "OmniHW, Secure Input is on"
+            image.accessibilityDescription = "OmniPages, Secure Input is on"
             return image
         }
-        if icon.mode != .normal { return keyboardModeStatusImage(icon.mode, name: icon.modeName) }
         if let layout = icon.layout { return icon.showIcon ? brandedLayoutImage(layout) : layoutGlyph(layout) }
         return OmniWMBrandMark.statusItemImage(pointSize: statusIconPointSize)
     }

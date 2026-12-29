@@ -122,20 +122,6 @@ final class NewWindowPlacementTests: XCTestCase {
         XCTAssertEqual(try fixture.column(incoming).windowNodes.count, 2)
     }
 
-    func testAMatchingInitLuauPlacementWins() async throws {
-        let fixture = try makeFixture()
-        defer { fixture.stop() }
-        try await fixture.script.load("""
-        omniwm.placement({ niri = { otherwise = {kind = "own-column", tabbed = true} } })
-        """)
-        try set(.init(place: .focused, join: .stacked), in: fixture)
-        _ = try await open(in: fixture)
-
-        let incoming = try await open(in: fixture)
-
-        try fixture.assertOwnColumn(incoming, displayMode: .tabbed)
-    }
-
     func testAFloatPutBackFollowsTheRule() async throws {
         let fixture = try makeFixture()
         defer { fixture.stop() }
@@ -219,10 +205,9 @@ final class NewWindowPlacementTests: XCTestCase {
     func testTheViewFollowsATabOnAnotherPage() async throws {
         let fixture = try makeFixture()
         defer { fixture.stop() }
-        fixture.controller.settings.niri.fitToVisibleContainerCount = true
-        fixture.controller.settings.niri.shrinkToFit = true
         fixture.controller.settings.niri.visibleContainerCount = 1
-        fixture.controller.updateNiriConfig(visibleContainerCount: 1, shrinkToFit: true)
+        fixture.controller.updateNiriConfig(visibleContainerCount: 1)
+        fixture.controller.niriLayoutHandler.applyPagesLockDefaults()
         fixture.controller.applyNiriStripPolicies()
         let windows = try await admitColumns(columnCount, in: fixture)
         try set(.init(place: .last, join: .tabbed), in: fixture)

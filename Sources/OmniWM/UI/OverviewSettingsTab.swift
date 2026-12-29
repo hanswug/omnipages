@@ -68,16 +68,13 @@ struct OverviewSettingsTab: View {
                     Text("Unassigned").tag(nil as Int64?)
                     ForEach(Array(OverviewInputSettingsValidation.mouseButtons), id: \.self) { button in
                         Text(OverviewInputSettingsValidation.buttonLabel(button)).tag(Optional(button))
-                            .disabled(
-                                settings.systemHyperTrigger.mouseButtonNumber == button
-                                    || hotkeyMouseButtons.contains(button)
-                            )
+                            .disabled(hotkeyMouseButtons.contains(button))
                     }
                 }
                 .id("Toggle Overview Mouse Button")
                 .settingsField(.overviewMouseButton)
                 SettingsCaption(
-                    "Press to open or close Overview. Buttons assigned to System Hyper or a hotkey are unavailable."
+                    "Press to open or close Overview. Buttons assigned to a hotkey are unavailable."
                 )
                 if let mouseButtonError {
                     SettingsCaption(mouseButtonError)

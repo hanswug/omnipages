@@ -24,7 +24,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
 
         let exitCode = await CLIRuntime.run(
             arguments: [
-                "omniwmctl", "watch", "--all", "--exec", "/bin/sh", "-c", script,
+                "omnipagesctl", "watch", "--all", "--exec", "/bin/sh", "-c", script,
                 "omniwm-watch-test", eventsURL.path, environmentURL.path
             ],
             environment: server.environment
@@ -48,7 +48,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
             .appendingPathComponent("OmniWMMissingWatchChild-\(UUID().uuidString)").path
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "watch", "--all", "--reconnect", "--exec", missingExecutable],
+            arguments: ["omnipagesctl", "watch", "--all", "--reconnect", "--exec", missingExecutable],
             environment: server.environment
         )
 
@@ -66,7 +66,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         ])
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "subscribe", "focus", "--no-send-initial", "--reconnect", "--format", "ndjson"],
+            arguments: ["omnipagesctl", "subscribe", "focus", "--no-send-initial", "--reconnect", "--format", "ndjson"],
             environment: server.environment
         )
 
@@ -81,7 +81,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         let server = ScriptedIPCServer(steps: [.accept(events: 2)])
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "subscribe", "focus", "--format", "ndjson"],
+            arguments: ["omnipagesctl", "subscribe", "focus", "--format", "ndjson"],
             environment: server.environment
         )
 
@@ -94,7 +94,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         let server = ScriptedIPCServer(steps: [.refuse])
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
+            arguments: ["omnipagesctl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
             environment: server.environment
         )
 
@@ -114,7 +114,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
 
         let task = Task {
             await CLIRuntime.run(
-                arguments: ["omniwmctl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
+                arguments: ["omnipagesctl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
                 environment: server.environment
             )
         }

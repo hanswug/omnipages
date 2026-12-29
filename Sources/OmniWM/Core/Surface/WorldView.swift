@@ -120,7 +120,7 @@ struct WorldView {
     func barSurfaces() -> [DesiredBarSurface] {
         guard controller.hasWorkspaceBarDataConsumers else { return [] }
         let settings = controller.settings
-        let layoutWindowTargets = controller.barWindowLayoutDemanded
+        let layoutWindowTargets = controller.barWindowLayoutDemanded || controller.bar.needsWindowLayout
         var bars: [DesiredBarSurface] = []
         for monitor in controller.workspaceManager.monitors {
             let resolved = settings.workspaceBar.resolved(for: monitor)
@@ -141,10 +141,7 @@ struct WorldView {
                         solidBlackBackground: resolved.solidBlackBackground,
                         barHeight: geometry.barHeight,
                         orientation: resolved.position.orientation,
-                        secureInputActive: controller.isSecureInputIndicated,
-                        keyboardMode: controller.keyboardModeKind,
-                        barFill: resolved.barFill,
-                        barBorder: resolved.barBorder
+                        secureInputActive: controller.isSecureInputIndicated
                     ),
                     retainWhileHidden: controller.canAutoHideWorkspaceBar(on: monitor, resolved: resolved)
                 )
@@ -155,10 +152,6 @@ struct WorldView {
 
     var publishesNiriColumnsToIPC: Bool {
         controller.hasWindowOrLayoutEventSubscribers
-    }
-
-    var observesScriptLayout: Bool {
-        controller.scriptLayoutObserver != nil
     }
 
     func niriColumnSummaries(
@@ -400,100 +393,5 @@ extension WorldView {
         else { return nil }
         if let hidden = entry.hiddenState, hidden.offscreenSide == nil { return nil }
         return controller.niriEdgePictures.presentation(for: entry.token)
-    }
-
-    func islandSurfaces() -> [DesiredIslandSurface] {
-        guard controller.settings.island.enabled else { return [] }
-        let topology = spaceTopology
-        return monitors.map { monitor in
-            DesiredIslandSurface(
-                monitor: monitor,
-                fullscreen: topology.isDisplayShowingFullscreenSpace(on: monitor) == true,
-                navigation: controller.workspaceBarManager.hasShellIsland(on: monitor)
-                    ? islandNavigation(on: monitor) : nil,
-                reservedInsets: controller.workspaceBarReservedInsets(for: monitor)
-            )
-        }
-    }
-
-    private func islandNavigation(on monitor: Monitor) -> IslandNavigationSnapshot? {
-        let manager = controller.workspaceManager
-        guard let workspace = manager.activeWorkspaceOrFirst(on: monitor.id) else { return nil }
-        let entries = manager.barVisibleEntries(in: workspace.id, showFloatingWindows: true)
-        var remaining: [WindowToken: WindowState] = [:]
-        remaining.reserveCapacity(entries.count)
-        for entry in entries {
-            remaining[entry.token] = entry
-        }
-        var windows: [IslandNavigationSnapshot.Window] = []
-        windows.reserveCapacity(entries.count)
-        let layout = manager.activeLayoutKind(for: workspace.id)
-        if layout == .niri {
-            for (index, column) in manager.layoutTopology(for: workspace.id).columns.enumerated() {
-                for tile in NiriMemberOrder.screenOrder(column.tiles) {
-                    if let entry = remaining.removeValue(forKey: tile.token) {
-                        windows.append(islandWindow(entry, column: index + 1))
-                    }
-                }
-            }
-        }
-        for entry in entries where remaining.removeValue(forKey: entry.token) != nil {
-            windows.append(islandWindow(entry, column: 0))
-        }
-        let focused = islandFocus(
-            in: windows,
-            selected: manager.selectedManagedToken,
-            remembered: manager.focusSessionSnapshot.lastFocusedByWorkspace[workspace.id]
-        )
-        let dwindle = layout == .dwindle ? manager.dwindleEngine?.existingState(for: workspace.id) : nil
-        let split: DwindleOrientation? = if let dwindle, let focused {
-            dwindle.leafByToken[focused]?.parent?.splitOrientation
-        } else {
-            nil
-        }
-        return IslandNavigationSnapshot(
-            workspace: workspace.name,
-            name: controller.settings.workspaces.displayName(for: workspace.name),
-            layout: layout.rawValue,
-            focused: focused,
-            windows: windows,
-            dwindleSplit: split,
-            dwindlePreselect: dwindle?.preselection
-        )
-    }
-
-    private func islandFocus(
-        in windows: [IslandNavigationSnapshot.Window], selected: WindowToken?, remembered: WindowToken?
-    ) -> WindowToken? {
-        var focused: WindowToken?
-        for window in windows {
-            if window.token == selected { return selected }
-            if window.token == remembered { focused = remembered }
-        }
-        return focused
-    }
-
-    private func islandWindow(_ entry: WindowState, column: Int) -> IslandNavigationSnapshot.Window {
-        if let hosted = entry.target.hostedMetadata {
-            return IslandNavigationSnapshot.Window(
-                token: entry.token,
-                bundle: hosted.appId,
-                name: hosted.title,
-                title: hosted.title,
-                column: column
-            )
-        }
-        let cache = controller.appInfoCache
-        let info = cache.hasCachedInfo(for: entry.pid) ? cache.info(for: entry.pid) : nil
-        let name = info?.name ?? "Unknown"
-        let title = AXWindowService.cachedTitle(windowId: UInt32(entry.windowId))
-            ?? entry.managedReplacementMetadata?.title
-        return IslandNavigationSnapshot.Window(
-            token: entry.token,
-            bundle: entry.managedReplacementMetadata?.bundleId ?? info?.bundleId ?? "",
-            name: name,
-            title: title ?? "",
-            column: column
-        )
     }
 }

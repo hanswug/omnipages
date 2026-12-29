@@ -539,9 +539,6 @@ extension CrossDisplayDragTests {
         )
         fixture.controller.settings.focus.followsWindowToMonitor = false
         fixture.controller.settings.niri.defaultContainerPrimarySpan = 1 / 4
-        fixture.controller.settings.niri.centerFocusedColumn = .never
-        fixture.controller.settings.niri.alwaysCenterSingleColumn = false
-        fixture.controller.settings.niri.keepExistingWindowWidth = false
         fixture.controller.settings.niri.opensNewWindowsAtAppWidth = false
         fixture.controller.niriLayoutHandler.syncMonitorsToNiriEngine()
         let first = addWindow(1, to: fixture.source, fixture)

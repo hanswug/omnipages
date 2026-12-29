@@ -456,14 +456,6 @@ final class BorderAppearanceTests: XCTestCase {
         XCTAssertEqual(config.applying(.floating), config)
     }
 
-    func testKeyboardModeColorWinsOverFloatingColor() throws {
-        let config = BorderConfig(enabled: true, color: solidBlue, floatingColor: solidRed)
-        let paused = config.indicating(.paused)
-        let modeColor = try XCTUnwrap(BorderConfig.keyboardModeColor(.paused))
-
-        XCTAssertEqual(paused.applying(.floating).color, modeColor)
-    }
-
     func testInvalidColorFallsBackToPreviousValue() {
         let settings = BorderSettings()
         settings.color = solidRed
@@ -557,6 +549,21 @@ final class BorderAppearanceTests: XCTestCase {
         XCTAssertEqual(geometry.surfacePadding, 0)
         XCTAssertEqual(geometry.targetFrame, CGRect(x: 4, y: 4, width: 100, height: 80))
         XCTAssertEqual(geometry.surfaceFrame, CGRect(x: 0, y: 0, width: 108, height: 88))
+    }
+
+    func testBordersAndBarsScopeSitsBetweenBorderAndFullScene() {
+        let controller = WindowAdmissionTestSupport.controller(prefix: "BordersAndBarsScope")
+        let reconciler = SurfaceReconciler(controller: controller)
+        defer { reconciler.reconcileNow() }
+
+        reconciler.noteBorderChanged()
+        XCTAssertEqual(reconciler.pendingReconcileScope, .borderOnly)
+        reconciler.noteBordersAndBarsChanged()
+        reconciler.noteBorderChanged()
+        XCTAssertEqual(reconciler.pendingReconcileScope, .bordersAndBars)
+        reconciler.noteWorldChanged()
+        reconciler.noteBordersAndBarsChanged()
+        XCTAssertEqual(reconciler.pendingReconcileScope, .fullScene)
     }
 
     private let solidRed = SettingsColor(red: 1, green: 0, blue: 0, alpha: 1)

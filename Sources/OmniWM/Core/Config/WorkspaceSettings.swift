@@ -8,14 +8,12 @@ import OmniWMIPC
 @MainActor @Observable
 final class WorkspaceSettings {
     private nonisolated static let defaults = SettingsExport.defaults()
-    @ObservationIgnored var scriptFullscreenObserver: ConfigScriptEventObservers?
     @ObservationIgnored var onChange: ((_ configuredNamesChanged: Bool) -> Void)?
     @ObservationIgnored var onPaddingChange: (() -> Void)?
     @ObservationIgnored var onFocusBorderFadeDisabled: (() -> Void)?
 
     var configurations = WorkspaceSettings.defaults.workspaceConfigurations {
         didSet {
-            scriptFullscreenObserver?.workspaceLayoutsChanged(previous: oldValue, defaultLayout: defaultLayoutType)
             let namesChanged = Self.configuredNamesChanged(from: oldValue, to: _configurations)
             if namesChanged || Self.paddingChanged(from: oldValue, to: _configurations) { onPaddingChange?() }
             onChange?(namesChanged)
@@ -28,7 +26,6 @@ final class WorkspaceSettings {
 
     var defaultLayoutType = WorkspaceSettings.defaults.defaultLayoutType {
         didSet {
-            scriptFullscreenObserver?.workspaceLayoutsChanged(previous: configurations, defaultLayout: oldValue)
             onChange?(false)
         }
     }
@@ -118,13 +115,6 @@ final class WorkspaceSettings {
         return layout == .defaultLayout ? defaultLayoutType : layout
     }
 
-    @inline(__always)
-    func configScriptLayout(for workspaceName: String) -> ActiveLayoutKind {
-        let fallback = _defaultLayoutType
-        let layout = Self.layout(for: workspaceName, in: _configurations)
-        return (layout == .defaultLayout ? fallback : layout) == .dwindle ? .dwindle : .niri
-    }
-
     private static func layout(
         for workspaceName: String,
         in configurations: borrowing [WorkspaceConfiguration]
@@ -140,11 +130,6 @@ final class WorkspaceSettings {
         Self.displayName(for: workspaceName, in: configurations)
     }
 
-    @inline(__always)
-    func configScriptDisplayName(for workspaceName: String) -> String {
-        Self.displayName(for: workspaceName, in: _configurations)
-    }
-
     private static func displayName(
         for workspaceName: String,
         in configurations: borrowing [WorkspaceConfiguration]
@@ -154,31 +139,6 @@ final class WorkspaceSettings {
             return span[index].effectiveDisplayName
         }
         return workspaceName
-    }
-
-    @inline(__always)
-    func firstInitialPlacementIndex(
-        in policies: borrowing ConfigPlacementPolicies, bundleId: borrowing String?, workspaceName: borrowing String?,
-        monitorId: Monitor.ID?, monitors: Span<Monitor>
-    ) -> Int? {
-        policies.firstDestinationIndex(
-            bundleId: bundleId, workspaceName: workspaceName, monitorId: monitorId,
-            monitors: monitors, configurations: _configurations.span
-        )
-    }
-
-    func rawName(matchingPlacementDisplayName displayName: borrowing String) -> String? {
-        let configurations = _configurations.span
-        let requested = displayName.utf8
-        var matchingIndex: Int?
-        for index in configurations.indices
-            where configurations[index].effectiveDisplayName.utf8.elementsEqual(requested)
-        {
-            if matchingIndex != nil { return nil }
-            matchingIndex = index
-        }
-        guard let matchingIndex else { return nil }
-        return configurations[matchingIndex].name
     }
 
     static func normalizedConfigurations(_ configs: [WorkspaceConfiguration]) -> [WorkspaceConfiguration] {

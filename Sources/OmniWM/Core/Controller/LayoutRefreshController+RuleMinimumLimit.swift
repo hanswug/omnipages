@@ -13,7 +13,7 @@ extension LayoutRefreshController {
     func ruleMinimumLimit(for snapshot: LayoutMonitorSnapshot, on monitor: Monitor) -> CGSize {
         guard let controller else { return snapshot.workingFrame.size }
         let gap = controller.innerGap(for: monitor, scale: snapshot.scale)
-        let room = controller.niriWorkingFrame(snapshot.workingFrame, roomGapLimits: snapshot.roomGapLimits, gap: gap)
+        let room = controller.niriWorkingFrame(snapshot.workingFrame, gap: gap)
         return CGSize(width: max(1, room.width - 2 * gap), height: max(1, room.height - 2 * gap))
     }
 }

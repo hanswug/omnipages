@@ -10,7 +10,6 @@ final class InputAmplificationTests: XCTestCase {
     func testMultitouchSourceExistsOnlyWhileGestureFeatureIsEnabled() {
         let controller = WindowAdmissionTestSupport.controller(prefix: "DynamicMultitouch")
         controller.settings.gestures.scrollEnabled = false
-        controller.settings.gestures.workspaceSwipeEnabled = false
         controller.hasStartedServices = true
         let handler = controller.mouseEventHandler
         var sourceCreations = 0
@@ -23,12 +22,12 @@ final class InputAmplificationTests: XCTestCase {
         XCTAssertEqual(sourceCreations, 0)
         XCTAssertNil(handler.multitouchDiagnosticsSnapshot)
 
-        controller.settings.gestures.workspaceSwipeEnabled = true
+        controller.settings.gestures.scrollEnabled = true
         handler.reconcileMultitouchSource()
         XCTAssertEqual(sourceCreations, 1)
         XCTAssertEqual(handler.multitouchDiagnosticsSnapshot?.state, .unavailable)
 
-        controller.settings.gestures.workspaceSwipeEnabled = false
+        controller.settings.gestures.scrollEnabled = false
         handler.reconcileMultitouchSource()
         XCTAssertNil(handler.multitouchDiagnosticsSnapshot)
         XCTAssertNil(MultitouchGestureSource.shared)
@@ -39,14 +38,13 @@ final class InputAmplificationTests: XCTestCase {
         let controller = WindowAdmissionTestSupport.controller(prefix: "GestureAvailability")
         let settings = controller.settings
         settings.gestures.scrollEnabled = false
-        settings.gestures.workspaceSwipeEnabled = false
         var states: [Bool] = []
         settings.onTrackpadGestureAvailabilityChanged = { states.append($0) }
 
         settings.gestures.scrollEnabled = true
-        settings.gestures.workspaceSwipeEnabled = true
+        settings.gestures.scrollEnabled = true
         settings.gestures.scrollEnabled = false
-        settings.gestures.workspaceSwipeEnabled = false
+        settings.gestures.scrollEnabled = false
 
         XCTAssertEqual(states, [true, false])
     }

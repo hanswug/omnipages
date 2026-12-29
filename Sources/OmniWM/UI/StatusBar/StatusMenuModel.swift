@@ -49,10 +49,6 @@ final class StatusMenuModel {
         }
     }
 
-    var diagnosticsIssues: [DiagnosticsIssue] {
-        controller?.diagnosticsIssues ?? []
-    }
-
     var displaySpacesMode: DisplaySpacesMode {
         controller?.displaySpacesMode ?? .enabled
     }
@@ -69,13 +65,8 @@ final class StatusMenuModel {
         controller?.traceCaptureStatus.profile
     }
 
-    var canShowHiddenIcons: Bool {
-        settings.effectiveHiddenBarEnabled && controller?.isHiddenBarHidingAvailable == true
-    }
-
     func menuWillOpen() {
         menuPresentationGeneration += 1
-        controller?.refreshDiagnosticsIssues()
         refreshCLIStatus()
     }
 
@@ -88,8 +79,7 @@ final class StatusMenuModel {
     }
 
     var hasVisiblePrimaryRows: Bool {
-        if canShowHiddenIcons, isMenuItemVisible(.hiddenIcons) { return true }
-        return [StatusMenuItem.settings, .appRules, .openShellFolder]
+        return [StatusMenuItem.settings, .appRules]
             .contains { isMenuItemVisible($0) }
     }
 
@@ -163,44 +153,8 @@ final class StatusMenuModel {
                     get: { settings.focus.moveCrossesMonitorAtEdge },
                     set: { settings.focus.moveCrossesMonitorAtEdge = $0 }
                 )
-            ),
-            ToggleTileSpec(
-                control: .mouseWarpEnabled,
-                isOn: Binding(
-                    get: { settings.pointer.enabled },
-                    set: { settings.pointer.enabled = $0 }
-                )
             )
         ]
-        if controller?.isHiddenBarHidingAvailable == true {
-            tiles.append(
-                ToggleTileSpec(
-                    control: .hiddenBarEnabled,
-                    isOn: Binding(
-                        get: { settings.hiddenBar.resolvedEnabled },
-                        set: { [weak self] enabled in
-                            guard let self, let controller else { return }
-                            Task {
-                                do {
-                                    try await ShellSettingsEdits.set(
-                                        enabled,
-                                        key: "enabled",
-                                        table: "hiddenBar",
-                                        settings: settings,
-                                        controller: controller
-                                    )
-                                } catch {
-                                    infoAlertPresenter(
-                                        "Unable to Save Shell Settings",
-                                        error.localizedDescription
-                                    )
-                                }
-                            }
-                        }
-                    )
-                )
-            )
-        }
         tiles.append(
             ToggleTileSpec(
                 control: .inactiveDimmingEnabled,
@@ -257,19 +211,9 @@ final class StatusMenuModel {
         )
     }
 
-    func showHiddenIcons() {
-        guard canShowHiddenIcons else { return }
-        controller?.toggleHiddenBarPanel()
-    }
-
     func openAppRules() {
         guard let controller else { return }
         AppRulesWindowController.shared.show(settings: settings, controller: controller)
-    }
-
-    func openShellFolder() {
-        ShellProfiles
-            .openFolder(ShellWidgetHost.shellDirectory(in: settings.settingsFileURL.deletingLastPathComponent()))
     }
 
     func quit(terminate: @escaping @MainActor () -> Void = { NSApplication.shared.terminate(nil) }) {
@@ -320,10 +264,10 @@ extension StatusMenuModel {
 
         let directoryURL = linkURL.deletingLastPathComponent()
         var message =
-            "OmniHW will create a symlink at \(linkURL.path) pointing to its bundled omniwmctl binary."
+            "OmniPages will create a symlink at \(linkURL.path) pointing to its bundled omnipagesctl binary."
         if !directoryOnPath {
             message +=
-                "\n\n\(directoryURL.path) is not currently in your PATH, so Terminal may not find `omniwmctl` until you add that directory."
+                "\n\n\(directoryURL.path) is not currently in your PATH, so Terminal may not find `omnipagesctl` until you add that directory."
         }
 
         guard confirmationAlertPresenter(
@@ -348,7 +292,7 @@ extension StatusMenuModel {
         guard let cliManager else { return }
         guard confirmationAlertPresenter(
             "Remove CLI from PATH?",
-            "OmniHW will remove the symlink it created for `omniwmctl`.",
+            "OmniPages will remove the symlink it created for `omnipagesctl`.",
             "Remove",
             "Cancel"
         ) else {
@@ -369,16 +313,16 @@ extension StatusMenuModel {
         case let .installed(linkURL, directoryOnPath),
              let .alreadyInstalled(linkURL, directoryOnPath):
             let state = directoryOnPath
-                ? "You can now run `omniwmctl` from Terminal."
+                ? "You can now run `omnipagesctl` from Terminal."
                 :
-                "Add \(linkURL.deletingLastPathComponent().path) to PATH before using `omniwmctl` in Terminal."
+                "Add \(linkURL.deletingLastPathComponent().path) to PATH before using `omnipagesctl` in Terminal."
             return "\(linkURL.path)\n\n\(state)"
         case let .homebrewManaged(linkURL):
-            return "Homebrew already manages `omniwmctl` at \(linkURL.path)."
+            return "Homebrew already manages `omnipagesctl` at \(linkURL.path)."
         case let .notInstalled(linkURL):
-            return "No OmniHW-managed CLI symlink was found at \(linkURL.path)."
+            return "No OmniPages-managed CLI symlink was found at \(linkURL.path)."
         case let .removed(linkURL):
-            return "Removed OmniHW's CLI symlink at \(linkURL.path)."
+            return "Removed OmniPages's CLI symlink at \(linkURL.path)."
         }
     }
 }

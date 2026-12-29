@@ -3,32 +3,17 @@
 
 import AppKit
 import Foundation
-#if OMNIWM_SCRIPT_ARC_AUDIT
-    import ScriptARCCounters
-#endif
 
 extension AXEventHandler {
-    private struct InitialPlacementAdmission {
-        var decision: InitialWindowPlacement?
-        var monitorId: Monitor.ID?
-    }
-
     func trackPreparedCreate(_ candidate: PreparedCreate, countsAsFocused: Bool = false) {
         defer { releasePreparedWindowSubscription(candidate.windowId) }
         guard let controller else { return }
         discardCreatePlacementContext(windowId: candidate.windowId)
-        #if OMNIWM_SCRIPT_ARC_AUDIT
-            script_arc_placement_external_begin(3)
-        #endif
         let axPid = AXWindowService.processIdentifier(candidate.axRef)
-        #if OMNIWM_SCRIPT_ARC_AUDIT
-            script_arc_placement_external_end()
-        #endif
-        var placement = InitialPlacementAdmission()
+        var placement: NiriInitialPlacement?
         if let context = candidate.initialPlacementContext {
-            placement.decision = controller.initialPlacement(
-                for: candidate.token, metadata: candidate.replacementMetadata,
-                context: context, resolvedMonitorId: &placement.monitorId
+            placement = controller.initialPlacement(
+                for: candidate.token, metadata: candidate.replacementMetadata, context: context
             )
         }
         recordNiriCreateFocusTrace(
@@ -36,7 +21,7 @@ extension AXEventHandler {
                 kind: .candidateTracked(
                     token: candidate.token,
                     axPid: axPid,
-                    workspaceId: placement.decision?.workspaceId ?? candidate.workspaceId
+                    workspaceId: placement?.workspaceId ?? candidate.workspaceId
                 )
             )
         )
@@ -155,9 +140,6 @@ extension AXEventHandler {
     }
 
     private func scheduleAXContextWarmup(for pid: pid_t) {
-        #if OMNIWM_SCRIPT_ARC_AUDIT
-            script_arc_placement_warmup()
-        #endif
         Task { @MainActor [weak self] in
             await self?.warmAXContextIfNeeded(for: pid)
         }
@@ -269,7 +251,7 @@ extension AXEventHandler {
         _ candidate: PreparedCreate,
         mode: TrackedWindowMode,
         axPid: pid_t?,
-        placement: borrowing InitialPlacementAdmission,
+        placement: NiriInitialPlacement?,
         controller: WMController
     ) -> WindowState? {
         let isMinimized = controller.workspaceManager.entry(for: candidate.token)?.observedState.isMinimized
@@ -290,7 +272,7 @@ extension AXEventHandler {
             allowsNativeFocusAdoption: !candidate.appFullscreen && !isMinimized,
             isMinimized: isMinimized,
             managedReplacementMetadata: candidate.replacementMetadata,
-            initialPlacement: placement.decision, resolvedMonitorId: placement.monitorId
+            initialPlacement: placement
         )
         guard let trackedEntry = controller.workspaceManager.entry(for: trackedToken) else {
             handleDisappearedCreate(candidate, axPid: axPid)
@@ -300,8 +282,8 @@ extension AXEventHandler {
             handleCollidingCreate(candidate, trackedEntry: trackedEntry, axPid: axPid)
             return nil
         }
-        if let niri = placement.decision?.niri {
-            consumeActivatingTabAnchor(for: trackedToken, placement: niri)
+        if let placement {
+            consumeActivatingTabAnchor(for: trackedToken, placement: placement)
         }
         WindowAdmissionTrace.record(
             .init(

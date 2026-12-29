@@ -41,7 +41,6 @@ struct LayoutRefreshState {
     var isIncrementalRefreshInProgress: Bool = false
     var activeFullEnumerationCount: Int = 0
     var displayLinksByDisplay: [CGDirectDisplayID: CADisplayLink] = [:]
-    var modifierResizeDisplayId: CGDirectDisplayID?
     var lastTickTimestampByDisplay: [CGDirectDisplayID: CFTimeInterval] = [:]
     var lastParkAuditTime: CFTimeInterval = 0
     var trailingAuditTask: Task<Void, Never>?

@@ -5,10 +5,6 @@ import CoreGraphics
 import Foundation
 
 extension SkyLight {
-    var resolvedCornerRadiiAvailable: Bool {
-        queries.windowIteratorGetResolvedCornerRadii != nil
-    }
-
     func cornerSample(forWindowId wid: Int) -> WindowCornerSample? {
         queryWindowIterator(forWindowId: wid) { iterator in
             cornerSample(from: iterator)

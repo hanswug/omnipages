@@ -8,24 +8,49 @@ import XCTest
 
 @MainActor
 final class OverlappingWorkspaceMoveFocusTests: XCTestCase {
-    func testHostedSelectionThenMoveKeepsSourceSiblingFocusRequest() async throws {
-        let fixture = try HostedManagementFixture(layout: .niri, follows: false)
+    func testQueuedMoveCannotReplaceANewerManagedFocusRequest() async throws {
+        let fixture = try await movingSelected()
         defer { fixture.close() }
-        let moving = try fixture.open()
-        let sibling = try fixture.open()
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
+        let controller = fixture.controller
+        let newer = try XCTUnwrap(controller.focusWindow(fixture.sibling))
+        let intent = controller.intentLedger.newestFocusIntentId()
 
-        try await exercise(
-            controller: fixture.controller, moving: moving.token, sibling: sibling.token,
-            source: fixture.source, destination: fixture.sourceOther
-        ) {
-            XCTAssertNotNil(fixture.controller.focusWindow(moving.token))
-            fixture.manager.windowDidBecomeKey(
-                Notification(name: NSWindow.didBecomeKeyNotification, object: moving.window)
-            )
-        }
-        fixture.close()
-        await ShellWidgetHost.flushRetiredWork()
+        await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
+
+        XCTAssertEqual(controller.intentLedger.newestFocusIntentId(), intent)
+        XCTAssertEqual(controller.intentLedger.activeManagedRequest?.requestId, newer.requestId)
+        XCTAssertEqual(controller.workspaceManager.pendingFocusedToken, fixture.sibling)
+    }
+
+    func testQueuedMoveCannotReclaimNewerExternalFocus() async throws {
+        let fixture = try await movingSelected()
+        defer { fixture.close() }
+        let controller = fixture.controller
+        let intent = controller.intentLedger.newestFocusIntentId()
+        XCTAssertTrue(controller.workspaceManager.recordExternalFocus())
+
+        await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
+
+        XCTAssertEqual(controller.intentLedger.newestFocusIntentId(), intent)
+        XCTAssertTrue(controller.workspaceManager.nativeFocusOwner.isExternal)
+        XCTAssertNil(controller.workspaceManager.pendingFocusedToken)
+        XCTAssertNil(controller.intentLedger.activeManagedRequest)
+    }
+
+    // A window is selected and sent to the other workspace, and the refresh that does it is still queued.
+    private func movingSelected() async throws -> ExternalFixture {
+        let fixture = try ExternalFixture()
+        let controller = fixture.controller
+        controller.layoutRefreshController.requestImmediateRelayout(
+            reason: .workspaceTransition, affectedWorkspaceIds: [fixture.source]
+        )
+        await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
+        try confirmFocus(on: fixture)
+        XCTAssertEqual(controller.workspaceManager.selectedManagedToken, fixture.moving)
+        let target = try XCTUnwrap(controller.workspaceManager.descriptor(for: fixture.destination)?.name)
+        controller.workspaceNavigationHandler.moveFocusedWindow(toRawWorkspaceID: target)
+        XCTAssertNotNil(controller.layoutRefreshController.layoutState.pendingRefresh)
+        return fixture
     }
 
     func testAXSelectionThenMoveKeepsSourceSiblingFocusRequest() async throws {
@@ -42,24 +67,28 @@ final class OverlappingWorkspaceMoveFocusTests: XCTestCase {
             controller: fixture.controller, moving: fixture.moving, sibling: fixture.sibling,
             source: fixture.source, destination: fixture.destination
         ) {
-            XCTAssertNotNil(fixture.controller.focusWindow(fixture.moving))
-            let handler = fixture.controller.axEventHandler
-            let generation = handler.beginActivationObservation(
-                pid: fixture.moving.pid, source: .focusedWindowChanged,
-                causalGeneration: nil, controller: fixture.controller
-            )
-            handler.handleActivationFactsResolved(ActivationFacts(
-                pid: fixture.moving.pid, source: .focusedWindowChanged, origin: .external,
-                observationGeneration: generation, requestedAtSeq: fixture.controller.workspaceManager.worldSeq,
-                focusedWindow: FocusedWindowFact(
-                    axRef: try XCTUnwrap(fixture.controller.workspaceManager.entry(for: fixture.moving)?.axRef),
-                    isFullscreen: false, isSystemModalSurface: false
-                ),
-                appVisibilityGeneration: fixture.controller.workspaceManager
-                    .appVisibilityGeneration(for: fixture.moving.pid)
-            ))
+            try confirmFocus(on: fixture)
         }
         XCTAssertEqual(fixture.focusedTokens.last, fixture.sibling)
+    }
+
+    private func confirmFocus(on fixture: ExternalFixture) throws {
+        XCTAssertNotNil(fixture.controller.focusWindow(fixture.moving))
+        let handler = fixture.controller.axEventHandler
+        let generation = handler.beginActivationObservation(
+            pid: fixture.moving.pid, source: .focusedWindowChanged,
+            causalGeneration: nil, controller: fixture.controller
+        )
+        handler.handleActivationFactsResolved(ActivationFacts(
+            pid: fixture.moving.pid, source: .focusedWindowChanged, origin: .external,
+            observationGeneration: generation, requestedAtSeq: fixture.controller.workspaceManager.worldSeq,
+            focusedWindow: FocusedWindowFact(
+                axRef: try XCTUnwrap(fixture.controller.workspaceManager.entry(for: fixture.moving)?.axRef),
+                isFullscreen: false, isSystemModalSurface: false
+            ),
+            appVisibilityGeneration: fixture.controller.workspaceManager
+                .appVisibilityGeneration(for: fixture.moving.pid)
+        ))
     }
 
     private func exercise(

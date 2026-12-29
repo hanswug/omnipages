@@ -5,10 +5,6 @@ import Foundation
 
 @MainActor
 extension WMController {
-    func refreshDiagnosticsIssues() {
-        diagnosticsIssues = DiagnosticsIssueAggregator.applicableIssues(controller: self)
-    }
-
     func diagnosticsReportText(traceLimit: Int = 200) -> String {
         RuntimeDiagnosticsReport.build(self, traceLimit: traceLimit)
     }

@@ -7,11 +7,6 @@ import CoreGraphics
 import Foundation
 
 enum AXFrameObservationDisposition {
-    case pendingWrite
-    case matchesOwnFrame
-    case invalidatesAppliedFrame
-    case external
-
     static func matches(_ observed: CGRect, _ expected: CGRect) -> Bool {
         observed.approximatelyEqual(to: expected, tolerance: FrameTolerance.frameWrite)
     }
@@ -122,10 +117,6 @@ extension AXManager {
 
     func shouldSuppressFrameChangeRelayout(for windowId: Int, observedFrame: CGRect?) -> Bool {
         frameLedger.shouldSuppressFrameChangeRelayout(for: windowId, observedFrame: observedFrame)
-    }
-
-    func frameObservationDisposition(for windowId: Int, observedFrame: CGRect) -> AXFrameObservationDisposition {
-        frameLedger.frameObservationDisposition(for: windowId, observedFrame: observedFrame)
     }
 
     func confirmFrameWrite(for windowId: Int, frame: CGRect) {

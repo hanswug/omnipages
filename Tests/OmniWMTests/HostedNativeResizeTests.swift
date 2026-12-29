@@ -17,15 +17,15 @@ final class HostedNativeResizeTests: XCTestCase {
             let token = fixture.tokens[0]
             let window = fixture.windows[0]
             let start = try XCTUnwrap(fixture.frames()[token])
-            XCTAssertTrue(fixture.controller.shellAppWindowManager.setFrame(start, for: token))
+            XCTAssertTrue(fixture.controller.settingsWindowManager.setFrame(start, for: token))
             let callback = Notification(name: NSWindow.didEndLiveResizeNotification, object: window)
-            fixture.controller.shellAppWindowManager.windowWillStartLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowWillStartLiveResize(callback)
             var observed = start
             observed.size.width += initialContentSize.width
 
             window.setFrame(observed, display: false)
-            fixture.controller.shellAppWindowManager.windowDidResize(callback)
-            fixture.controller.shellAppWindowManager.windowDidEndLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowDidResize(callback)
+            fixture.controller.settingsWindowManager.windowDidEndLiveResize(callback)
 
             let adopted = try XCTUnwrap(fixture.frames()[token])
             XCTAssertGreaterThan(adopted.width, start.width, "\(layout)")
@@ -33,7 +33,7 @@ final class HostedNativeResizeTests: XCTestCase {
             XCTAssertEqual(fixture.controller.workspaceManager.entry(for: token)?.observedState.frame, observed)
             XCTAssertEqual(fixture.controller.workspaceManager.entry(for: token)?.mode, .tiling)
             XCTAssertNil(fixture.controller.axManager.lastAppliedFrame(for: token.windowId))
-            XCTAssertNil(fixture.controller.shellAppWindowManager.liveResizeStarts[token])
+            XCTAssertNil(fixture.controller.settingsWindowManager.liveResizeStarts[token])
             XCTAssertNil(fixture.controller.mouseEventHandler.state.nativeTitleBarDrag)
             XCTAssertNil(fixture.controller.dwindleEngine?.interactiveResize)
         }
@@ -46,17 +46,17 @@ final class HostedNativeResizeTests: XCTestCase {
             let token = fixture.tokens[0]
             let window = fixture.windows[0]
             let start = try XCTUnwrap(fixture.frames()[token])
-            XCTAssertTrue(fixture.controller.shellAppWindowManager.setFrame(start, for: token))
+            XCTAssertTrue(fixture.controller.settingsWindowManager.setFrame(start, for: token))
             let callback = Notification(name: NSWindow.didEndLiveResizeNotification, object: window)
-            fixture.controller.shellAppWindowManager.windowWillStartLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowWillStartLiveResize(callback)
             let growth = initialContentSize.width
             let observed = centred
                 ? start.insetBy(dx: -growth / 2, dy: 0)
                 : CGRect(x: start.minX, y: start.minY, width: start.width + growth, height: start.height)
 
             window.setFrame(observed, display: false)
-            fixture.controller.shellAppWindowManager.windowDidResize(callback)
-            fixture.controller.shellAppWindowManager.windowDidEndLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowDidResize(callback)
+            fixture.controller.settingsWindowManager.windowDidEndLiveResize(callback)
 
             let adopted = try XCTUnwrap(fixture.frames()[token])
             XCTAssertEqual(adopted.width, observed.width, accuracy: FrameTolerance.frameWrite, "\(centred)")
@@ -81,9 +81,9 @@ final class HostedNativeResizeTests: XCTestCase {
             let token = fixture.tokens[1]
             let window = fixture.windows[1]
             let start = try XCTUnwrap(fixture.frames()[token])
-            XCTAssertTrue(fixture.controller.shellAppWindowManager.setFrame(start, for: token))
+            XCTAssertTrue(fixture.controller.settingsWindowManager.setFrame(start, for: token))
             let callback = Notification(name: NSWindow.didEndLiveResizeNotification, object: window)
-            fixture.controller.shellAppWindowManager.windowWillStartLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowWillStartLiveResize(callback)
             let growth = change.direction * initialContentSize.height / 4
             let observed = CGRect(
                 x: start.minX,
@@ -93,8 +93,8 @@ final class HostedNativeResizeTests: XCTestCase {
             )
 
             window.setFrame(observed, display: false)
-            fixture.controller.shellAppWindowManager.windowDidResize(callback)
-            fixture.controller.shellAppWindowManager.windowDidEndLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowDidResize(callback)
+            fixture.controller.settingsWindowManager.windowDidEndLiveResize(callback)
 
             let adopted = try XCTUnwrap(fixture.frames()[token])
             XCTAssertEqual(adopted.height, observed.height, accuracy: FrameTolerance.frameWrite, "\(change)")
@@ -111,7 +111,7 @@ final class HostedNativeResizeTests: XCTestCase {
             }
             XCTAssertEqual(fixture.controller.workspaceManager.entry(for: token)?.observedState.frame, observed)
             XCTAssertNil(fixture.controller.axManager.lastAppliedFrame(for: token.windowId))
-            XCTAssertNil(fixture.controller.shellAppWindowManager.liveResizeStarts[token])
+            XCTAssertNil(fixture.controller.settingsWindowManager.liveResizeStarts[token])
             XCTAssertNil(fixture.controller.mouseEventHandler.state.nativeTitleBarDrag)
         }
     }
@@ -145,9 +145,9 @@ final class HostedNativeResizeTests: XCTestCase {
             }
             let window = fixture.windows[1]
             let start = try XCTUnwrap(fixture.frames()[token])
-            XCTAssertTrue(fixture.controller.shellAppWindowManager.setFrame(start, for: token))
+            XCTAssertTrue(fixture.controller.settingsWindowManager.setFrame(start, for: token))
             let callback = Notification(name: NSWindow.didEndLiveResizeNotification, object: window)
-            fixture.controller.shellAppWindowManager.windowWillStartLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowWillStartLiveResize(callback)
             let growth = initialContentSize.width / 4
             let heightGrowth = change.corner ? initialContentSize.height / 4 : 0
             let observed = CGRect(
@@ -157,8 +157,8 @@ final class HostedNativeResizeTests: XCTestCase {
                 height: start.height + heightGrowth
             )
             window.setFrame(observed, display: false)
-            fixture.controller.shellAppWindowManager.windowDidResize(callback)
-            fixture.controller.shellAppWindowManager.windowDidEndLiveResize(callback)
+            fixture.controller.settingsWindowManager.windowDidResize(callback)
+            fixture.controller.settingsWindowManager.windowDidEndLiveResize(callback)
 
             let adopted = try XCTUnwrap(fixture.frames()[token])
             XCTAssertEqual(adopted.width, start.width + growth, accuracy: FrameTolerance.frameWrite, "\(change)")
@@ -178,7 +178,7 @@ final class HostedNativeResizeTests: XCTestCase {
             }
             XCTAssertEqual(fixture.controller.workspaceManager.entry(for: token)?.observedState.frame, observed)
             XCTAssertNil(fixture.controller.axManager.lastAppliedFrame(for: token.windowId))
-            XCTAssertNil(fixture.controller.shellAppWindowManager.liveResizeStarts[token])
+            XCTAssertNil(fixture.controller.settingsWindowManager.liveResizeStarts[token])
             XCTAssertNil(fixture.controller.mouseEventHandler.state.nativeTitleBarDrag)
         }
     }
@@ -190,9 +190,9 @@ final class HostedNativeResizeTests: XCTestCase {
         let window = fixture.windows[0]
         let before = try fixture.frames()
         let start = try XCTUnwrap(before[token])
-        XCTAssertTrue(fixture.controller.shellAppWindowManager.setFrame(start, for: token))
+        XCTAssertTrue(fixture.controller.settingsWindowManager.setFrame(start, for: token))
         let callback = Notification(name: NSWindow.didEndLiveResizeNotification, object: window)
-        fixture.controller.shellAppWindowManager.windowWillStartLiveResize(callback)
+        fixture.controller.settingsWindowManager.windowWillStartLiveResize(callback)
         var observed = start
         observed.size.width += initialContentSize.width
         var expectedFrames = before
@@ -203,9 +203,9 @@ final class HostedNativeResizeTests: XCTestCase {
         neighborFrame.size.width -= initialContentSize.width
         expectedFrames[neighbor] = neighborFrame
         window.setFrame(observed, display: false)
-        fixture.controller.shellAppWindowManager.windowDidResize(callback)
+        fixture.controller.settingsWindowManager.windowDidResize(callback)
 
-        fixture.controller.shellAppWindowManager.windowDidEndLiveResize(callback)
+        fixture.controller.settingsWindowManager.windowDidEndLiveResize(callback)
 
         XCTAssertEqual(try fixture.frames(), expectedFrames)
         XCTAssertEqual(
@@ -213,7 +213,7 @@ final class HostedNativeResizeTests: XCTestCase {
                 ?? fixture.controller.layoutRefreshController.layoutState.activeRefresh)?.affectedWorkspaceIds,
             []
         )
-        XCTAssertNil(fixture.controller.shellAppWindowManager.liveResizeStarts[token])
+        XCTAssertNil(fixture.controller.settingsWindowManager.liveResizeStarts[token])
     }
 
     func testDwindleHostedCenteredResizeUsesTheNativeLifecycleWithoutPointerState() throws {
@@ -222,7 +222,7 @@ final class HostedNativeResizeTests: XCTestCase {
         fixture.controller.motionPolicy.animationsEnabled = false
         let extra = makeWindow()
         defer { extra.close() }
-        let right = try XCTUnwrap(fixture.controller.shellAppWindowManager.admit(
+        let right = try XCTUnwrap(fixture.controller.settingsWindowManager.register(
             extra,
             metadata: HostedWindowMetadata(appId: "resize", title: "Right", minimumSize: initialContentSize),
             to: fixture.workspace
@@ -265,15 +265,15 @@ final class HostedNativeResizeTests: XCTestCase {
         XCTAssertEqual(try fixture.frames(), original)
         let start = try XCTUnwrap(original[token])
         let window = fixture.windows[1]
-        XCTAssertTrue(fixture.controller.shellAppWindowManager.setFrame(start, for: token))
+        XCTAssertTrue(fixture.controller.settingsWindowManager.setFrame(start, for: token))
         let nativeStart = window.frame
         let notification = Notification(name: NSWindow.didEndLiveResizeNotification, object: window)
-        fixture.controller.shellAppWindowManager.windowWillStartLiveResize(notification)
+        fixture.controller.settingsWindowManager.windowWillStartLiveResize(notification)
         window.setFrame(start.insetBy(dx: -growth, dy: 0), display: false)
         let nativeObserved = window.frame
         XCTAssertGreaterThan(nativeObserved.width, nativeStart.width)
-        fixture.controller.shellAppWindowManager.windowDidResize(notification)
-        fixture.controller.shellAppWindowManager.windowDidEndLiveResize(notification)
+        fixture.controller.settingsWindowManager.windowDidResize(notification)
+        fixture.controller.settingsWindowManager.windowDidEndLiveResize(notification)
 
         let actual = try fixture.frames()
         XCTAssertEqual(actual, frames(halfGrowth: nativeStart.minX - nativeObserved.minX))
@@ -281,7 +281,7 @@ final class HostedNativeResizeTests: XCTestCase {
         XCTAssertEqual(fixture.controller.workspaceManager.entry(for: token)?.observedState.frame, nativeObserved)
         XCTAssertNil(fixture.controller.mouseEventHandler.state.leftPressLocation)
         XCTAssertNil(fixture.controller.mouseEventHandler.state.nativeTitleBarDrag)
-        XCTAssertNil(fixture.controller.shellAppWindowManager.liveResizeStarts[token])
+        XCTAssertNil(fixture.controller.settingsWindowManager.liveResizeStarts[token])
         XCTAssertNil(engine.interactiveResize)
         XCTAssertNil(fixture.controller.axManager.lastAppliedFrame(for: token.windowId))
     }
@@ -327,7 +327,7 @@ final class HostedNativeResizeTests: XCTestCase {
     private func fixture(_ layout: LayoutType, portrait: Bool = false) throws -> Fixture {
         let controller = WindowAdmissionTestSupport.controller(prefix: "HostedNativeResize")
         controller.hasStartedServices = true
-        controller.shellAppWindowManager.activateApplication = {}
+        controller.settingsWindowManager.activateApplication = {}
         let display = CGDirectDisplayID.max
         let monitor = Monitor(
             id: .init(displayId: display), displayId: display, frame: displayFrame, visibleFrame: displayFrame,
@@ -353,7 +353,7 @@ final class HostedNativeResizeTests: XCTestCase {
         let windows = [makeWindow(), makeWindow()]
         let metadata = HostedWindowMetadata(appId: "resize", title: "Resize", minimumSize: initialContentSize)
         let tokens = try windows.map { window in
-            try XCTUnwrap(controller.shellAppWindowManager.admit(window, metadata: metadata, to: workspace))
+            try XCTUnwrap(controller.settingsWindowManager.register(window, metadata: metadata, to: workspace))
         }
         if layout == .niri {
             controller.enableNiriLayout()

@@ -9,8 +9,6 @@ public enum IPCDwindleCommandName: String, CaseIterable, Hashable, Sendable {
     case resize = "resize"
     case resizeFocused = "resize-focused"
     case resizeDirection = "resize-direction"
-    case preselect = "preselect"
-    case preselectClear = "preselect-clear"
 }
 
 public enum IPCDwindleCommand: Equatable, Sendable {
@@ -21,8 +19,6 @@ public enum IPCDwindleCommand: Equatable, Sendable {
     case resize(axis: IPCResizeAxis, operation: IPCResizeOperation)
     case resizeFocused(operation: IPCResizeOperation)
     case resizeDirection(direction: IPCDirection)
-    case preselect(direction: IPCDirection)
-    case preselectClear
 
     public var name: IPCDwindleCommandName {
         switch self {
@@ -40,10 +36,6 @@ public enum IPCDwindleCommand: Equatable, Sendable {
             .resizeFocused
         case .resizeDirection:
             .resizeDirection
-        case .preselect:
-            .preselect
-        case .preselectClear:
-            .preselectClear
         }
     }
 
@@ -66,10 +58,6 @@ public enum IPCDwindleCommand: Equatable, Sendable {
             self = try .resizeFocused(operation: arguments.resizeOperation())
         case .resizeDirection:
             self = try .resizeDirection(direction: arguments.direction())
-        case .preselect:
-            self = try .preselect(direction: arguments.direction())
-        case .preselectClear:
-            self = try arguments.requireNoArguments(.preselectClear)
         }
     }
 }

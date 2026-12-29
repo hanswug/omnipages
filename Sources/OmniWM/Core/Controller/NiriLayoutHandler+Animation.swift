@@ -169,9 +169,7 @@ extension NiriLayoutHandler {
         animationTime: TimeInterval? = nil,
         settlesAnimation: Bool = false,
         animsMs: Double = 0,
-        edgeTuck: NiriEdgeTuck? = nil,
-        isInteractiveMove: Bool = false,
-        requiringSettledFrameFor carried: WindowToken? = nil
+        edgeTuck: NiriEdgeTuck? = nil
     ) -> Bool {
         guard let controller,
               let activeWorkspaceId = controller.workspaceManager.activeWorkspaceOrFirst(on: monitor.id)?.id
@@ -199,7 +197,7 @@ extension NiriLayoutHandler {
         let plan = buildOnDemandLayoutPlan(
             snapshot: snapshot, engine: engine, monitor: monitor,
             animationTime: animationTime, settlesAnimation: settlesAnimation,
-            edgeTuck: edgeTuck, isInteractiveMove: isInteractiveMove
+            edgeTuck: edgeTuck
         )
         let buildSeconds = CACurrentMediaTime() - buildStart
         controller.layoutRefreshController.recordScrollBuild(
@@ -223,8 +221,7 @@ extension NiriLayoutHandler {
                 )
             )
         }
-        guard applied, let carried else { return applied }
-        return LayoutDiffExecutor.isFrameOnly(plan.diff) && plan.diff.frameChanges.contains { $0.token == carried }
+        return applied
     }
 
     func onDemandIsIdle(_ snapshot: NiriWorkspaceSnapshot, engine: NiriLayoutEngine) -> Bool {
@@ -286,12 +283,9 @@ extension NiriLayoutHandler {
         )
     }
 
-    func cancelActiveAnimations(for workspaceId: WorkspaceDescriptor.ID, finishFocusWarp: Bool = true) {
+    func cancelActiveAnimations(for workspaceId: WorkspaceDescriptor.ID) {
         guard let controller else { return }
 
-        if !finishFocusWarp, controller.deferredNiriFocusWarp?.workspaceId == workspaceId {
-            controller.deferredNiriFocusWarp = nil
-        }
         let hadScrollAnimation = scrollAnimationByDisplay.values.contains(workspaceId)
         let hadMotion = cancelAnimationMotion(for: workspaceId, gestureDisposition: .settleLiveOffset)
         for (displayId, wsId) in scrollAnimationByDisplay where wsId == workspaceId {

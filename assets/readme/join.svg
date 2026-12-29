@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" role="img" aria-labelledby="t"><title id="t">Columns fill the screen up to three; fourth and fifth panels arrive from the right and join the third column as tabs</title><style>
+.s1,.s2,.c2i,.c3i,.t2,.in4,.in5{opacity:0}
+.c12,.t3{opacity:1}
+.s1{animation:s1 11s infinite cubic-bezier(.3,.8,.25,1)}
+.s2{animation:s2 11s infinite cubic-bezier(.3,.8,.25,1)}
+.c2i{animation:c2i 11s infinite cubic-bezier(.3,.8,.25,1)}
+.c12{animation:c12 11s infinite cubic-bezier(.3,.8,.25,1)}
+.c3i{animation:c3i 11s infinite cubic-bezier(.3,.8,.25,1)}
+.in4{animation:in4 11s infinite cubic-bezier(.3,.8,.25,1)}
+.t2{animation:t2 11s infinite cubic-bezier(.3,.8,.25,1)}
+.in5{animation:in5 11s infinite cubic-bezier(.3,.8,.25,1)}
+.t3{animation:t3 11s infinite cubic-bezier(.3,.8,.25,1)}
+@keyframes s1{0%,10%{opacity:1}15%,89%{opacity:0}95%,100%{opacity:1}}
+@keyframes s2{0%,10%{opacity:0}16%,25%{opacity:1}31%,100%{opacity:0}}
+@keyframes c2i{0%,10%{opacity:0;transform:translateX(140px)}17%,25%{opacity:1;transform:translateX(0)}31%,100%{opacity:0;transform:translateX(0)}}
+@keyframes c12{0%,25%{opacity:0}31%,87%{opacity:1}93%,100%{opacity:0}}
+@keyframes c3i{0%,25%{opacity:0;transform:translateX(140px)}32%,44%{opacity:1;transform:translateX(0)}49%,100%{opacity:0;transform:translateX(0)}}
+@keyframes in4{0%,41%{opacity:0;transform:translateX(260px)}43%{opacity:1;transform:translateX(240px)}49%{opacity:1;transform:translateX(0)}51%,100%{opacity:0;transform:translateX(0)}}
+@keyframes t2{0%,47%{opacity:0}50%,62%{opacity:1}66%,100%{opacity:0}}
+@keyframes in5{0%,58%{opacity:0;transform:translateX(260px)}60%{opacity:1;transform:translateX(240px)}66%{opacity:1;transform:translateX(0)}68%,100%{opacity:0;transform:translateX(0)}}
+@keyframes t3{0%,64%{opacity:0}67%,87%{opacity:1}93%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.s1,.s2,.c2i,.c12,.c3i,.in4,.t2,.in5,.t3{animation:none}.s1,.s2,.c2i,.c3i,.in4,.t2,.in5{opacity:0}.c12,.t3{opacity:1;transform:none}}
+</style><defs><clipPath id="k"><rect x="24" y="24" width="1392" height="512" rx="16"/></clipPath></defs><rect width="1440" height="560" rx="28" fill="#262627"/><g clip-path="url(#k)"><rect class="s1" opacity="0" x="414" y="114" width="612" height="332" rx="12" fill="#6D7CFF"/><rect class="s2" opacity="0" x="414" y="114" width="299" height="332" rx="12" fill="#6D7CFF"/><rect class="c2i" opacity="0" x="727" y="114" width="299" height="332" rx="12" fill="#7F8CFF"/><g class="c12"><rect x="414" y="114" width="196" height="332" rx="12" fill="#6D7CFF"/><rect x="622" y="114" width="196" height="332" rx="12" fill="#7F8CFF"/></g><rect class="c3i" opacity="0" x="830" y="114" width="196" height="332" rx="12" fill="#8F9BFF"/><g class="t2" opacity="0"><rect x="830" y="114" width="95" height="24" rx="7" fill="#8F9BFF" opacity=".45"/><rect x="931" y="114" width="95" height="24" rx="7" fill="#A3ADFF"/><rect x="830" y="146" width="196" height="300" rx="12" fill="#A3ADFF"/></g><g class="t3"><rect x="830" y="114" width="62" height="24" rx="7" fill="#8F9BFF" opacity=".45"/><rect x="897" y="114" width="62" height="24" rx="7" fill="#A3ADFF" opacity=".45"/><rect x="964" y="114" width="62" height="24" rx="7" fill="#A3ADFF"/><rect x="830" y="146" width="196" height="300" rx="12" fill="#A3ADFF"/></g><rect class="in4" opacity="0" x="830" y="114" width="196" height="332" rx="12" fill="#A3ADFF"/><rect class="in5" opacity="0" x="830" y="114" width="196" height="332" rx="12" fill="#A3ADFF"/></g><rect x="395" y="95" width="650" height="370" rx="22" fill="none" stroke="#EFEFEF" stroke-width="5"/></svg>

@@ -32,7 +32,6 @@ final class NiriInitialPlacementFixture {
     static let unconfiguredWorkspaceName = "80"
 
     let base: NiriGatherFixture
-    let script: ConfigScriptWindowFixture
     let primary: Monitor
     let secondary: Monitor
     private var staged: [UInt32: Window] = [:]
@@ -84,8 +83,6 @@ final class NiriInitialPlacementFixture {
             ],
             bootRestoreCatalog: bootRestoreCatalog
         )
-        script = ConfigScriptWindowFixture(base: base)
-        script.script.onRulesChanged = { [weak controller = base.controller] in controller?.updateAppRules() }
 
         configureLayout(orientation)
         installAdmissionFacts()
@@ -93,12 +90,7 @@ final class NiriInitialPlacementFixture {
 
     private func configureLayout(_ orientation: Monitor.Orientation) {
         controller.settings.borders.focusFeedback = .off
-        controller.settings.island.enabled = false
-        controller.settings.niri.centerFocusedColumn = .never
         controller.settings.niri.defaultContainerPrimarySpan = 1.0 / 3
-        controller.settings.niri.fitToVisibleContainerCount = false
-        controller.settings.niri.shrinkToFit = false
-        controller.settings.niri.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         controller.settings.monitors.updateOrientationSettings(
             MonitorOrientationSettings(
                 monitorName: primary.name, monitorDisplayId: primary.displayId, orientation: orientation
@@ -140,8 +132,18 @@ final class NiriInitialPlacementFixture {
         )
     }
 
+    /// Where a new window opens on the primary workspace: beside the focused column, unless a test says otherwise.
+    func use(_ rule: NewWindowRule) throws {
+        let entries = WorkspaceNewWindows.setting(rule, on: primary, in: nil)
+        let workspaces = controller.settings.workspaces
+        workspaces.configurations = workspaces.configurations.map {
+            $0.name == Self.primaryName ? $0.with(newWindows: entries) : $0
+        }
+        controller.applyNewWindowRules()
+        XCTAssertEqual(engine.newWindowRule(in: source), rule)
+    }
+
     func stop() {
-        script.script.stop()
         handler.cancelLifecycleQueries()
         handler.resetCreatePlacementContextState()
         controller.layoutRefreshController.resetState()

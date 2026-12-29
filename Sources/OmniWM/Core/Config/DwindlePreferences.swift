@@ -9,7 +9,6 @@ import OmniWMIPC
 @MainActor @Observable
 final class DwindlePreferences {
     private nonisolated static let defaults = SettingsExport.Dwindle.defaults()
-    nonisolated static let resizeStepPercentRange = 1 ... 100
     @ObservationIgnored var onChange: (() -> Void)?
 
     private let gaps: GapSettings
@@ -30,31 +29,12 @@ final class DwindlePreferences {
         didSet { onChange?() }
     }
 
-    var singleWindowFit = DwindlePreferences.defaults.singleWindowFit {
-        didSet { onChange?() }
-    }
-
     var useGlobalGaps = DwindlePreferences.defaults.useGlobalGaps {
         didSet { onChange?() }
     }
 
     var moveToRootStable = DwindlePreferences.defaults.moveToRootStable {
         didSet { onChange?() }
-    }
-
-    var resizeStepPercent = BuiltInSettingsDefaults.dwindleResizeStepPercent {
-        didSet {
-            let validated = resizeStepPercent.clamped(to: Self.resizeStepPercentRange)
-            if validated != resizeStepPercent {
-                resizeStepPercent = validated
-                return
-            }
-            onChange?()
-        }
-    }
-
-    var resizeStepRatio: CGFloat {
-        CGFloat(resizeStepPercent) * DwindleSettings.physicalRatios.upperBound / 100
     }
 
     var monitorOverrides: [MonitorDwindleSettings] = [] {
@@ -66,10 +46,8 @@ final class DwindlePreferences {
             smartSplit: smartSplit,
             defaultSplitRatio: defaultSplitRatio,
             splitWidthMultiplier: splitWidthMultiplier,
-            singleWindowFit: singleWindowFit,
             useGlobalGaps: useGlobalGaps,
-            moveToRootStable: moveToRootStable,
-            resizeStepPercent: resizeStepPercent
+            moveToRootStable: moveToRootStable
         )
     }
 
@@ -77,10 +55,8 @@ final class DwindlePreferences {
         smartSplit = dwindle.smartSplit
         defaultSplitRatio = dwindle.defaultSplitRatio
         splitWidthMultiplier = dwindle.splitWidthMultiplier
-        singleWindowFit = dwindle.singleWindowFit
         useGlobalGaps = dwindle.useGlobalGaps
         moveToRootStable = dwindle.moveToRootStable
-        resizeStepPercent = dwindle.resizeStepPercent ?? BuiltInSettingsDefaults.dwindleResizeStepPercent
     }
 
     func settings(for monitor: Monitor) -> MonitorDwindleSettings? {
@@ -111,7 +87,7 @@ final class DwindlePreferences {
             smartSplit: override?.smartSplit ?? smartSplit,
             defaultSplitRatio: CGFloat(override?.defaultSplitRatio ?? defaultSplitRatio),
             splitWidthMultiplier: CGFloat(override?.splitWidthMultiplier ?? splitWidthMultiplier),
-            singleWindowFit: override?.singleWindowFit ?? singleWindowFit,
+            singleWindowFit: PagesLock.singleWindowFit,
             useGlobalGaps: useGlobalGaps,
             innerGap: useGlobalGaps ? sharedInnerGap : gaps.resolvedInnerGap(override?.innerGap)
         )

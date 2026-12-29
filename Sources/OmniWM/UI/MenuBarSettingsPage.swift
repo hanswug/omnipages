@@ -18,22 +18,19 @@ struct MenuBarSettingsPage: View {
             selection: selection,
             tabs: [
                 ("macOS Status Item", "status"),
-                ("Status Menu", "statusMenu"),
-                ("Hidden Bar", "hidden")
+                ("Status Menu", "statusMenu")
             ]
         ) { tab in
-            if tab == "hidden" {
-                HiddenBarSettingsTab(settings: settings, controller: controller)
-            } else if tab == "statusMenu" {
+            if tab == "statusMenu" {
                 StatusMenuSettingsTab(settings: settings)
             } else {
                 Form {
                     Section("Status Bar") {
-                        Toggle("Show OmniHW in Menu Bar", isOn: Bindable(settings.statusBar).enabled)
-                            .id("Show OmniHW in Menu Bar")
+                        Toggle("Show OmniPages in Menu Bar", isOn: Bindable(settings.statusBar).enabled)
+                            .id("Show OmniPages in Menu Bar")
                             .settingsField(.statusBarEnabled)
                             .help(
-                                "When off, open Settings from the command palette, with a shortcut you assign or omniwmctl, or by opening OmniHW again"
+                                "When off, open Settings from the command palette, with a shortcut you assign or omnipagesctl, or by opening OmniPages again"
                             )
                             .onChange(of: settings.statusBar.enabled) { _, _ in
                                 controller.statusBarController?.applyStatusItemVisibility()
@@ -73,7 +70,7 @@ struct MenuBarSettingsPage: View {
                             }
                             .disabled(!settings.statusBar.showWorkspaceName && !settings.statusBar.showLayout)
                         SettingsCaption(
-                            "Controls OmniHW’s item in the macOS menu bar. Show Layout adds the active workspace’s layout to the macOS status item and OmniHW buttons on OmniShell bars. Show Workspace adds the active workspace and enables the app name and number options."
+                            "Controls OmniPages’s item in the macOS menu bar. Show Layout adds the active workspace’s layout to the macOS status item and the OmniPages button on the bar. Show Workspace adds the active workspace and enables the app name and number options."
                         )
                     }
                     .id("Status Bar")

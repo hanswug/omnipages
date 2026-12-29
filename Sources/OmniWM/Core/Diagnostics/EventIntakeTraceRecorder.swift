@@ -58,8 +58,7 @@ enum EventIntakeTrace {
             cgsIdentity(event)
         case let .axWindow(event):
             axIdentity(event)
-        case let .application(event),
-             let .observedApplication(event, _):
+        case let .application(event):
             applicationIdentity(event)
         case let .activationFactsResolved(facts):
             Identity(kind: "activation-facts", pid: facts.pid, windowId: facts.focusedWindow?.axRef.windowId ?? 0)
@@ -73,14 +72,10 @@ enum EventIntakeTrace {
         case .leftMouseDown: Identity(kind: "left-mouse-down")
         case .leftMouseUp: Identity(kind: "left-mouse-up")
         case .mouseDragged: Identity(kind: "mouse-drag")
-        case .modifierMouseResizeDragged: Identity(kind: "modifier-resize-drag")
-        case .modifierMouseResizeReleased: Identity(kind: "modifier-resize-up")
         case .mouseMoved: Identity(kind: "mouse-move")
         case .mouseScroll: Identity(kind: "mouse-scroll")
         case let .nativeFullscreenTransitionExpired(token, _):
             Identity(kind: "fullscreen-expired", pid: token.pid, windowId: token.windowId)
-        case .pointerEdgeCrossed: Identity(kind: "pointer-edge-cross")
-        case .pointerEdgeOwnershipChanged: Identity(kind: "pointer-edge-owner")
         case .secureInputStateMayHaveChanged: Identity(kind: "secure-input")
         case .systemSleep: Identity(kind: "sleep")
         case .systemWake: Identity(kind: "wake")

@@ -26,12 +26,6 @@ enum CLICompletionInput {
             var words = Array(input.dropFirst().prefix(position))
             if words.count < position { words.append("") }
             return words
-        case .fish:
-            var words = input.first == "--" ? Array(input.dropFirst()) : input
-            if let current = words.popLast() { words.append(bashWords(current).last ?? "") }
-            return words
-        case .nu:
-            return input.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\"'")) }
         }
     }
 

@@ -36,7 +36,6 @@ private func commandPaletteFocusedWindowChangedCallback(
 final class CommandPaletteActionExecutor {
     private enum CommandFailure {
         case targetUnavailable
-        case scriptCommandUnavailable
         case renameNeedsConfiguredWorkspace
         case focusNotRestored
         case focusTimedOut
@@ -47,8 +46,6 @@ final class CommandPaletteActionExecutor {
             switch self {
             case .targetUnavailable:
                 "The original app is no longer available."
-            case .scriptCommandUnavailable:
-                "This script command is no longer available."
             case .renameNeedsConfiguredWorkspace:
                 "Only configured workspaces can be renamed."
             case .focusNotRestored:
@@ -72,8 +69,6 @@ final class CommandPaletteActionExecutor {
                 case .staleWindowId,
                      .notFound:
                     "The target window is no longer available."
-                case .attachedWindow:
-                    "Attached windows stay floating and follow their parent."
                 case .workspaceAssignmentConflict,
                      .workspaceStateConflict,
                      .windowActionFailed,
@@ -324,8 +319,6 @@ extension CommandPaletteActionExecutor {
              (.notFound, .monitorFocus),
              (.workspaceStateConflict, .workspace(.moveToSlot)):
             return
-        case (.notFound, .configFunction):
-            reportCommandFailure(.scriptCommandUnavailable)
         case (.notFound, .renameWorkspace):
             reportCommandFailure(.renameNeedsConfiguredWorkspace)
         default:

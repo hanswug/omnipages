@@ -20,10 +20,8 @@ public enum IPCRequestKind: String, Codable, Equatable, Sendable {
     case rule
     case workspace
     case window
-    case windowMark = "window-mark"
     case windowGather = "window-gather"
     case dwindle
-    case shell
     case subscribe
 }
 
@@ -36,10 +34,8 @@ public enum IPCResponseKind: String, Codable, Equatable, Sendable {
     case rule
     case workspace
     case window
-    case windowMark = "window-mark"
     case windowGather = "window-gather"
     case dwindle
-    case shell
     case subscribe
     case error
 
@@ -61,14 +57,10 @@ public enum IPCResponseKind: String, Codable, Equatable, Sendable {
             self = .workspace
         case .window:
             self = .window
-        case .windowMark:
-            self = .windowMark
         case .windowGather:
             self = .windowGather
         case .dwindle:
             self = .dwindle
-        case .shell:
-            self = .shell
         case .subscribe:
             self = .subscribe
         }
@@ -94,19 +86,11 @@ public enum IPCErrorCode: String, Codable, Equatable, Sendable, Error {
     case staleWindowId = "stale_window_id"
     case notFound = "not_found"
     case noChange = "no_change"
-    case attachedWindow = "attached_window_follows_parent"
     case windowActionFailed = "window_action_failed"
     case workspaceAssignmentConflict = "workspace_assignment_conflict"
     case workspaceStateConflict = "workspace_state_conflict"
     case captureStateConflict = "capture_state_conflict"
-    case staleMark = "stale_mark"
-    case unknownMark = "unknown_mark"
-    case noFocusedWindow = "no_focused_window"
-    case selfSummon = "self_summon"
-    case hiddenWindow = "hidden_window"
     case unsupportedLayout = "unsupported_layout"
-    case duplicateMark = "duplicate_mark"
-    case invalidMark = "invalid_mark"
     case ineligibleWindow = "ineligible_window"
     case doesNotFit = "does_not_fit"
     case staleRevision = "stale_revision"

@@ -41,19 +41,6 @@ final class ConsumeOrExpelCommandContractTests: XCTestCase {
         }
     }
 
-    func testAdvancedConsumeIntoColumnActionRemainsAssignable() throws {
-        let id = "consumeWindowIntoColumn"
-        let binding = try XCTUnwrap(
-            HotkeyBindingRegistry.defaults().first { $0.id == id }
-        )
-        let spec = try XCTUnwrap(ActionCatalog.spec(for: id))
-
-        XCTAssertEqual(binding.command, .windowMovement(.consumeIntoColumn))
-        XCTAssertEqual(binding.binding, .unassigned)
-        XCTAssertEqual(spec.visibility, .advanced)
-        XCTAssertEqual(HotkeyBindingRegistry.command(for: id), .windowMovement(.consumeIntoColumn))
-    }
-
     func testEveryRegistryDefaultMapsToAnAssignableCatalogSpec() throws {
         for binding in HotkeyBindingRegistry.defaults() {
             let spec = try XCTUnwrap(

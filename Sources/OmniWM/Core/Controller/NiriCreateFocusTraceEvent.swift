@@ -6,7 +6,6 @@ import Foundation
 
 enum ManagedBorderReapplyPhase: String, Equatable {
     case postLayout
-    case animationSettled
     case retryExhaustedFallback
 }
 

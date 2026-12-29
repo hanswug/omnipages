@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import AppKit
+import CoreGraphics
 import Foundation
 
 extension NiriLayoutEngine {
@@ -145,7 +145,7 @@ extension NiriLayoutEngine {
         windowId: NodeId,
         in workspaceId: WorkspaceDescriptor.ID
     ) -> InteractiveResizeTarget? {
-        guard interactiveResize == nil, interactiveMove == nil,
+        guard interactiveResize == nil,
               let window = findNode(by: windowId, in: workspaceId) as? NiriWindow,
               isProjectedFocusableWindow(window, in: workspaceId),
               !window.isFullscreen, !window.constraints.isFixed,
@@ -326,9 +326,7 @@ extension NiriLayoutEngine {
         motion: MotionSnapshot,
         state: inout ViewportState,
         workingFrame: CGRect,
-        gaps: CGFloat,
-        preservesSelection: Bool = false,
-        readySharedEdgeTokens: Set<WindowToken>? = nil
+        gaps: CGFloat
     ) {
         assertSanctionedMutation()
         guard let resize = interactiveResize else { return }
@@ -339,9 +337,7 @@ extension NiriLayoutEngine {
 
         interactiveResize = nil
         requestAutoFit(in: resize.workspaceId)
-        guard let anchorId = preservesSelection ? state.selectedNodeId : resize.windowId,
-              let anchor = findNode(by: anchorId, in: resize.workspaceId) as? NiriWindow,
-              !preservesSelection || isProjectedFocusableWindow(anchor, in: resize.workspaceId)
+        guard let anchor = findNode(by: resize.windowId, in: resize.workspaceId) as? NiriWindow
         else { return }
         let context = NiriInteractionContext(
             workspaceId: resize.workspaceId, motion: motion, workingFrame: workingFrame,
@@ -349,7 +345,7 @@ extension NiriLayoutEngine {
         )
         ensureSelectionVisible(node: anchor, context: context, state: &state)
         if resize.originalContainerSpan != nil {
-            recoverSettledCoverage(context: context, state: &state, readySharedEdgeTokens: readySharedEdgeTokens)
+            recoverSettledCoverage(context: context, state: &state)
         }
 
         NiriLayoutTrace.record(.resize, workspaceId: resize.workspaceId, "end win=\(resize.windowId)")

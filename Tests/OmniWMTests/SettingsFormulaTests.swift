@@ -95,8 +95,8 @@ final class SettingsFormulaTests: XCTestCase {
     }
 
     func testCalculatedGroupListsSiblingsAndReplacesOnlyTheGroup() throws {
-        let helper = "local function makeOuter() return { left = 1, right = 2, top = 3, bottom = 4 } end\n"
-        let source = helper + "return { gaps = { size = 9 * 2, outer = makeOuter(), -- keep outer\n} }\n"
+        let helper = "local shared = { left = 1, right = 2, top = 3, bottom = 4 }\n"
+        let source = helper + "return { gaps = { size = 9 * 2, outer = shared, -- keep outer\n} }\n"
         let fixture = try Fixture(source)
         defer { fixture.close() }
         let original = fixture.settings.gaps.export()
@@ -105,7 +105,7 @@ final class SettingsFormulaTests: XCTestCase {
         let question = try fixture.question
         for text in [
             "gaps.outer",
-            "makeOuter()",
+            "shared",
             "gaps.outer.left = \(Int(left))",
             "bottom = \(Int(original.outer.bottom))",
             "right = \(Int(original.outer.right))",
@@ -128,7 +128,7 @@ final class SettingsFormulaTests: XCTestCase {
     }
 
     func testIPCServiceChangesOnlyAfterConsent() throws {
-        let source = "return { general = { ipcEnabled = not true } }"
+        let source = "local off = false\nreturn { general = { ipcEnabled = off } }"
         let fixture = try Fixture(source)
         defer { fixture.close() }
         var serviceChanges: [Bool] = []
@@ -151,35 +151,8 @@ final class SettingsFormulaTests: XCTestCase {
         XCTAssertEqual(accepted, 1)
     }
 
-    func testFormulaPreviewIncludesEveryDerivedChangeBeforeApplyingIt() throws {
-        let file = """
-        local other = 0
-        local function inner()
-            other = 3
-            return 8
-        end
-        return { gaps = { size = inner(), outer = { left = other } } }
-        """
-        let fixture = try Fixture(file)
-        defer { fixture.close() }
-        let original = fixture.settings.gaps.export()
-        let requested = original.size + 1
-        fixture.settings.gaps.size = requested
-        let question = try fixture.question
-        XCTAssertTrue(question.message.contains("gaps.outer.left: \(Int(original.outer.left)) → 0"))
-        XCTAssertEqual(fixture.settings.gaps.export(), original)
-        fixture.storage.confirmation.answer(question.id, replace: true)
-        XCTAssertNil(fixture.settings.configNotice)
-        XCTAssertEqual(
-            try fixture.source,
-            file.replacingOccurrences(of: "size = inner()", with: "size = \(Int(requested))")
-        )
-        XCTAssertEqual(fixture.settings.gaps.size, requested)
-        XCTAssertEqual(fixture.settings.gaps.outerGapLeft, 0)
-    }
-
     func testAnimationControlKeepsLivePolicyUntilConfirmed() throws {
-        let fixture = try Fixture("return { general = { animationsEnabled = not false } }")
+        let fixture = try Fixture("local on = true\nreturn { general = { animationsEnabled = on } }")
         defer { fixture.close() }
         let controller = WMController(settings: fixture.settings)
         let original = fixture.settings.animationsEnabled
@@ -196,12 +169,7 @@ final class SettingsFormulaTests: XCTestCase {
     }
 
     func testGestureAvailabilityNeverObservesAnUnapprovedToggle() throws {
-        let source = """
-        return { gestures = {
-            scrollEnabled = not true, workspaceSwipeEnabled = false, overviewGestureEnabled = false,
-            windowMoveEnabled = false, windowResizeEnabled = false,
-        } }
-        """
+        let source = "local off = false\nreturn { gestures = { scrollEnabled = off } }"
         let fixture = try Fixture(source)
         defer { fixture.close() }
         var availability: [Bool] = []
@@ -287,31 +255,6 @@ final class SettingsFormulaTests: XCTestCase {
             XCTAssertEqual(try fixture.source, newer)
             XCTAssertEqual(fixture.settings.gaps.size, original)
             XCTAssertNil(fixture.storage.confirmation.question)
-        }
-    }
-
-    func testOpaqueAndConditionalRootsBecomeOneEditableTableWithExplicitConsent() throws {
-        let prefix = "local function group() return {gaps = {size = 4 * 2}} end\nlocal assembled = group()\n"
-        let condition = "if assembled.gaps.size > 0 then return assembled end\n"
-        for body in ["return assembled", condition + "return group()"] {
-            let fixture = try Fixture(prefix + body)
-            defer { fixture.close() }
-            let next = fixture.settings.gaps.size + 1
-            fixture.settings.gaps.size = next
-            let question = try fixture.question
-            XCTAssertTrue(question.message.contains("all returned settings"), question.message)
-            XCTAssertTrue(question.message.contains("workspaces ="))
-            fixture.storage.confirmation.answer(question.id, replace: true)
-            var saved = try fixture.source
-            XCTAssertTrue(saved.contains(prefix))
-            XCTAssertEqual(fixture.settings.gaps.size, next)
-            let second = next + 1
-            fixture.settings.gaps.size = second
-            XCTAssertNil(fixture.settings.configNotice)
-            XCTAssertNil(fixture.storage.confirmation.question)
-            saved = try fixture.source
-            XCTAssertEqual(try SettingsLuauDocument(Data(saved.utf8)).export.gaps.size, second)
-            XCTAssertEqual(saved.components(separatedBy: "workspaces =").count - 1, 1)
         }
     }
 }

@@ -473,7 +473,7 @@ extension CrossDisplayDragTests {
     }
 
     func testALoneWindowKeepsItsShownWidthWhileADragIsOverIt() throws {
-        let drag = try startLiveTwoDisplayDrag(fusion: false)
+        let drag = try startLiveTwoDisplayDrag()
         let fixture = drag.fixture
         fixture.layout()
         let lone = try XCTUnwrap(fixture.niri.columns(in: fixture.target).first)
@@ -602,7 +602,6 @@ extension CrossDisplayDragTests {
 
     func testALiveDragReturnsFromDwindleAfterACrossDisplaySwap() throws {
         let fixture = try makeNativeFixture([.niri, .dwindle])
-        fixture.controller.updateNiriConfig(edgePeekShare: fixture.controller.edgePeekShare)
         fixture.niri.liveHoverDelay = 0
         let moved = addWindow(1, to: fixture.source, fixture)
         let neighbour = addWindow(2, to: fixture.source, fixture)
@@ -640,7 +639,6 @@ extension CrossDisplayDragTests {
 
     func testALiveDragContinuesFromADwindleSwapOntoAThirdNiriDisplay() throws {
         let fixture = try makeNativeFixture([.niri, .dwindle, .niri])
-        fixture.controller.updateNiriConfig(edgePeekShare: fixture.controller.edgePeekShare)
         fixture.niri.liveHoverDelay = 0
         let moved = addWindow(1, to: fixture.workspaces[0], fixture)
         let neighbour = addWindow(2, to: fixture.workspaces[0], fixture)
@@ -1171,7 +1169,6 @@ extension CrossDisplayDragTests {
         frames: [CGRect]? = nil
     ) throws -> Fixture {
         let fixture = try makeNativeFixture(layouts, orientations: orientations, frames: frames)
-        fixture.controller.updateNiriConfig(edgePeekShare: fixture.controller.edgePeekShare)
         fixture.niri.liveHoverDelay = 0
         return fixture
     }
@@ -1202,7 +1199,6 @@ extension CrossDisplayDragTests {
         frames: [CGRect]? = nil
     ) throws -> LiveTabbedColumnDrag {
         let fixture = try makeNativeFixture([.niri, .niri], orientations: orientations, frames: frames)
-        fixture.controller.updateNiriConfig(edgePeekShare: fixture.controller.edgePeekShare)
         fixture.niri.liveHoverDelay = 0
         let first = addWindow(1, to: fixture.source, fixture)
         let moved = addWindow(2, to: fixture.source, fixture)
@@ -1244,20 +1240,12 @@ extension CrossDisplayDragTests {
         residents residentCount: Int = 1,
         stacked: Bool = false,
         movedHeight: WeightedSize? = nil,
-        fusion: Bool = true,
-        edgePeekPercent: Double? = nil,
         orientations: [Monitor.Orientation]? = nil,
         frames: [CGRect]? = nil
     ) throws -> LiveTwoDisplayDrag {
         let fixture = try makeNativeFixture(
             [.niri, .niri], orientations: orientations, frames: frames
         )
-        if let edgePeekPercent {
-            fixture.controller.settings.niri.edgePeekPercent = edgePeekPercent
-        }
-        if fusion {
-            fixture.controller.updateNiriConfig(edgePeekShare: fixture.controller.edgePeekShare)
-        }
         fixture.niri.liveHoverDelay = 0
         let neighbour = addWindow(1, to: fixture.source, fixture)
         let moved = addWindow(2, to: fixture.source, fixture)

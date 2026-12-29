@@ -39,13 +39,8 @@ enum DiagnosticsIssueAggregator {
 
         issues.append(contentsOf: SettingsConfigDiagnostics.issues(
             directoryURL: controller.settings.settingsFileURL.deletingLastPathComponent(),
-            notice: controller.settings.configNotice,
-            scriptLoadError: controller.settings.configScriptLoadError
+            notice: controller.settings.configNotice
         ))
-
-        if let recipes = controller.configScript?.recipeAttention {
-            issues.append(DiagnosticsIssue(kind: recipes))
-        }
 
         return issues
     }

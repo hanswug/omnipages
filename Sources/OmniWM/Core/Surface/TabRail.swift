@@ -3,20 +3,6 @@
 
 import AppKit
 
-enum TabRailOwner: Hashable {
-    case niriColumn(NodeId)
-    case dwindleTile(DwindleTileId)
-
-    var surfaceIdentifier: String {
-        switch self {
-        case let .niriColumn(id):
-            "niri-column-\(id.uuid.uuidString)"
-        case let .dwindleTile(id):
-            "dwindle-tile-\(id.uuidString)"
-        }
-    }
-}
-
 struct TabRailTabInfo: Equatable {
     let visualIndex: Int
     let token: WindowToken?
@@ -111,11 +97,6 @@ struct TabRailInfo: Equatable {
             )
         }
     }
-}
-
-struct TabRailKey: Hashable {
-    let workspaceId: WorkspaceDescriptor.ID
-    let owner: TabRailOwner
 }
 
 extension String {

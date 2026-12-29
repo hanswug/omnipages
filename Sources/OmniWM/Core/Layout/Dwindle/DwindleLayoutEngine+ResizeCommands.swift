@@ -179,28 +179,43 @@ extension DwindleLayoutEngine {
         return true
     }
 
+    // Along an axis it is the nearest split that divides the window's width or height, else the nearest.
+    // A preset is the window's share of the split. One that a minimum size keeps from changing
+    // anything is passed over, so the presets still start over.
     @discardableResult
-    func cycleSplitRatio(forward: Bool, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+    func cycleSplitRatio(
+        forward: Bool,
+        presets: [CGFloat],
+        along axis: DwindleOrientation? = nil,
+        in workspaceId: WorkspaceDescriptor.ID
+    ) -> Bool {
         assertSanctionedMutation()
-        guard let state = existingState(for: workspaceId),
+        guard !presets.isEmpty,
+              let state = existingState(for: workspaceId),
               let selected = selectedNode(in: workspaceId),
-              let ancestor = firstVisibleSplitAncestor(from: selected, excluding: state.excludedTokens),
+              let ancestor = firstVisibleSplitAncestor(from: selected, along: axis, excluding: state.excludedTokens),
               case let .split(orientation, currentRatio) = ancestor.split.kind else { return false }
 
-        let presets = DwindleSettings.splitRatioPresets
+        let whole = DwindleSettings.physicalRatios.upperBound
         let isFirst = ancestor.child.isFirstChild(of: ancestor.split)
-        let focusedRatio = isFirst ? currentRatio : 2 - currentRatio
-        let currentIndex = presets.indices
-            .min { abs(presets[$0] - focusedRatio) < abs(presets[$1] - focusedRatio) } ?? 1
-        let preset = presets[(currentIndex + (forward ? 1 : presets.count - 1)) % presets.count]
-        let newRatio = clampedRatioRespectingMinimums(
-            isFirst ? preset : 2 - preset,
-            for: ancestor.split,
-            innerGap: settings.innerGap,
-            excludedTokens: state.excludedTokens
-        )
-        guard newRatio != currentRatio else { return false }
-        ancestor.split.kind = .split(orientation: orientation, ratio: newRatio)
-        return true
+        let share = (isFirst ? currentRatio : whole - currentRatio) / whole
+        let step = forward ? 1 : presets.count - 1
+        let start = presets.firstIndex { abs($0 - share) < 0.001 }.map { ($0 + step) % presets.count }
+            ?? (forward ? presets.firstIndex { $0 > share } ?? 0
+                : presets.lastIndex { $0 < share } ?? presets.count - 1)
+
+        for offset in 0 ..< presets.count {
+            let preset = presets[(start + offset * step) % presets.count]
+            let newRatio = clampedRatioRespectingMinimums(
+                isFirst ? preset * whole : whole - preset * whole,
+                for: ancestor.split,
+                innerGap: settings.innerGap,
+                excludedTokens: state.excludedTokens
+            )
+            guard abs(newRatio - currentRatio) > 0.001 else { continue }
+            ancestor.split.kind = .split(orientation: orientation, ratio: newRatio)
+            return true
+        }
+        return false
     }
 }

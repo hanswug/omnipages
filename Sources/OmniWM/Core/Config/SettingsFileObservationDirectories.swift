@@ -7,16 +7,7 @@ import Foundation
 enum SettingsFileObservationDirectories {
     static func paths(for fileURL: URL) -> Set<URL> {
         var walk = DirectoryWalk()
-        return walk.directories(for: fileURL, linksOnly: false)
-    }
-
-    static func linkParents(for fileURLs: some Sequence<URL>) -> Set<URL> {
-        var walk = DirectoryWalk()
-        var parents: Set<URL> = []
-        for fileURL in fileURLs {
-            parents.formUnion(walk.directories(for: fileURL, linksOnly: true))
-        }
-        return parents
+        return walk.directories(for: fileURL)
     }
 }
 
@@ -35,9 +26,9 @@ private struct DirectoryWalk {
 
     private var entries: [EntryKey: Entry] = [:]
 
-    mutating func directories(for fileURL: URL, linksOnly: Bool) -> Set<URL> {
+    mutating func directories(for fileURL: URL) -> Set<URL> {
         var directory = URL(fileURLWithPath: "/", isDirectory: true)
-        var directories: Set<URL> = linksOnly ? [] : [directory]
+        var directories: Set<URL> = [directory]
         var components = fileURL.pathComponents.reversed().map { $0 }
         var followedLinks = 0
 
@@ -55,11 +46,9 @@ private struct DirectoryWalk {
 
             switch entry(named: component, in: directory) {
             case .missing:
-                if linksOnly { directories.insert(directory) }
                 return directories
             case let .link(target):
                 guard followedLinks < MAXSYMLINKS, let target else { return directories }
-                if linksOnly { directories.insert(directory) }
                 followedLinks += 1
                 if target.hasPrefix("/") {
                     directory = URL(fileURLWithPath: "/", isDirectory: true)
@@ -67,7 +56,7 @@ private struct DirectoryWalk {
                 components.append(contentsOf: (target as NSString).pathComponents.reversed())
             case let .directory(url):
                 directory = url
-                if !linksOnly { directories.insert(directory) }
+                directories.insert(directory)
             case .other:
                 return directories
             }

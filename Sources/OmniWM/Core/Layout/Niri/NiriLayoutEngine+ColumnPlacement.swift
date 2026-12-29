@@ -15,7 +15,6 @@ extension NiriLayoutEngine {
         let workspaceId = selection.workspaceId
         let state = selection.state
         guard excludedTokensByWorkspace[workspaceId]?.isEmpty != false,
-              interactiveMove?.workspaceId != workspaceId,
               interactiveResize?.workspaceId != workspaceId,
               liveColumnMove?.workspaceId != workspaceId,
               liveStackDrop?.workspaceId != workspaceId,
@@ -265,7 +264,7 @@ extension NiriLayoutEngine {
             hiddenPlacementMonitor: pass.context.hiddenPlacementMonitor,
             hiddenPlacementMonitors: pass.context.hiddenPlacementMonitors,
             edgePictures: pass.context.orientation == .horizontal
-                ? NiriColumnPictureState(isAvailable: pass.context.edgePictures.isAvailable)
+                ? .none
                 : pass.context.edgePictures.columnState(
                     column, activeTab: column.column.isTabbed ? projectedActiveWindow(in: column) : nil,
                     isActive: index == pass.activeIndex, isSettled: pass.isSettled

@@ -200,43 +200,30 @@ extension SettingsCollectionEditTests {
 
 extension SettingsCollectionEditTests {
     private func presets(_ document: SettingsLuauDocument) -> [Double] {
-        document.export.niri.containerPrimarySpanPresets ?? []
+        document.export.sizing.presets ?? []
     }
 
     func testMovedTrailingLineCommentCannotSwallowAnInlineSibling() throws {
-        let source = "return {niri = {containerPrimarySpanPresets = {0.25,0.5, -- half\n0.75}}}"
+        let source = "return {sizing = {presets = {0.25,0.5, -- half\n0.75}}}"
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.niri.containerPrimarySpanPresets?.swapAt(0, 1)
+        desired.sizing.presets?.swapAt(0, 1)
         let edit = try document.edit(from: document.export, to: desired)
         let actual = try SettingsLuauDocument(edit.source)
-        XCTAssertEqual(presets(actual), desired.niri.containerPrimarySpanPresets)
+        XCTAssertEqual(presets(actual), desired.sizing.presets)
         XCTAssertTrue(String(decoding: edit.source, as: UTF8.self).contains("0.5, -- half\n"))
-    }
-
-    func testCallReturningMultipleListRowsOffersFullListPreview() throws {
-        let source = "local function spans() return 0.25, 0.5 end\nreturn {niri = {containerPrimarySpanPresets = {spans()}}}"
-        let document = try SettingsLuauDocument(Data(source.utf8))
-        var desired = document.export
-        desired.niri.containerPrimarySpanPresets?.reverse()
-        let edit = try document.edit(from: document.export, to: desired)
-        let question = try XCTUnwrap(edit.question)
-        XCTAssertTrue(question.contains("spans()"))
-        let candidate = try SettingsLuauDocument(edit.source)
-        XCTAssertEqual(presets(candidate), desired.niri.containerPrimarySpanPresets)
-        XCTAssertNotNil(try edit.preview(candidate, applying: desired))
     }
 
     func testExplicitArrayIndicesKeepTheirKeySpellingOnEditAndRenumberOnMove() throws {
         let source = """
-        return {niri = {containerPrimarySpanPresets = {
+        return {sizing = {presets = {
           [0x2] = 0.5, -- second
           [1] = 0.25, -- first
         }}}
         """
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.niri.containerPrimarySpanPresets?[0] = 0.75
+        desired.sizing.presets?[0] = 0.75
         let field = try document.edit(from: document.export, to: desired)
         XCTAssertNil(field.question)
         XCTAssertEqual(
@@ -244,7 +231,7 @@ extension SettingsCollectionEditTests {
             source.replacingOccurrences(of: "0.25", with: "0.75")
         )
         desired = document.export
-        desired.niri.containerPrimarySpanPresets?.reverse()
+        desired.sizing.presets?.reverse()
         let move = try document.edit(from: document.export, to: desired)
         XCTAssertNil(move.question)
         let expected = source.replacingOccurrences(of: "[1]", with: "[2]").replacingOccurrences(
@@ -252,17 +239,17 @@ extension SettingsCollectionEditTests {
             with: "[1]"
         )
         XCTAssertEqual(String(decoding: move.source, as: UTF8.self), expected)
-        XCTAssertEqual(presets(try SettingsLuauDocument(move.source)), desired.niri.containerPrimarySpanPresets)
+        XCTAssertEqual(presets(try SettingsLuauDocument(move.source)), desired.sizing.presets)
     }
 
     func testMixedExplicitAndPositionalArrayKeysStillDescribeTheEditedOrder() throws {
-        let source = "return {niri = {containerPrimarySpanPresets = {0.25, [3] = 0.75, 0.5}}}"
+        let source = "return {sizing = {presets = {0.25, [3] = 0.75, 0.5}}}"
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.niri.containerPrimarySpanPresets?.reverse()
-        desired.niri.containerPrimarySpanPresets?.append(0.6)
+        desired.sizing.presets?.reverse()
+        desired.sizing.presets?.append(0.6)
         let edit = try document.edit(from: document.export, to: desired)
         XCTAssertNil(edit.question)
-        XCTAssertEqual(presets(try SettingsLuauDocument(edit.source)), desired.niri.containerPrimarySpanPresets)
+        XCTAssertEqual(presets(try SettingsLuauDocument(edit.source)), desired.sizing.presets)
     }
 }

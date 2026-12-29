@@ -13,18 +13,12 @@ struct HotkeyBindingFact: Sendable, Equatable {
 
 struct HotkeyHealthFacts: Sendable, Equatable {
     let isRunning: Bool
-    let isHyperTriggerActive: Bool
-    let hyperTriggerTapInstalled: Bool
-    let capsLockHyperRemapActive: Bool
-    let systemHyperTriggerEnabled: Bool
-    let systemHyperTriggerName: String
-    let systemHyperTriggerFailure: String?
+    let keyTapInstalled: Bool
     let suppressedHotkeyCount: Int
     let registrationFailureCount: Int
     let sideSpecificCount: Int
     let bindingCount: Int
     let bindings: [HotkeyBindingFact]
-    var keyboardMode = KeyboardModeKind.normal.rawValue
 }
 
 struct InputHealthSnapshot: Sendable, Equatable {
@@ -33,24 +27,19 @@ struct InputHealthSnapshot: Sendable, Equatable {
     let secureInput: SecureInputHealthFacts
     let liveModifierFlags: UInt
     let mouseTapDisableCount: Int
-    let hyperTapDisableCount: Int
+    let keyTapDisableCount: Int
     let lastTapDisable: Date?
 
     func formatted() -> String {
         var lines = [
-            "hotkeyCenterRunning=\(hotkey.isRunning) hyperActive=\(hotkey.isHyperTriggerActive) "
-                +
-                "hyperTapInstalled=\(hotkey.hyperTriggerTapInstalled) capsLockRemap=\(hotkey.capsLockHyperRemapActive) "
-                + "keyboardMode=\(hotkey.keyboardMode)",
-            "systemHyperTrigger=\(hotkey.systemHyperTriggerName) enabled=\(hotkey.systemHyperTriggerEnabled) "
-                + "failure=\(hotkey.systemHyperTriggerFailure ?? "none")",
+            "hotkeyCenterRunning=\(hotkey.isRunning) keyTapInstalled=\(hotkey.keyTapInstalled)",
             "bindings=\(hotkey.bindingCount) sideSpecific=\(hotkey.sideSpecificCount) "
                 +
                 "registrationFailures=\(hotkey.registrationFailureCount) suppressedKeys=\(hotkey.suppressedHotkeyCount)",
             "mouseTapInstalled=\(mouseTapInstalled) modifierFlags=\(InputDiagnostics.modifierLabel(liveModifierFlags))",
             "secureInput observed=\(secureInput.observed) live=\(secureInput.live) "
                 + "subscribed=\(secureInput.subscribed) notifications=\(secureInput.notifications)",
-            "tapDisables mouse=\(mouseTapDisableCount) hyper=\(hyperTapDisableCount) "
+            "tapDisables mouse=\(mouseTapDisableCount) keys=\(keyTapDisableCount) "
                 + "last=\(lastTapDisable?.ISO8601Format() ?? "never")"
         ]
         if !hotkey.bindings.isEmpty {
@@ -121,7 +110,7 @@ enum InputDiagnostics {
             secureInput: controller.secureInputMonitor.healthFacts(),
             liveModifierFlags: NSEvent.modifierFlags.rawValue,
             mouseTapDisableCount: counters.mouseDisableCount,
-            hyperTapDisableCount: counters.hyperDisableCount,
+            keyTapDisableCount: counters.keyDisableCount,
             lastTapDisable: counters.lastDisable
         )
     }

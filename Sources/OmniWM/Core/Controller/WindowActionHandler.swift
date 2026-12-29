@@ -91,49 +91,11 @@ final class WindowActionHandler {
 
     func toggleOverview() {
         guard controller?.settings.overview.enabled == true else { return }
-        controller?.layoutRefreshController.workspaceSwipe.cancelAll(reason: "overview")
         overviewController.toggle()
-    }
-
-    func openOverview() {
-        guard controller?.settings.overview.enabled == true else { return }
-        controller?.layoutRefreshController.workspaceSwipe.cancelAll(reason: "overview")
-        overviewController.input.beginGestureScrollSuppression()
-        overviewController.open()
-    }
-
-    func dismissOverview() {
-        overviewControllerStorage?.input.dismissToSelection(animated: true)
     }
 
     var overviewState: OverviewState {
         overviewControllerStorage?.state ?? .closed
-    }
-
-    var isOverviewGestureActive: Bool {
-        overviewControllerStorage?.isInteractiveTransitionActive == true
-    }
-
-    var overviewTransitionProgress: Double {
-        overviewControllerStorage?.transitionProgress ?? 0
-    }
-
-    func beginOverviewGesture() -> Bool {
-        guard controller?.settings.overview.enabled == true else { return false }
-        controller?.layoutRefreshController.workspaceSwipe.cancelAll(reason: "overview")
-        return overviewController.beginInteractiveTransition()
-    }
-
-    func updateOverviewGesture(
-        cumulativeUnits: Double, timestamp: TimeInterval, recognitionMovement: SwipeEvent? = nil
-    ) {
-        overviewControllerStorage?.updateInteractiveTransition(
-            cumulativeUnits: cumulativeUnits, timestamp: timestamp, recognitionMovement: recognitionMovement
-        )
-    }
-
-    func endOverviewGesture(timestamp: TimeInterval?) {
-        overviewControllerStorage?.endInteractiveTransition(timestamp: timestamp)
     }
 
     func handleOverviewHotkey(_ invocation: HotkeyInvocation) -> OverviewHotkeyDisposition {
@@ -196,7 +158,7 @@ final class WindowActionHandler {
         guard let entry = controller.workspaceManager.entry(for: handle) else { return false }
 
         guard let axRef = entry.axRef else {
-            return controller.shellAppWindowManager.close(entry.token)
+            return controller.settingsWindowManager.close(entry.token)
         }
         let element = axRef.element
         return MainThreadAXSpanTrace.measure(.closeButtonPress, pid: entry.pid, windowId: entry.windowId) {
@@ -347,7 +309,7 @@ extension WindowActionHandler {
         return groups.order.map { index in
             let app = groups.apps[index]
             let frame = windows.entry(for: app.token)?.axRef.flatMap(AXWindowService.framePreferFast)
-                ?? controller.shellAppWindowManager.frame(for: app.token) ?? .zero
+                ?? controller.settingsWindowManager.frame(for: app.token) ?? .zero
             return RunningAppInfo(
                 id: TrackedAppGroups.key(bundleId: app.bundleId, pid: app.token.pid),
                 pid: app.token.pid,
@@ -361,7 +323,7 @@ extension WindowActionHandler {
 
     private func restoreMinimizedWindowIfNeeded(_ entry: WindowState, controller: WMController) -> Bool {
         if entry.target.hostedMetadata != nil {
-            return controller.shellAppWindowManager.restoreFamilyIfMinimized(for: entry.token)
+            return controller.settingsWindowManager.restoreIfMinimized(entry.token)
         }
         guard entry.observedState.isMinimized, let axRef = entry.axRef else { return true }
         guard unminimizeWindow(axRef) else { return false }

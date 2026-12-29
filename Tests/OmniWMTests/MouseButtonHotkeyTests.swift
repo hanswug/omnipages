@@ -77,17 +77,17 @@ final class MouseButtonHotkeyTests: XCTestCase {
         XCTAssertEqual(retargeted[0].binding, try mouseTrigger(4, controlKey | optionKey | cmdKey))
     }
 
-    func testRecorderResolverAppliesHyperAndRejectsUnsupportedButtons() throws {
+    func testRecorderResolverKeepsModifiersAndRejectsUnsupportedButtons() throws {
         XCTAssertEqual(
-            KeyRecorderBindingResolver.mouseBinding(button: 3, modifiers: 0, hyperActive: false),
+            KeyRecorderBindingResolver.mouseBinding(button: 3, modifiers: 0),
             try mouseBinding(3)
         )
         XCTAssertEqual(
-            KeyRecorderBindingResolver.mouseBinding(button: 4, modifiers: UInt32(optionKey), hyperActive: true),
-            try mouseBinding(4, Int(UInt32(optionKey) | KeySymbolMapper.hyperModifiers))
+            KeyRecorderBindingResolver.mouseBinding(button: 4, modifiers: UInt32(optionKey)),
+            try mouseBinding(4, optionKey)
         )
-        XCTAssertNil(KeyRecorderBindingResolver.mouseBinding(button: 1, modifiers: 0, hyperActive: false))
-        XCTAssertNil(KeyRecorderBindingResolver.mouseBinding(button: 32, modifiers: 0, hyperActive: false))
+        XCTAssertNil(KeyRecorderBindingResolver.mouseBinding(button: 1, modifiers: 0))
+        XCTAssertNil(KeyRecorderBindingResolver.mouseBinding(button: 32, modifiers: 0))
     }
 
     func testRecorderCapturesOtherMouseButtonPress() throws {
@@ -124,8 +124,7 @@ final class MouseButtonHotkeyTests: XCTestCase {
                     command: .workspace(.next),
                     trigger: try mouseTrigger(4, optionKey)
                 )
-            ],
-            systemHyperTrigger: .none
+            ]
         )
         XCTAssertFalse(center.dispatchMouseButton(3, flags: []))
 
@@ -149,27 +148,6 @@ final class MouseButtonHotkeyTests: XCTestCase {
         XCTAssertEqual(received.count, 3)
     }
 
-    func testHyperMouseBindingMatchesHeldHyperAndKeepsCapsLockUntoggled() throws {
-        let center = HotkeyCenter()
-        center.onCommand = { _ in }
-        center.updateBindings(
-            [HotkeyBinding(
-                id: "switchWorkspace.next",
-                command: .workspace(.next),
-                trigger: try mouseTrigger(4, Int(KeySymbolMapper.hyperModifiers))
-            )],
-            systemHyperTrigger: .none
-        )
-        center.start()
-        defer { center.stop() }
-        center.hyperTrigger = HyperTriggerStateMachine(trigger: .key(UInt32(kVK_CapsLock)), capsLockRemapped: true)
-        XCTAssertFalse(center.dispatchMouseButton(4, flags: []))
-
-        XCTAssertEqual(center.hyperTrigger.handleKeyDown(CapsLockHyperMapping.f18KeyCode, timestamp: 1.0), .suppress)
-        XCTAssertTrue(center.dispatchMouseButton(4, flags: []))
-        XCTAssertEqual(center.hyperTrigger.handleKeyUp(CapsLockHyperMapping.f18KeyCode, timestamp: 1.1), .suppress)
-    }
-
     func testTapRoutingDispatchesOnceAndConsumesDragAndRelease() throws {
         let controller = makeController()
         let handler = controller.mouseEventHandler
@@ -184,7 +162,6 @@ final class MouseButtonHotkeyTests: XCTestCase {
 
         XCTAssertTrue(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 3))
         XCTAssertEqual(handler.tapInputs.capturedOtherMouseButton, 3)
-        XCTAssertEqual(controller.hotkeys.isMouseButtonCaptured?(3), true)
         XCTAssertTrue(handler.receiveTapOtherMouseButton(type: .otherMouseDragged, button: 3))
         XCTAssertTrue(handler.receiveTapOtherMouseButton(type: .otherMouseUp, button: 3))
         XCTAssertNil(handler.tapInputs.capturedOtherMouseButton)
@@ -217,9 +194,6 @@ final class MouseButtonHotkeyTests: XCTestCase {
         controller.isEnabled = false
         XCTAssertFalse(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 3))
         controller.isEnabled = true
-        handler.state.isMoving = true
-        XCTAssertFalse(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 3))
-        handler.state.isMoving = false
         handler.tapInputs.capturedInteractionButton = .right
         XCTAssertFalse(handler.receiveTapOtherMouseButton(type: .otherMouseDown, button: 3))
         handler.tapInputs.capturedInteractionButton = nil
@@ -257,11 +231,8 @@ final class MouseButtonHotkeyTests: XCTestCase {
         settings.updateTrigger(for: "switchWorkspace.previous", newTrigger: try mouseTrigger(3, optionKey))
 
         XCTAssertThrowsError(try settings.setOverviewMouseButton(3))
-        XCTAssertThrowsError(try settings.setSystemHyperTrigger(.mouseButton(3)))
         try settings.setOverviewMouseButton(4)
-        try settings.setSystemHyperTrigger(.mouseButton(5))
         XCTAssertThrowsError(try settings.validateHotkeyTrigger(try mouseTrigger(4, optionKey)))
-        XCTAssertThrowsError(try settings.validateHotkeyTrigger(try mouseTrigger(5)))
         XCTAssertNoThrow(try settings.validateHotkeyTrigger(try mouseTrigger(6)))
 
         settings.updateTrigger(for: "switchWorkspace.next", newTrigger: try mouseTrigger(4))
@@ -317,7 +288,7 @@ final class MouseButtonHotkeyTests: XCTestCase {
     }
 
     private func startHotkeys(_ controller: WMController, _ bindings: [HotkeyBinding]) throws {
-        controller.hotkeys.updateBindings(bindings, systemHyperTrigger: .none)
+        controller.hotkeys.updateBindings(bindings)
         controller.hotkeys.start()
     }
 

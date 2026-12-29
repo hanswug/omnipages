@@ -149,10 +149,9 @@ extension WorkspaceNavigationHandler {
     @discardableResult
     func commitWindowMove(
         handle: WindowHandle,
-        toWorkspaceId targetWorkspaceId: WorkspaceDescriptor.ID,
-        placement: NiriColumnPlacement? = nil
+        toWorkspaceId targetWorkspaceId: WorkspaceDescriptor.ID
     ) -> StructuralMutationOutcome {
-        let outcome = moveWindow(handle: handle, toWorkspaceId: targetWorkspaceId, placement: placement)
+        let outcome = moveWindow(handle: handle, toWorkspaceId: targetWorkspaceId)
         if case let .changed(mutation) = outcome, let controller {
             let movesSelection = controller.workspaceManager.selectedManagedToken == handle.id
             finishWorkspaceMove(mutation, focusPolicy: movesSelection ? .configured : .retainCurrent)
@@ -174,10 +173,6 @@ extension WorkspaceNavigationHandler {
             return .unchanged
         }
         let token = handle.id
-        guard controller.workspaceManager.entry(for: token)?.target.hostedMetadata?.role.parent == nil else {
-            return .unchanged
-        }
-
         guard let currentWorkspaceId = controller.workspaceManager.workspace(for: token),
               currentWorkspaceId != targetWsId
         else {

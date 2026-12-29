@@ -10,45 +10,22 @@ import OmniWMIPC
 import XCTest
 
 final class CloseWindowCommandTests: XCTestCase {
-    func testCloseFocusedWindowSpecRegistered() throws {
-        let spec = try XCTUnwrap(ActionCatalog.spec(for: .windowState(.close)))
-
-        XCTAssertEqual(spec.id, "closeFocusedWindow")
-        XCTAssertEqual(spec.title, "Close Focused Window")
-        XCTAssertEqual(spec.layoutCompatibility, .shared)
-        XCTAssertEqual(spec.defaultBinding, .unassigned)
-        XCTAssertEqual(spec.ipcCommandName, .windowState(.close))
-        XCTAssertNotNil(spec.ipcDescriptor)
-        XCTAssertEqual(HotkeyBindingRegistry.command(for: "closeFocusedWindow"), .windowState(.close))
-    }
-
-    func testCloseFocusedWindowJSONRoundTripAndManifestResolves() throws {
-        XCTAssertEqual(IPCCommandRequest(.windowState(.close)).name, .windowState(.close))
-        let data = try JSONEncoder().encode(IPCCommandRequest(.windowState(.close)))
-        XCTAssertEqual(try JSONDecoder().decode(IPCCommandRequest.self, from: data), .init(.windowState(.close)))
-
-        let descriptors = IPCAutomationManifest.commandDescriptors(matching: ["close-focused-window"])
-        let descriptor = try XCTUnwrap(descriptors.first { $0.name == .windowState(.close) })
-        XCTAssertEqual(descriptor.commandWords, ["close-focused-window"])
-        XCTAssertEqual(try IPCCommandRequest(name: descriptor.name, argumentValues: []), .init(.windowState(.close)))
-    }
-
     func testParserBuildsWindowCloseRequest() throws {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "window", "close", "ow_x"])
+        let parsed = try CLIParser.parse(arguments: ["omnipagesctl", "window", "close", "ow_x"])
         guard case let .window(request) = parsed.request.payload else {
             return XCTFail("expected a window payload")
         }
         XCTAssertEqual(request, IPCWindowRequest(name: .close, windowId: "ow_x"))
-        XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl", "window", "close"]))
-        XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl", "window", "close", "ow_x", "extra"]))
+        XCTAssertThrowsError(try CLIParser.parse(arguments: ["omnipagesctl", "window", "close"]))
+        XCTAssertThrowsError(try CLIParser.parse(arguments: ["omnipagesctl", "window", "close", "ow_x", "extra"]))
     }
 
     func testHelpAndCompletionsExposeWindowClose() {
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl window close <opaque-id>"))
-        XCTAssertTrue(CLIParser.usageText.contains("close-focused-window"))
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "window", ""]).contains("close"))
-        XCTAssertTrue(
-            CLICompletionSelector.suggestions(words: ["omniwmctl", "command", ""])
+        XCTAssertTrue(CLIParser.usageText.contains("omnipagesctl window close <opaque-id>"))
+        XCTAssertFalse(CLIParser.usageText.contains("close-focused-window"))
+        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omnipagesctl", "window", ""]).contains("close"))
+        XCTAssertFalse(
+            CLICompletionSelector.suggestions(words: ["omnipagesctl", "command", ""])
                 .contains("close-focused-window")
         )
     }
@@ -82,7 +59,6 @@ final class CloseWindowCommandTests: XCTestCase {
             )),
             .notFound
         )
-        XCTAssertEqual(controller.closeFocusedWindow(), .notFound)
     }
 
     @MainActor

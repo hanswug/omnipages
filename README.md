@@ -73,7 +73,17 @@ The **Workspace Bar** shows your workspaces and the windows in them. Click an ic
   <img src="assets/readme/bar.svg" alt="The bar with workspaces, a scratchpad, the padding preset, and where the next window opens" width="100%">
 </p>
 
-A thin line between the icons is where a new page begins. The sign at the end shows where the next window opens: white is yours, blue is the new one, and orange means they share a column, as tabs or stacked. **VC2** is how many columns fit on a page. Click it to change any of that.
+A thin line between the icons is where a new page begins. **VC2** is how many columns fit on a page.
+
+The sign next to it shows where the next window opens. White is you, blue is the new window. Orange means it joins your own column, grey that it joins another one. Click it to change any of that.
+
+| | First | Left | Right | Last | Where you are |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **New column** | <img src="assets/readme/signs/new-first.svg" alt="Blue far left of white" width="66"> | <img src="assets/readme/signs/new-left.svg" alt="Blue left of white" width="66"> | <img src="assets/readme/signs/new-right.svg" alt="White, blue to its right" width="66"> | <img src="assets/readme/signs/new-last.svg" alt="White, blue far to its right" width="66"> | <img src="assets/readme/signs/new-right.svg" alt="White, blue to its right" width="66"> |
+| **Tab** | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-yours.svg" alt="Your column in orange gets a blue tab" width="66"> |
+| **Stacked** | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-yours.svg" alt="Your column in orange gets a blue lower half" width="66"> |
+
+With **Join When VC Full** on, you see a sign from the first row until the page is full, then one from the other two.
 
 ## When you forget a key
 

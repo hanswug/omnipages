@@ -53,7 +53,36 @@ final class AppCLIManagerTests: XCTestCase {
                 fileManager
                     .fileExists(atPath: siblingBinDirectory.appendingPathComponent(AppCLIManager.executableName).path)
             )
+            XCTAssertEqual(try manager.removeInstalledCLI(), .removed(linkURL: expectedLinkURL))
         }
+    }
+
+    func testAToolsOwnFolderFirstInThePathIsNotChosen() throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let home = fixture.root.appendingPathComponent("home", isDirectory: true)
+        let tool = home.appendingPathComponent(".tool/session", isDirectory: true)
+        let local = home.appendingPathComponent(".local/bin", isDirectory: true)
+        for directory in [tool, local] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        func manager(_ path: [URL]) -> AppCLIManager {
+            AppCLIManager(
+                environmentProvider: { ["PATH": path.map(\.path).joined(separator: ":")] },
+                bundleURLProvider: { fixture.root.appendingPathComponent("OmniWM.app", isDirectory: true) },
+                homeDirectoryURLProvider: { home },
+                homebrewLinkURLsProvider: { [] }
+            )
+        }
+        let link = local.appendingPathComponent(AppCLIManager.executableName)
+        XCTAssertEqual(manager([tool, local]).exposureStatus(), .notInstalled(linkURL: link, directoryOnPath: true))
+        XCTAssertEqual(manager([tool]).exposureStatus(), .notInstalled(linkURL: link, directoryOnPath: false))
+
+        let old = tool.appendingPathComponent(AppCLIManager.executableName)
+        try FileManager.default.createSymbolicLink(at: old, withDestinationURL: fixture.executableURL)
+        XCTAssertEqual(manager([tool, local]).exposureStatus(), .appManaged(linkURL: old, directoryOnPath: true))
+        XCTAssertEqual(try manager([tool, local]).removeInstalledCLI(), .removed(linkURL: old))
+        XCTAssertEqual(manager([tool, local]).exposureStatus(), .notInstalled(linkURL: link, directoryOnPath: true))
     }
 
     func testDanglingNonManagedCLILinksAreConflicts() throws {

@@ -74,7 +74,7 @@ final class AppCLIManager {
             return .homebrewManaged(linkURL: homebrewLink)
         }
 
-        let linkURL = preferredUserLinkURL()
+        let linkURL = existingLinkURL() ?? preferredUserLinkURL()
         let directoryOnPath = isDirectoryOnPATH(linkURL.deletingLastPathComponent())
         if (try? fileManager.attributesOfItem(atPath: linkURL.path)) != nil {
             if symlinkResolvesToBundledCLI(at: linkURL) {
@@ -133,25 +133,35 @@ final class AppCLIManager {
         return Array(NSOrderedSet(array: candidates)) as? [URL] ?? candidates
     }
 
+    // Earlier versions put the link into the first folder of the PATH, so it can be anywhere in there.
+    private func existingLinkURL() -> URL? {
+        let homeDirectory = homeDirectoryURLProvider().standardizedFileURL
+        return (userBinDirectories() + pathDirectoriesFromEnvironment())
+            .filter { isWithinHomeDirectory($0, homeDirectory: homeDirectory) }
+            .map { $0.appendingPathComponent(Self.executableName, isDirectory: false) }
+            .first(where: symlinkResolvesToBundledCLI(at:))
+    }
+
+    private func userBinDirectories() -> [URL] {
+        let homeDirectory = homeDirectoryURLProvider().standardizedFileURL
+        return [
+            homeDirectory.appendingPathComponent(".local/bin", isDirectory: true),
+            homeDirectory.appendingPathComponent("bin", isDirectory: true)
+        ]
+    }
+
     private func preferredUserLinkURL() -> URL {
         preferredUserBinDirectory()
             .appendingPathComponent(Self.executableName, isDirectory: false)
     }
 
     private func preferredUserBinDirectory() -> URL {
-        let homeDirectory = homeDirectoryURLProvider().standardizedFileURL
-        let pathDirectories = pathDirectoriesFromEnvironment()
-            .filter { isWithinHomeDirectory($0, homeDirectory: homeDirectory) }
-        let fallbacks = [
-            homeDirectory.appendingPathComponent(".local/bin", isDirectory: true),
-            homeDirectory.appendingPathComponent("bin", isDirectory: true)
-        ]
-
-        for directory in pathDirectories + fallbacks where isUserWritableDirectory(directory) {
-            return directory
-        }
-
-        return fallbacks[0]
+        // Only the usual two. The PATH is whatever started the app: opened from a terminal, its first
+        // folder may belong to a tool that cleans it out again.
+        let usual = userBinDirectories()
+        return usual.first { isDirectoryOnPATH($0) && isUserWritableDirectory($0) }
+            ?? usual.first(where: isUserWritableDirectory)
+            ?? usual[0]
     }
 
     private func pathDirectoriesFromEnvironment() -> [URL] {

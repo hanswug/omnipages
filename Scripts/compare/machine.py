@@ -106,7 +106,9 @@ def start(app, environment=None):
     arguments = []
     for key, value in (environment or {}).items():
         arguments += ["--env", f"{key}={value}"]
-    tool("open", *arguments, str(app.path))
+    # The app inherits what opens it, and shows it: its Settings offer a folder from the PATH.
+    plain = {**os.environ, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+    tool("open", *arguments, str(app.path), env=plain)
     wait_for(lambda: pids(app.name), START_PATIENCE)
     found = pids(app.name)
     return found[0] if found else None

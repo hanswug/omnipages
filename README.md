@@ -39,6 +39,8 @@ Every workspace remembers its padding and its number of columns **for each monit
   <img src="assets/readme/dock.svg" alt="The same workspace on a laptop with one column, and on a big monitor with three" width="760">
 </p>
 
+A workspace can also belong to one monitor. Unplug it, and its workspaces wait for you on the laptop. Plug it in again, and they go back, with your windows where they were.
+
 ## New windows
 
 You decide **where** a new window goes (first, last, left, right, or on the focused column) and **how** (its own column, a tab, or stacked).
@@ -57,7 +59,11 @@ Turn on **Join When VC Full** to work on a single page. (VC, *Visible Containers
   <img src="assets/readme/scratchpad.svg" alt="A floating window appears over two columns and goes away again" width="760">
 </p>
 
+With **Auto Move Scratchpads** on, they open in the middle of where you're working, on any monitor. They keep the size you gave them, and get smaller only where that doesn't fit.
+
 They aren't made to stay always on top. For that, see the [companion apps](#companion-apps).
+
+**App Rules** are for single apps: tile or float, and which workspace or scratchpad they go to.
 
 ## Where am I?
 

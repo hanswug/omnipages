@@ -683,7 +683,9 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         let moved = try XCTUnwrap(fixture.manager.floatingState(for: token)?.lastFrame)
         XCTAssertEqual(moved.maxX, area.maxX)
         XCTAssertEqual(moved.minY, area.minY)
-        XCTAssertFalse(fixture.controller.axManager.isAwaitingFrameWrite(token.windowId))
+        let targets = fixture.controller.scratchpadMoveTargets([(token, moved.origin)], monitor: fixture.monitor)
+        XCTAssertEqual(targets.map(\.components), [.position])
+        XCTAssertEqual(targets.first?.frame, moved)
     }
 
     func testSettleWithoutAnswerLeavesRecordPlannedUntilLateLook() async throws {

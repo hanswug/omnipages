@@ -301,27 +301,39 @@ extension WMController {
         applyScratchpadSettleMoves(moves, monitor: monitor)
     }
 
-    private func applyScratchpadSettleMoves(
+    // Through accessibility, not the window server: that moves a window that is being shown or scrolled,
+    // but one that already stands on the screen stays where its app thinks it is.
+    func scratchpadMoveTargets(
         _ moves: [(key: WindowToken, origin: CGPoint)],
         monitor: Monitor
-    ) {
-        guard !moves.isEmpty else { return }
-        var plans: [LayoutRefreshController.WindowPositionPlan] = []
-        plans.reserveCapacity(moves.count)
+    ) -> [AXFrameApplicationTarget] {
+        var targets: [AXFrameApplicationTarget] = []
         for (token, origin) in moves {
             guard let entry = workspaceManager.entry(for: token),
                   let size = scratchpadFit.records[token]?.placed
                   ?? workspaceManager.resolvedFloatingFrame(for: token, preferredMonitor: monitor)?.size
             else { continue }
-            let movedFrame = CGRect(origin: origin, size: size)
-            workspaceManager.updateFloatingGeometry(frame: movedFrame, for: token, referenceMonitor: monitor)
-            plans.append(.init(entry: entry, frame: movedFrame))
+            let moved = CGRect(origin: origin, size: size)
+            workspaceManager.updateFloatingGeometry(frame: moved, for: token, referenceMonitor: monitor)
+            guard let axRef = entry.axRef else {
+                settingsWindowManager.setFrame(moved, for: token)
+                continue
+            }
+            targets.append(.init(pid: entry.pid, window: axRef, frame: moved, components: .position))
         }
-        guard !plans.isEmpty else { return }
-        layoutRefreshController.applyPositionPlans(
-            plans,
-            deferringVisibleAXFor: Set(plans.map(\.entry.token))
-        )
+        return targets
+    }
+
+    private func applyScratchpadSettleMoves(
+        _ moves: [(key: WindowToken, origin: CGPoint)],
+        monitor: Monitor
+    ) {
+        let targets = scratchpadMoveTargets(moves, monitor: monitor)
+        guard !targets.isEmpty else { return }
+        for target in targets {
+            axManager.forceApplyNextFrame(for: target.windowId)
+        }
+        axManager.applyFramesParallel(targets)
     }
 
     func noteScratchpadFit(for entry: WindowState, monitor: Monitor) {

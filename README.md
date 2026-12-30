@@ -75,6 +75,16 @@ The **Workspace Bar** shows your workspaces and the windows in them. Click an ic
 
 The little drawing at its end is the **page map**. White is where you are, blue is where the next window will open, and thin lines are other pages. Click it to change any of that.
 
+## When you forget a key
+
+**The command palette** finds every command, and looks a bit like Spotlight. <kbd>Control</kbd> <kbd>Option</kbd> <kbd>Space</kbd> opens it. Type part of a name, words in any order, typos forgiven, and press Return.
+
+<p align="center">
+  <img src="assets/readme/palette.svg" alt="The palette over two columns: favorites on top with their keys, then a mistyped search that still finds Toggle Overview" width="760">
+</p>
+
+Every command shows the keys you gave it, so you pick them up along the way. Pin your favorites with <kbd>⌘</kbd> <kbd>D</kbd>, and they come first.
+
 ## If you know Niri or BSP
 
 - **Niri** is one endless strip that you scroll. OmniPages cuts the strip into pages: make one column wider, and the others on that page get narrower. Moving around never resizes anything.

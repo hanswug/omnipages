@@ -7,7 +7,8 @@ import OmniWMAutomation
 
 struct BarPageMapShapes: Equatable, Sendable {
     enum Role: Equatable, Sendable {
-        case here
+        // A column that is already there, yours or another one.
+        case existing
         case landing
         // On Focused is set.
         case join
@@ -39,7 +40,7 @@ struct BarPageMapShapes: Equatable, Sendable {
 
     static func color(for role: Role, palette: BarPalette) -> NSColor {
         switch role {
-        case .here: palette.text
+        case .existing: palette.text
         case .landing: landingColor
         case .join: palette.isLightBar ? joinColorLight : joinColorDark
         case .fallback: palette.isLightBar ? fallbackColorLight : fallbackColorDark
@@ -61,7 +62,7 @@ struct BarPageMapShapes: Equatable, Sendable {
             return [fullBlock(.landing)]
         }
         guard let landing = columns.landing else {
-            return [fullBlock(columns.focused != nil ? .here : .muted)]
+            return [fullBlock(columns.focused != nil ? .existing : .muted)]
         }
         guard let focused = columns.focused else {
             return makeUnfocusedColumns(landing: landing)
@@ -69,15 +70,15 @@ struct BarPageMapShapes: Equatable, Sendable {
         switch landing {
         case let .newColumn(at: index):
             // Orange is On Focused, whatever the new window becomes there.
-            let here: Role = columns.onFocused ? .join : .here
+            let yours: Role = columns.onFocused ? .join : .existing
             if index == focused + 1 {
-                return sideBySide(left: here, right: .landing)
+                return sideBySide(left: yours, right: .landing)
             } else if index == focused {
-                return sideBySide(left: .landing, right: here)
+                return sideBySide(left: .landing, right: yours)
             } else if index > focused + 1 {
-                return farApart(left: .here, right: .landing)
+                return farApart(left: .existing, right: .landing)
             } else {
-                return farApart(left: .landing, right: .here)
+                return farApart(left: .landing, right: .existing)
             }
         case let .joins(column: target, join):
             if target == focused {
@@ -86,13 +87,13 @@ struct BarPageMapShapes: Equatable, Sendable {
                 )
             } else if target > focused {
                 return [
-                    Shape(rect: CGRect(x: 0, y: contentY, width: 5, height: contentHeight), role: .here),
+                    Shape(rect: CGRect(x: 0, y: contentY, width: 5, height: contentHeight), role: .existing),
                     dot(x: 6.5)
-                ] + joinShapes(join, originX: 10, width: 12, baseRole: .muted)
+                ] + joinShapes(join, originX: 10, width: 12, baseRole: .existing)
             } else {
-                return joinShapes(join, originX: 0, width: 12, baseRole: .muted) + [
+                return joinShapes(join, originX: 0, width: 12, baseRole: .existing) + [
                     dot(x: 13.5),
-                    Shape(rect: CGRect(x: 17, y: contentY, width: 5, height: contentHeight), role: .here)
+                    Shape(rect: CGRect(x: 17, y: contentY, width: 5, height: contentHeight), role: .existing)
                 ]
             }
         }
@@ -115,9 +116,9 @@ struct BarPageMapShapes: Equatable, Sendable {
             return [fullBlock(.landing)]
         }
         guard let side = tiles.landing else {
-            return [fullBlock(tiles.hasFocused ? .here : .muted)]
+            return [fullBlock(tiles.hasFocused ? .existing : .muted)]
         }
-        let existingRole: Role = tiles.hasFocused ? .here : .muted
+        let existingRole: Role = tiles.hasFocused ? .existing : .muted
         switch side {
         case .left:
             return sideBySide(left: .landing, right: existingRole)

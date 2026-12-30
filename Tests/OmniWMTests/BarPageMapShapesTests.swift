@@ -26,7 +26,7 @@ final class BarPageMapShapesTests: XCTestCase {
         )))
         assertValid(right)
         XCTAssertEqual(right.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .here),
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .existing),
             .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .landing)
         ])
 
@@ -39,7 +39,7 @@ final class BarPageMapShapesTests: XCTestCase {
         assertValid(left)
         XCTAssertEqual(left.shapes, [
             .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .landing),
-            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .here)
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .existing)
         ])
     }
 
@@ -52,7 +52,7 @@ final class BarPageMapShapesTests: XCTestCase {
         )))
         assertValid(farRight)
         XCTAssertEqual(farRight.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 7, height: 16), role: .here),
+            .init(rect: CGRect(x: 0, y: 8, width: 7, height: 16), role: .existing),
             .init(rect: CGRect(x: 8, y: 15, width: 2, height: 2), role: .muted),
             .init(rect: CGRect(x: 12, y: 15, width: 2, height: 2), role: .muted),
             .init(rect: CGRect(x: 15, y: 8, width: 7, height: 16), role: .landing)
@@ -69,7 +69,7 @@ final class BarPageMapShapesTests: XCTestCase {
             .init(rect: CGRect(x: 0, y: 8, width: 7, height: 16), role: .landing),
             .init(rect: CGRect(x: 8, y: 15, width: 2, height: 2), role: .muted),
             .init(rect: CGRect(x: 12, y: 15, width: 2, height: 2), role: .muted),
-            .init(rect: CGRect(x: 15, y: 8, width: 7, height: 16), role: .here)
+            .init(rect: CGRect(x: 15, y: 8, width: 7, height: 16), role: .existing)
         ])
     }
 
@@ -104,7 +104,7 @@ final class BarPageMapShapesTests: XCTestCase {
         ])
     }
 
-    func testJoinsOtherColumnShowsHereBarDotAndMutedTarget() {
+    func testJoinsOtherColumnShowsYoursAsABarNextToIt() {
         let rightTab = BarPageMapShapes.make(.columns(.init(
             pages: [0 ..< 3],
             focused: 0,
@@ -113,11 +113,11 @@ final class BarPageMapShapesTests: XCTestCase {
         )))
         assertValid(rightTab)
         XCTAssertEqual(rightTab.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 5, height: 16), role: .here),
+            .init(rect: CGRect(x: 0, y: 8, width: 5, height: 16), role: .existing),
             .init(rect: CGRect(x: 6.5, y: 15, width: 2, height: 2), role: .muted),
-            .init(rect: CGRect(x: 10, y: 20, width: 5.25, height: 4), role: .muted),
+            .init(rect: CGRect(x: 10, y: 20, width: 5.25, height: 4), role: .existing),
             .init(rect: CGRect(x: 16.75, y: 20, width: 5.25, height: 4), role: .landing),
-            .init(rect: CGRect(x: 10, y: 8, width: 12, height: 11), role: .muted)
+            .init(rect: CGRect(x: 10, y: 8, width: 12, height: 11), role: .existing)
         ])
 
         let leftStack = BarPageMapShapes.make(.columns(.init(
@@ -128,10 +128,10 @@ final class BarPageMapShapesTests: XCTestCase {
         )))
         assertValid(leftStack)
         XCTAssertEqual(leftStack.shapes, [
-            .init(rect: CGRect(x: 0, y: 17, width: 12, height: 7), role: .muted),
+            .init(rect: CGRect(x: 0, y: 17, width: 12, height: 7), role: .existing),
             .init(rect: CGRect(x: 0, y: 8, width: 12, height: 7), role: .landing),
             .init(rect: CGRect(x: 13.5, y: 15, width: 2, height: 2), role: .muted),
-            .init(rect: CGRect(x: 17, y: 8, width: 5, height: 16), role: .here)
+            .init(rect: CGRect(x: 17, y: 8, width: 5, height: 16), role: .existing)
         ])
     }
 
@@ -145,13 +145,13 @@ final class BarPageMapShapesTests: XCTestCase {
         let noLanding = BarPageMapShapes.make(.tiles(.init(windowCount: 1, hasFocused: true, landing: nil)))
         assertValid(noLanding)
         XCTAssertEqual(noLanding.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .here)
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .existing)
         ])
 
         let right = BarPageMapShapes.make(.tiles(.init(windowCount: 2, hasFocused: true, landing: .right)))
         assertValid(right)
         XCTAssertEqual(right.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .here),
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .existing),
             .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .landing)
         ])
 
@@ -159,13 +159,13 @@ final class BarPageMapShapesTests: XCTestCase {
         assertValid(left)
         XCTAssertEqual(left.shapes, [
             .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .landing),
-            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .here)
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .existing)
         ])
 
         let bottom = BarPageMapShapes.make(.tiles(.init(windowCount: 2, hasFocused: true, landing: .bottom)))
         assertValid(bottom)
         XCTAssertEqual(bottom.shapes, [
-            .init(rect: CGRect(x: 0, y: 17, width: 22, height: 7), role: .here),
+            .init(rect: CGRect(x: 0, y: 17, width: 22, height: 7), role: .existing),
             .init(rect: CGRect(x: 0, y: 8, width: 22, height: 7), role: .landing)
         ])
 
@@ -173,7 +173,7 @@ final class BarPageMapShapesTests: XCTestCase {
         assertValid(top)
         XCTAssertEqual(top.shapes, [
             .init(rect: CGRect(x: 0, y: 17, width: 22, height: 7), role: .landing),
-            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 7), role: .here)
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 7), role: .existing)
         ])
     }
 
@@ -183,7 +183,7 @@ final class BarPageMapShapesTests: XCTestCase {
         )))
         assertValid(noLanding)
         XCTAssertEqual(noLanding.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .here)
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .existing)
         ])
 
         let neither = BarPageMapShapes.make(.columns(.init(
@@ -296,7 +296,7 @@ final class BarPageMapShapesTests: XCTestCase {
         XCTAssertNotEqual(darkOrange, lightOrange)
         XCTAssertLessThan(lightOrange?.brightnessComponent ?? 1, darkOrange?.brightnessComponent ?? 0)
 
-        XCTAssertEqual(BarPageMapShapes.color(for: .here, palette: light), light.text)
+        XCTAssertEqual(BarPageMapShapes.color(for: .existing, palette: light), light.text)
         XCTAssertEqual(BarPageMapShapes.color(for: .landing, palette: light), BarPageMapShapes.landingColor)
     }
 
@@ -324,7 +324,7 @@ final class BarPageMapShapesTests: XCTestCase {
         let right = BarPageMapShapes.make(.columns(.init(
             pages: [0 ..< 3], focused: 1, visibleCount: 3, landing: .newColumn(at: 2)
         )))
-        XCTAssertEqual(Set(right.shapes.map(\.role)), [.here, .landing])
+        XCTAssertEqual(Set(right.shapes.map(\.role)), [.existing, .landing])
     }
 
     func testDescribeSaysWhenWindowsJoin() {

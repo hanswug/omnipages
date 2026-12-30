@@ -134,6 +134,8 @@ You need a Mac with Apple silicon and macOS 27.3.
    ```
 3. Open it and allow Accessibility, which it needs to move windows. Screen Recording is optional, for the pictures in Overview.
 
+**About macOS Spaces:** *Displays have separate Spaces* has to be on, as it is on a new Mac. You find it in System Settings, Desktop & Dock, under Mission Control. If you turn it on, log out and back in once. You can use more than one Space, but the two don't really get along: OmniPages leaves the windows on a Space alone until you go there. One Space per display and OmniPages' workspaces work best.
+
 If you quit OmniPages, all your windows stay on your screen.
 
 ## First keys

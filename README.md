@@ -70,10 +70,10 @@ They aren't made to stay always on top. For that, see the [companion apps](#comp
 The **Workspace Bar** shows your workspaces and the windows in them. Click an icon to go there, or drag it to another workspace.
 
 <p align="center">
-  <img src="assets/readme/bar.svg" alt="The bar with workspaces, a scratchpad, the padding preset and the page map" width="100%">
+  <img src="assets/readme/bar.svg" alt="The bar with workspaces, a scratchpad, the padding preset, and where the next window opens" width="100%">
 </p>
 
-The little drawing at its end is the **page map**. White is where you are, blue is where the next window will open, and thin lines are other pages. Click it to change any of that.
+A thin line between the icons is where a new page begins. The sign at the end shows where the next window opens: white is yours, blue is the new one, and orange means they share a column, as tabs or stacked. **VC2** is how many columns fit on a page. Click it to change any of that.
 
 ## When you forget a key
 

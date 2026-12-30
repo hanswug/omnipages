@@ -31,6 +31,14 @@ You turn pages with the keyboard, by swiping on the trackpad, or with a click in
 
 New floating windows, like dialogs, can open in the center of that part instead of somewhere up in the empty space.
 
+A floating window is in the wrong place? One key brings it into view: to the center, to the bottom, or to the center in a size you set once.
+
+<p align="center">
+  <img src="assets/readme/floats.svg" alt="A floating window jumps from the empty corner of a big monitor to the center of the columns, then to the bottom, then to the center in a bigger size" width="760">
+</p>
+
+You choose these three keys yourself. <kbd>Hyper</kbd> with <kbd>C</kbd>, <kbd>D</kbd> and <kbd>R</kbd> works well. (Hyper is Control, Option, Shift and Command together.)
+
 ## A laptop that gets docked
 
 Every workspace remembers its padding and its number of columns **for each monitor**. One column on the laptop, three on the big screen, and nothing to set up again when you plug it in.

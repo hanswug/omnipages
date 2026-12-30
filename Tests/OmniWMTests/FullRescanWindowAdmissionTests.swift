@@ -731,7 +731,7 @@ final class FullRescanWindowAdmissionTests: XCTestCase {
             minWidth: 640,
             minHeight: 480
         )
-        let admissionHints = ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.4)
+        let admissionHints = ManagedWindowAdmissionHints(scratchpad: 2)
         let axRef = WindowAdmissionTestSupport.axRef(for: token)
         _ = controller.workspaceManager.addWindow(
             axRef,

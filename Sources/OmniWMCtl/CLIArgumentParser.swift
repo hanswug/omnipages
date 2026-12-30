@@ -27,13 +27,6 @@ enum CLIArgumentParser {
         return value
     }
 
-    static func parseInitialContainerPrimarySpan(_ rawValue: String) throws -> Double {
-        guard let value = Double(rawValue), value.isFinite, (0.05 ... 1.0).contains(value) else {
-            throw CLIParseError.usage(CLIParser.usageText)
-        }
-        return value
-    }
-
     static func parseScratchpadIndex(_ rawValue: String) throws -> Int {
         guard let value = Int(rawValue), IPCScratchpadSlots.range.contains(value) else {
             throw CLIParseError.usage(CLIParser.usageText)

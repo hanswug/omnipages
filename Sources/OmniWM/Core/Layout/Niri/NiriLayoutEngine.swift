@@ -43,7 +43,6 @@ final class NiriLayoutEngine {
     var renderStyle: NiriRenderStyle = .default
 
     var interactiveResize: InteractiveResize?
-    var chosenOpeningWindows: Set<WindowToken> = []
     var fullSpanViewportRestoreCount = 0
     var initialPlacements: [WindowToken: NiriInitialPlacement] = [:]
     var arrivalNotes = NiriArrivalNotes()

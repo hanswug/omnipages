@@ -47,7 +47,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         case layout
         case assignToWorkspace
         case assignToWorkspaceForAllWindows
-        case initialContainerPrimarySpan
         case minWidth
         case minHeight
         case borderPlacement
@@ -65,7 +64,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
     var layout: WindowRuleLayoutAction?
     var assignToWorkspace: String?
     var assignToWorkspaceForAllWindows: Bool?
-    var initialContainerPrimarySpan: Double?
     var minWidth: Double?
     var minHeight: Double?
     var borderPlacement: BorderPlacement?
@@ -83,7 +81,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         layout: WindowRuleLayoutAction? = nil,
         assignToWorkspace: String? = nil,
         assignToWorkspaceForAllWindows: Bool? = nil,
-        initialContainerPrimarySpan: Double? = nil,
         minWidth: Double? = nil,
         minHeight: Double? = nil,
         borderPlacement: BorderPlacement? = nil,
@@ -100,7 +97,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         self.layout = layout
         self.assignToWorkspace = assignToWorkspace
         self.assignToWorkspaceForAllWindows = assignToWorkspaceForAllWindows
-        self.initialContainerPrimarySpan = initialContainerPrimarySpan
         self.minWidth = minWidth
         self.minHeight = minHeight
         self.borderPlacement = borderPlacement
@@ -111,16 +107,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
 
     var effectiveLayoutAction: WindowRuleLayoutAction {
         layout ?? .auto
-    }
-
-    var validInitialContainerPrimarySpan: Double? {
-        guard let initialContainerPrimarySpan,
-              initialContainerPrimarySpan.isFinite,
-              (0.05 ... 1.0).contains(initialContainerPrimarySpan)
-        else {
-            return nil
-        }
-        return initialContainerPrimarySpan
     }
 
     var assignedWorkspaceName: String? {
@@ -151,7 +137,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
     var hasWindowManagementEffect: Bool {
         effectiveLayoutAction != .auto ||
             assignedWorkspaceName != nil ||
-            validInitialContainerPrimarySpan != nil ||
             validScratchpad != nil ||
             minWidth != nil || minHeight != nil ||
             borderPlacement != nil
@@ -198,7 +183,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
     var hasAnyRule: Bool {
         effectiveLayoutAction != .auto ||
             assignToWorkspace != nil ||
-            initialContainerPrimarySpan != nil ||
             minWidth != nil || minHeight != nil ||
             borderPlacement != nil ||
             scratchpad != nil ||
@@ -221,7 +205,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
             Bool.self,
             forKey: .assignToWorkspaceForAllWindows
         )
-        initialContainerPrimarySpan = try container.decodeIfPresent(Double.self, forKey: .initialContainerPrimarySpan)
         minWidth = try container.decodeIfPresent(Double.self, forKey: .minWidth)
         minHeight = try container.decodeIfPresent(Double.self, forKey: .minHeight)
         borderPlacement = try container.decodeIfPresent(BorderPlacement.self, forKey: .borderPlacement)
@@ -243,7 +226,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         try container.encodeIfPresent(layout, forKey: .layout)
         try container.encodeIfPresent(assignToWorkspace, forKey: .assignToWorkspace)
         try container.encodeIfPresent(assignToWorkspaceForAllWindows, forKey: .assignToWorkspaceForAllWindows)
-        try container.encodeIfPresent(initialContainerPrimarySpan, forKey: .initialContainerPrimarySpan)
         try container.encodeIfPresent(minWidth, forKey: .minWidth)
         try container.encodeIfPresent(minHeight, forKey: .minHeight)
         try container.encodeIfPresent(borderPlacement, forKey: .borderPlacement)

@@ -40,7 +40,6 @@ enum IPCRuleProjection {
             layout: values.ipcRuleLayout,
             assignToWorkspace: values.assignToWorkspace,
             assignToWorkspaceForAllWindows: values.assignToWorkspaceForAllWindows,
-            initialContainerPrimarySpan: values.initialContainerPrimarySpan,
             minWidth: values.minWidth,
             minHeight: values.minHeight,
             borderPlacement: values.borderPlacement.flatMap { IPCRuleBorderPlacement(rawValue: $0.rawValue) },

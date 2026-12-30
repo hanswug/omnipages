@@ -216,7 +216,6 @@ enum CLIStateRenderer {
                 rule.layout.rawValue,
                 rule.assignToWorkspace ?? "-",
                 rule.scratchpad.map(String.init) ?? "-",
-                percentageDescription(rule.initialContainerPrimarySpan),
                 rule.titleRegex ?? "-",
                 String(rule.specificity),
                 ruleValidityDescription(rule)
@@ -231,7 +230,6 @@ enum CLIStateRenderer {
                 "LAYOUT",
                 "WORKSPACE",
                 "SCRATCHPAD",
-                "INITIAL PRIMARY SPAN",
                 "TITLE REGEX",
                 "SPECIFICITY",
                 "VALID"
@@ -246,22 +244,6 @@ enum CLIStateRenderer {
             "Manual override \($0.manualOverride.rawValue) suppresses the rule layout for \($0.windowId)."
         }
         return table + "\n" + diagnostics.joined(separator: "\n")
-    }
-
-    private static func percentageDescription(_ proportion: Double?) -> String {
-        guard let proportion else { return "-" }
-        var percentage = String(
-            format: "%.2f",
-            locale: Locale(identifier: "en_US_POSIX"),
-            proportion * 100
-        )
-        while percentage.last == "0" {
-            percentage.removeLast()
-        }
-        if percentage.last == "." {
-            percentage.removeLast()
-        }
-        return percentage + "%"
     }
 
     private static func ruleValidityDescription(_ rule: IPCRuleSnapshot) -> String {

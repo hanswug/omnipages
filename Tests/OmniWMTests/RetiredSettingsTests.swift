@@ -86,4 +86,48 @@ final class RetiredSettingsTests: XCTestCase {
             XCTAssertThrowsError(try SettingsLuauDocument(Data(source.utf8)), line)
         }
     }
+
+    func testRuleWithLayoutAndRetiredWidthLoadsAndKeepsItsLayout() throws {
+        var export = SettingsExport.defaults()
+        export.appRules = [AppRule(bundleId: "com.example.app", layout: .float)]
+        let source = try adding(
+            ["initialContainerPrimarySpan = 0.5"],
+            after: "bundleId = \"com.example.app\",",
+            in: text(export)
+        )
+
+        let document = try SettingsLuauDocument(Data(source.utf8))
+        XCTAssertEqual(document.export.appRules.count, 1)
+        XCTAssertEqual(document.export.appRules[0].bundleId, "com.example.app")
+        XCTAssertEqual(document.export.appRules[0].layout, .float)
+
+        var unknown: [String] = []
+        _ = try SettingsLuauDocument.decodeExport(
+            LuauTableDocument(Data(source.utf8)).sourceValue,
+            reportUnknown: { unknown.append($0.map(\.stringValue).joined(separator: ".")) }
+        )
+        XCTAssertEqual(unknown, [])
+    }
+
+    func testRuleWithOnlyRetiredWidthStillLetsTheFileLoad() throws {
+        var export = SettingsExport.defaults()
+        export.appRules = [AppRule(bundleId: "com.example.widthOnly")]
+        let source = try adding(
+            ["initialContainerPrimarySpan = 0.75"],
+            after: "bundleId = \"com.example.widthOnly\",",
+            in: text(export)
+        )
+
+        let document = try SettingsLuauDocument(Data(source.utf8))
+        XCTAssertEqual(document.export.appRules.count, 1)
+        XCTAssertEqual(document.export.appRules[0].bundleId, "com.example.widthOnly")
+        XCTAssertNil(document.export.appRules[0].layout)
+
+        var unknown: [String] = []
+        _ = try SettingsLuauDocument.decodeExport(
+            LuauTableDocument(Data(source.utf8)).sourceValue,
+            reportUnknown: { unknown.append($0.map(\.stringValue).joined(separator: ".")) }
+        )
+        XCTAssertEqual(unknown, [])
+    }
 }

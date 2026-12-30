@@ -130,27 +130,6 @@ final class NiriPageFillTests: XCTestCase {
         XCTAssertEqual(try fixture.shownColumns(), Array(0 ..< visibleCount))
     }
 
-    func testARuleWidthThatDoesNotFitBesideItsPageMatesOpensOnTheNextPageAndStaysThere() throws {
-        let ruleSpan = 0.6
-        let fixture = try makeFixture(visibleCount: 3, windowCount: 2, minimumFraction: 0.25)
-        try fixture.focusColumn(1)
-        let rule = try fixture.addWindow(id: 960, ruleSpan: ruleSpan)
-        try fixture.settle()
-        let ruleColumn = try fixture.columnIndex(of: rule)
-        XCTAssertEqual(try fixture.pages(), [0 ..< ruleColumn, ruleColumn ..< ruleColumn + 1])
-
-        try fixture.focusColumn(ruleColumn)
-        try fixture.addWindow(id: 961)
-        try fixture.settle()
-
-        XCTAssertEqual(try fixture.columnIndex(of: rule), ruleColumn)
-        XCTAssertEqual(try fixture.pages(), [0 ..< ruleColumn, ruleColumn ..< ruleColumn + 2])
-        XCTAssertEqual(try fixture.shownColumns(), Array(ruleColumn ..< ruleColumn + 2))
-        XCTAssertEqual(
-            try fixture.width(ofColumn: ruleColumn), try fixture.proportionalSpan(ruleSpan), accuracy: fixture.pixel
-        )
-    }
-
     func testAResizedColumnKeepsItsWidthAndPushesTheOverflowPageByPage() throws {
         let visibleCount = 3
         let resizedSpan = 0.6
@@ -532,24 +511,6 @@ final class NiriPageFillTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(try fixture.width(ofColumn: 2), floor - fixture.pixel)
     }
 
-    func testAChosenWidthBelowTheFloorStaysChosen() throws {
-        let visibleCount = 3
-        let fixture = try makeFixture(visibleCount: visibleCount, windowCount: 1)
-        let working = try fixture.workingSpan()
-        let floor = widthFloor(working: working, gap: fixture.innerGap(), visibleCount: visibleCount)
-        let span = 0.06
-        XCTAssertLessThan(try fixture.proportionalSpan(span), floor)
-        try fixture.focusColumn(0)
-        let chosen = try fixture.addWindow(id: 971, ruleSpan: span)
-        try fixture.settle()
-
-        let column = try fixture.columnIndex(of: chosen)
-        XCTAssertEqual(try fixture.pages(), [0 ..< column + 1])
-        XCTAssertEqual(
-            try fixture.width(ofColumn: column), try fixture.proportionalSpan(span), accuracy: fixture.wholePoint
-        )
-    }
-
     private func widthFloor(working: CGFloat, gap: CGFloat, visibleCount: Int) -> CGFloat {
         (working - CGFloat(visibleCount + 1) * gap) / CGFloat(visibleCount) / 4
     }
@@ -650,7 +611,7 @@ final class PageFillFixture {
     }
 
     @discardableResult
-    func addWindow(id: Int, ruleSpan: Double? = nil, ruleMinimum: CGFloat? = nil) throws -> WindowToken {
+    func addWindow(id: Int, ruleMinimum: CGFloat? = nil) throws -> WindowToken {
         let token = controller.workspaceManager.addWindow(
             AXWindowRef(element: AXUIElementCreateApplication(pid_t(id)), windowId: id),
             pid: pid_t(id),
@@ -658,8 +619,7 @@ final class PageFillFixture {
             to: workspaceId,
             ruleEffects: ManagedWindowRuleEffects(
                 minWidth: (ruleMinimum ?? minimumWidth).map(Double.init), minHeight: nil
-            ),
-            admissionHints: ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: ruleSpan)
+            )
         )
         tokens.append(token)
         _ = try frames()

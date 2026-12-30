@@ -359,20 +359,6 @@ struct AppRuleSidebarRow: View {
                 accessibilityLabel: "Invalid scratchpad"
             )
         }
-        if let width = rule.validInitialContainerPrimarySpan {
-            let percent = AppRulePrimarySpanPercent.displayText(for: width)
-            RuleBadge(
-                text: "Primary \(percent)%",
-                color: .indigo,
-                accessibilityLabel: "Initial Niri container primary span \(percent) percent"
-            )
-        } else if rule.initialContainerPrimarySpan != nil {
-            RuleBadge(
-                text: "Primary invalid",
-                color: .red,
-                accessibilityLabel: "Invalid initial Niri container primary span"
-            )
-        }
         if rule.minWidth != nil || rule.minHeight != nil {
             RuleBadge(
                 text: "Size",

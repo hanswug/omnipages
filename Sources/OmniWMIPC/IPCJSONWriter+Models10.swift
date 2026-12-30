@@ -86,10 +86,6 @@ extension IPCJSONWriter {
     mutating func fields1(_ value: borrowing IPCRuleDefinition, _ first: inout Bool) throws {
         self.key("bundleId", &first)
         try self.value(value.bundleId)
-        if let fieldValue = value.initialContainerPrimarySpan {
-            self.key("initialContainerPrimarySpan", &first)
-            try self.value(fieldValue)
-        }
         self.key("layout", &first)
         try self.value(value.layout)
         if let fieldValue = value.minHeight {

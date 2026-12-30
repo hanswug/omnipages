@@ -269,9 +269,9 @@ final class WindowRuleEngineTests: XCTestCase {
         XCTAssertEqual(decision.source, .builtInRule(WindowRuleEngine.externalSurfaceRuleName))
     }
 
-    func testMoreSpecificRuleInheritsInitialSpanItDoesNotSet() {
+    func testMoreSpecificRuleInheritsMinWidthItDoesNotSet() {
         let engine = WindowRuleEngine()
-        let generic = AppRule(bundleId: "com.test.app", initialContainerPrimarySpan: 0.5)
+        let generic = AppRule(bundleId: "com.test.app", minWidth: 500)
         let specific = AppRule(
             bundleId: "com.test.app",
             titleSubstring: "Inspector",
@@ -284,10 +284,10 @@ final class WindowRuleEngineTests: XCTestCase {
             facts(appName: "Test", bundleId: "com.test.app", title: "Inspector")
         )
         XCTAssertEqual(decision.source, .userRule(specific.id))
-        XCTAssertEqual(decision.admissionHints.initialNiriContainerPrimarySpan, 0.5)
+        XCTAssertEqual(decision.ruleEffects.minWidth, 500)
         XCTAssertEqual(
             decision.ruleProvenance,
-            WindowRuleProvenance(layout: specific.id, initialContainerPrimarySpan: generic.id)
+            WindowRuleProvenance(layout: specific.id, minWidth: generic.id)
         )
     }
 
@@ -538,7 +538,6 @@ final class WindowRuleEngineTests: XCTestCase {
             minWidth: 400,
             minHeight: nil,
             borderPlacement: .below,
-            initialNiriContainerPrimarySpan: nil,
             ruleProvenance: WindowRuleProvenance(
                 workspace: workspaceRuleId,
                 minWidth: minWidthRuleId,
@@ -906,7 +905,6 @@ final class WindowRuleEngineTests: XCTestCase {
             let rule = AppRule(
                 bundleId: browser.bundleId,
                 assignToWorkspace: "2",
-                initialContainerPrimarySpan: 0.42,
                 minWidth: 420,
                 minHeight: 240
             )
@@ -940,10 +938,8 @@ final class WindowRuleEngineTests: XCTestCase {
             XCTAssertEqual(missingTitle.ruleProvenance, WindowRuleProvenance(
                 workspace: rule.id,
                 minWidth: rule.id,
-                minHeight: rule.id,
-                initialContainerPrimarySpan: rule.id
+                minHeight: rule.id
             ))
-            XCTAssertEqual(missingTitle.admissionHints.initialNiriContainerPrimarySpan, 0.42)
         }
     }
 

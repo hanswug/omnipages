@@ -8,7 +8,7 @@ enum RetiredSettings {
     static let paths: Set<String> = Set(
         ["workspaceBar", "monitorBarOverrides"].flatMap { table in
             ["fullWidth", "fullWidthIgnoresDock", "fullWidthNotchMode", "windowLevel"].map { "\(table).\($0)" }
-        }
+        } + ["appRules.initialContainerPrimarySpan"]
     )
 
     static func contains(_ path: [any CodingKey]) -> Bool {

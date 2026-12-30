@@ -9,7 +9,6 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
     public let invalidRegexMessage: String?
     public let identifierError: String?
     public let titleMatcherError: String?
-    public let initialContainerPrimarySpanError: String?
     public let workspaceAssignmentError: String?
     public let scratchpadError: String?
     public let effectError: String?
@@ -20,7 +19,6 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
         invalidRegexMessage: String?,
         identifierError: String? = nil,
         titleMatcherError: String? = nil,
-        initialContainerPrimarySpanError: String? = nil,
         workspaceAssignmentError: String? = nil,
         scratchpadError: String? = nil,
         effectError: String? = nil,
@@ -30,7 +28,6 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
         self.invalidRegexMessage = invalidRegexMessage
         self.identifierError = identifierError
         self.titleMatcherError = titleMatcherError
-        self.initialContainerPrimarySpanError = initialContainerPrimarySpanError
         self.workspaceAssignmentError = workspaceAssignmentError
         self.scratchpadError = scratchpadError
         self.effectError = effectError
@@ -43,7 +40,6 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
             invalidRegexMessage,
             identifierError,
             titleMatcherError,
-            initialContainerPrimarySpanError,
             workspaceAssignmentError,
             scratchpadError,
             effectError,
@@ -84,14 +80,13 @@ public enum IPCRuleValidator {
     public static func effectError(for rule: IPCRuleDefinition) -> String? {
         let hasEffect = rule.layout != .auto
             || nonEmpty(rule.assignToWorkspace)
-            || rule.initialContainerPrimarySpan.map { initialContainerPrimarySpanError(for: $0) == nil } == true
             || rule.minWidth != nil
             || rule.minHeight != nil
             || rule.borderPlacement != nil
             || (rule.scratchpad != nil && scratchpadError(for: rule) == nil)
         return hasEffect
             ? nil
-            : "Set a layout, workspace, scratchpad, initial container primary span, minimum size, border placement, or a Dim Inactive Windows exemption — this rule has no effect"
+            : "Set a layout, workspace, scratchpad, minimum size, border placement, or a Dim Inactive Windows exemption — this rule has no effect"
     }
 
     public static func scratchpadError(for rule: IPCRuleDefinition) -> String? {
@@ -111,14 +106,6 @@ public enum IPCRuleValidator {
     private static func workspaceAssignmentError(for rule: IPCRuleDefinition) -> String? {
         if rule.assignToWorkspaceForAllWindows == true, !nonEmpty(rule.assignToWorkspace) {
             return "Set a workspace to assign every new matching window"
-        }
-        return nil
-    }
-
-    public static func initialContainerPrimarySpanError(for value: Double?) -> String? {
-        guard let value else { return nil }
-        guard value.isFinite, (0.05 ... 1.0).contains(value) else {
-            return "Initial container primary span must be a finite proportion from 0.05 through 1.0 (5% through 100%)"
         }
         return nil
     }
@@ -160,7 +147,6 @@ public enum IPCRuleValidator {
             invalidRegexMessage: invalidRegexMessage(for: rule.titleRegex),
             identifierError: identifierError(for: rule),
             titleMatcherError: titleMatcherError(for: rule),
-            initialContainerPrimarySpanError: initialContainerPrimarySpanError(for: rule.initialContainerPrimarySpan),
             workspaceAssignmentError: workspaceAssignmentError(for: rule),
             scratchpadError: scratchpadError(for: rule),
             effectError: hasShortcutPassThrough ? nil : effectError(for: rule),

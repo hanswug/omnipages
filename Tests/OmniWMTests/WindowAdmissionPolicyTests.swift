@@ -81,7 +81,7 @@ final class WindowAdmissionPolicyTests: XCTestCase {
             minHeight: 480
         )
         let admissionHints = ManagedWindowAdmissionHints(
-            initialNiriContainerPrimarySpan: 0.4
+            scratchpad: 2
         )
         _ = controller.workspaceManager.addWindow(
             axRef,
@@ -188,7 +188,7 @@ final class WindowAdmissionPolicyTests: XCTestCase {
             pid: directToken.pid,
             windowId: directToken.windowId,
             to: workspaceId,
-            admissionHints: .init(initialNiriContainerPrimarySpan: 0.4),
+            admissionHints: .init(scratchpad: 2),
             lifetimeAuthority: .directLifecycle,
             managedReplacementMetadata: metadata
         )

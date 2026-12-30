@@ -180,10 +180,6 @@ extension IPCJSONWriter {
         try self.value(value.bundleId)
         self.key("id", &first)
         try self.value(value.id)
-        if let fieldValue = value.initialContainerPrimarySpan {
-            self.key("initialContainerPrimarySpan", &first)
-            try self.value(fieldValue)
-        }
         if let fieldValue = value.invalidRegexMessage {
             self.key("invalidRegexMessage", &first)
             try self.value(fieldValue)

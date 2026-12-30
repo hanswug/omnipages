@@ -56,7 +56,6 @@ struct WindowRuleProvenance: Equatable, Sendable {
     var workspace: UUID?
     var minWidth: UUID?
     var minHeight: UUID?
-    var initialContainerPrimarySpan: UUID?
     var scratchpad: UUID?
     var borderPlacement: UUID?
 
@@ -64,7 +63,6 @@ struct WindowRuleProvenance: Equatable, Sendable {
 }
 
 struct ManagedWindowAdmissionHints: Equatable, Sendable {
-    var initialNiriContainerPrimarySpan: Double?
     var scratchpad: ScratchpadIndex?
 
     static let none = ManagedWindowAdmissionHints()

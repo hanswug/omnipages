@@ -34,7 +34,6 @@ extension NiriLayoutHandler {
                 preferredFocusToken: preferredFocusToken
             )
         }
-        pass.engine.keepChosenOpeningSpans(in: pass.wsId)
         for window in pass.windows {
             pass.engine.updateWindowConstraints(
                 for: window.token,
@@ -53,7 +52,7 @@ extension NiriLayoutHandler {
 
         var states: [WindowToken: NiriContainerSizingState]?
         for token in pass.windowTokens where pass.engine.findNode(for: token, in: pass.wsId) == nil {
-            guard let state = sizingStateForMissingWindow(token, pass: pass, controller: controller)
+            guard let state = sizingStateForMissingWindow(token, controller: controller)
             else { continue }
             if states == nil {
                 states = [:]
@@ -78,7 +77,7 @@ extension NiriLayoutHandler {
             unpositionedPlacements: unpositionedPlacements(pass: pass),
             allowsInitialPlacement: allowsArrivalJoin(pass, controller: controller)
         ) { token in
-            sizingStateForMissingWindow(token, pass: pass, controller: controller)
+            sizingStateForMissingWindow(token, controller: controller)
         }
     }
 
@@ -102,16 +101,9 @@ extension NiriLayoutHandler {
     }
 
     private func sizingStateForMissingWindow(
-        _ token: WindowToken, pass: NiriLayoutPass, controller: WMController
+        _ token: WindowToken, controller: WMController
     ) -> NiriContainerSizingState? {
-        if let detached = controller.workspaceManager.restoreIntent(for: token)?.detachedNiriContainerSizingState {
-            return detached
-        }
-        if let initial = controller.workspaceManager.admissionHints(for: token)?.initialNiriContainerPrimarySpan {
-            pass.engine.noteChosenOpeningSpan(token)
-            return pass.engine.initialContainerSizingState(for: CGFloat(initial))
-        }
-        return nil
+        controller.workspaceManager.restoreIntent(for: token)?.detachedNiriContainerSizingState
     }
 
     private func unpositionedPlacements(

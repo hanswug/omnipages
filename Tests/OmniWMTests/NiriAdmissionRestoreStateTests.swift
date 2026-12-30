@@ -19,7 +19,7 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
             pid: 801,
             windowId: 91,
             to: workspaceId,
-            admissionHints: ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.5)
+            admissionHints: ManagedWindowAdmissionHints(scratchpad: 1)
         )
         let beforeUpdate = controller.workspaceManager.worldSeq
         let constraints = WindowSizeConstraints(
@@ -31,13 +31,13 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
 
         XCTAssertTrue(
             controller.workspaceManager.updateAdmissionHints(
-                ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.75),
+                ManagedWindowAdmissionHints(scratchpad: 2),
                 for: token
             )
         )
         XCTAssertEqual(
-            controller.workspaceManager.admissionHints(for: token)?.initialNiriContainerPrimarySpan,
-            0.75
+            controller.workspaceManager.admissionHints(for: token)?.scratchpad,
+            2
         )
         XCTAssertTrue(controller.workspaceManager.isSeqEpochCurrent(beforeUpdate, domains: .layout))
         XCTAssertEqual(
@@ -52,13 +52,13 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
 
         XCTAssertFalse(
             controller.workspaceManager.updateAdmissionHints(
-                ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 1.0),
+                ManagedWindowAdmissionHints(scratchpad: 3),
                 for: token
             )
         )
         XCTAssertEqual(
-            controller.workspaceManager.admissionHints(for: token)?.initialNiriContainerPrimarySpan,
-            0.75
+            controller.workspaceManager.admissionHints(for: token)?.scratchpad,
+            2
         )
     }
 
@@ -87,7 +87,7 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
             pid: token.pid,
             windowId: token.windowId,
             to: workspaceId,
-            admissionHints: ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.5),
+            admissionHints: ManagedWindowAdmissionHints(scratchpad: 1),
             managedReplacementMetadata: metadata
         )
 
@@ -898,7 +898,7 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
             pid: 805,
             windowId: 95,
             to: sourceWorkspaceId,
-            admissionHints: ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.5),
+            admissionHints: ManagedWindowAdmissionHints(scratchpad: 2),
             managedReplacementMetadata: ManagedReplacementMetadata(
                 bundleId: "com.example.source-move-width",
                 workspaceId: sourceWorkspaceId,
@@ -970,8 +970,8 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
             expectedWindowState
         )
         XCTAssertEqual(
-            controller.workspaceManager.admissionHints(for: token)?.initialNiriContainerPrimarySpan,
-            0.5
+            controller.workspaceManager.admissionHints(for: token)?.scratchpad,
+            2
         )
 
         controller.workspaceManager.flushPersistedWindowRestoreCatalogNow()
@@ -1131,7 +1131,7 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
             pid: 806,
             windowId: 96,
             to: sourceWorkspaceId,
-            admissionHints: ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.4)
+            admissionHints: ManagedWindowAdmissionHints(scratchpad: 2)
         )
         let expected = NiriContainerSizingState(
             width: .fixed(680),

@@ -11,7 +11,6 @@ export type OmniWMSettings = {
         borderPlacement: ("above" | "below")?,
         bundleId: string,
         id: string?,
-        initialContainerPrimarySpan: number?,
         layout: ("auto" | "tile" | "float")?,
         minHeight: number?,
         minWidth: number?,

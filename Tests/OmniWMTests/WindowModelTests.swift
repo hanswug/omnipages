@@ -123,7 +123,7 @@ final class WindowModelTests: XCTestCase {
             minWidth: 640,
             minHeight: 480
         )
-        let existingAdmissionHints = ManagedWindowAdmissionHints(initialNiriContainerPrimarySpan: 0.5)
+        let existingAdmissionHints = ManagedWindowAdmissionHints(scratchpad: 2)
         let existingToken = model.upsert(
             window: existingAXRef,
             pid: existingPid,

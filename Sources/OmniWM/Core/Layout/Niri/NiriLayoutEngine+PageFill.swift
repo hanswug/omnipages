@@ -275,22 +275,6 @@ extension NiriLayoutEngine {
         ensureState(for: workspaceId).latestChosenColumnId = column.id
     }
 
-    func noteChosenOpeningSpan(_ token: WindowToken) {
-        chosenOpeningWindows.insert(token)
-    }
-
-    func keepChosenOpeningSpans(in workspaceId: WorkspaceDescriptor.ID) {
-        assertSanctionedMutation()
-        guard !chosenOpeningWindows.isEmpty else { return }
-        for token in chosenOpeningWindows {
-            guard let column = findNode(for: token, in: workspaceId)?.parent as? NiriContainer,
-                  column.windowNodes.count == 1
-            else { continue }
-            keepChosenPrimarySpan(of: column, in: workspaceId)
-        }
-        chosenOpeningWindows.removeAll()
-    }
-
     private func releasePageFit(
         _ page: [NiriProjectedColumn], context: NiriInteractionContext, workspace: NiriWorkspaceState
     ) {

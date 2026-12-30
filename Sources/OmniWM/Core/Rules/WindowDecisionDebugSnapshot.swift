@@ -23,7 +23,6 @@ struct WindowDecisionDebugSnapshot: Equatable, Sendable {
     let minWidth: Double?
     let minHeight: Double?
     let borderPlacement: BorderPlacement?
-    let initialNiriContainerPrimarySpan: Double?
     let ruleProvenance: WindowRuleProvenance
     let heuristicReasons: [AXWindowHeuristicReason]
     let attributeFetchSucceeded: Bool
@@ -75,8 +74,6 @@ struct WindowDecisionDebugSnapshot: Equatable, Sendable {
             "minHeightRuleId=\(ruleIdDescription(ruleProvenance.minHeight))",
             "borderPlacement=\(borderPlacement?.rawValue ?? "nil")",
             "borderPlacementRuleId=\(ruleIdDescription(ruleProvenance.borderPlacement))",
-            "initialNiriContainerPrimarySpan=\(stringValue(initialNiriContainerPrimarySpan))",
-            "initialNiriContainerPrimarySpanRuleId=\(ruleIdDescription(ruleProvenance.initialContainerPrimarySpan))",
             "heuristicReasons=\(heuristicReasons.map(\.rawValue).joined(separator: ","))",
             "attributeFetchSucceeded=\(attributeFetchSucceeded)"
         ]

@@ -413,12 +413,7 @@ extension WMController {
     }
 
     func admittedNiriContainerSizing(for token: WindowToken) -> NiriContainerSizingState? {
-        if let detached = workspaceManager.restoreIntent(for: token)?.detachedNiriContainerSizingState {
-            return detached
-        }
-        return workspaceManager.admissionHints(for: token)?.initialNiriContainerPrimarySpan.flatMap { span in
-            niriEngine?.initialContainerSizingState(for: CGFloat(span))
-        }
+        workspaceManager.restoreIntent(for: token)?.detachedNiriContainerSizingState
     }
 
     private func niriViewportState(for workspaceId: WorkspaceDescriptor.ID) -> ViewportState {

@@ -119,6 +119,10 @@ extension WMController {
     }
 
     func cleanupScratchpadWindowResources(for token: WindowToken) {
+        if let index = workspaceManager.scratchpadIndex(for: token) {
+            cancelScratchpadSettle(for: index)
+        }
+        scratchpadFit.table.remove(token)
         layoutRefreshController.cancelPendingScratchpadReveal(for: token)
         let frameEntry = [(pid: token.pid, windowId: token.windowId)]
         axManager.cancelPendingFrameJobs(frameEntry, reason: "scratchpad-cleanup")
@@ -130,6 +134,7 @@ extension WMController {
     }
 
     func rekeyScratchpadWindowResources(from oldToken: WindowToken, to newToken: WindowToken, axRef: AXWindowRef) {
+        scratchpadFit.table.rekey(from: oldToken, to: newToken)
         guard workspaceManager.hiddenState(for: newToken)?.isScratchpad == true else { return }
         AXWindowService.unpinAXElement(for: UInt32(oldToken.windowId))
         AXWindowService.pinAXElement(axRef.element, for: UInt32(newToken.windowId))

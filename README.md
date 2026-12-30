@@ -41,7 +41,7 @@ Every workspace remembers its padding and its number of columns **for each monit
 
 ## New windows
 
-You decide **where** a new window goes (first, last, left, right, or where you are) and **how** (its own column, a tab, or stacked).
+You decide **where** a new window goes (first, last, left, right, or on the focused column) and **how** (its own column, a tab, or stacked).
 
 Turn on **Join When VC Full** to work on a single page. (VC, *Visible Containers*, is the number of columns on it.) New windows get their own column until the page is full, then they join one.
 
@@ -75,15 +75,17 @@ The **Workspace Bar** shows your workspaces and the windows in them. Click an ic
 
 A thin line between the icons is where a new page begins. **VC2** is how many columns fit on a page.
 
-The sign next to it shows where the next window opens. White is you, blue is the new window. Orange means it joins your own column, grey that it joins another one. Click it to change any of that.
+The sign next to it shows where the next window opens. White is you, blue is the new window. You turn orange when new windows open **On Focused**. Grey is another column that it joins. Click the sign to change any of that.
 
-| | First | Left | Right | Last | Where you are |
+| | First | Left | Right | Last | On Focused |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **New column** | <img src="assets/readme/signs/new-first.svg" alt="Blue far left of white" width="66"> | <img src="assets/readme/signs/new-left.svg" alt="Blue left of white" width="66"> | <img src="assets/readme/signs/new-right.svg" alt="White, blue to its right" width="66"> | <img src="assets/readme/signs/new-last.svg" alt="White, blue far to its right" width="66"> | <img src="assets/readme/signs/new-right.svg" alt="White, blue to its right" width="66"> |
-| **Tab** | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-yours.svg" alt="Your column in orange gets a blue tab" width="66"> |
-| **Stacked** | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-yours.svg" alt="Your column in orange gets a blue lower half" width="66"> |
+| **New column** | <img src="assets/readme/signs/new-first.svg" alt="Blue far left of white" width="66"> | <img src="assets/readme/signs/new-left.svg" alt="Blue left of white" width="66"> | <img src="assets/readme/signs/new-right.svg" alt="White, blue to its right" width="66"> | <img src="assets/readme/signs/new-last.svg" alt="White, blue far to its right" width="66"> | <img src="assets/readme/signs/new-focused.svg" alt="Your column in orange, blue to its right" width="66"> |
+| **Tab** | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-focused.svg" alt="Your column in orange gets a blue tab" width="66"> |
+| **Stacked** | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-focused.svg" alt="Your column in orange gets a blue lower half" width="66"> |
 
-With **Join When VC Full** on, you see a sign from the first row until the page is full, then one from the other two.
+<img src="assets/readme/signs/joins-when-full.svg" alt="VC2 in bold blue next to the sign" width="114">
+
+When the VC is **blue**, Join When VC Full is on: new windows get their own column until the page is full, then they join one, as a tab or stacked.
 
 ## When you forget a key
 

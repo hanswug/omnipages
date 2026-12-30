@@ -52,7 +52,7 @@ final class BarMenusTests: XCTestCase {
         let items = BarMenus.pageMap(status: status)
 
         XCTAssertTrue(items.contains(.header("New windows go")))
-        XCTAssertTrue(items.contains(.action("Focused", .bar(.setPlace(.focused)), isChecked: true)))
+        XCTAssertTrue(items.contains(.action("On Focused", .bar(.setPlace(.focused)), isChecked: true)))
         XCTAssertTrue(items.contains(.action("Last", .bar(.setPlace(.last)), isChecked: false)))
         XCTAssertTrue(items.contains(.action(
             "New Column",

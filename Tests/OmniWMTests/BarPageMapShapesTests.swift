@@ -298,6 +298,37 @@ final class BarPageMapShapesTests: XCTestCase {
         XCTAssertEqual(BarPageMapShapes.color(for: .landing, palette: light), BarPageMapShapes.landingColor)
     }
 
+    func testOrangeIsOnFocusedWhateverTheNewWindowBecomes() {
+        for (landing, blue) in [(2, 12), (1, 0)] as [(Int, CGFloat)] {
+            let sign = BarPageMapShapes.make(.columns(.init(
+                pages: [0 ..< 3], focused: 1, visibleCount: 3, landing: .newColumn(at: landing), onFocused: true
+            )))
+            assertValid(sign)
+            XCTAssertEqual(sign.shapes.first { $0.role == .landing }?.rect.minX, blue)
+            XCTAssertEqual(Set(sign.shapes.map(\.role)), [.join, .landing])
+        }
+        for join in [BarPageMap.Join.tabbed, .stacked] {
+            let sign = BarPageMapShapes.make(.columns(.init(
+                pages: [0 ..< 3], focused: 1, visibleCount: 3, landing: .joins(column: 1, join), onFocused: true
+            )))
+            XCTAssertEqual(Set(sign.shapes.map(\.role)), [.join, .landing])
+        }
+        let right = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 3], focused: 1, visibleCount: 3, landing: .newColumn(at: 2)
+        )))
+        XCTAssertEqual(Set(right.shapes.map(\.role)), [.here, .landing])
+    }
+
+    func testDescribeSaysWhenWindowsJoin() {
+        let map = BarPageMap.columns(.init(
+            pages: [0 ..< 1], focused: 0, visibleCount: 2, landing: .newColumn(at: 1), joinsWhenFull: true
+        ))
+        XCTAssertEqual(
+            BarPageMapShapes.describe(map),
+            "Next window: a new column to the right. Visible Containers 2, joins when full. Page 1 of 1, column 1 of 1"
+        )
+    }
+
     func testDescribeLeadsWithWhatTheSignShows() {
         let map = BarPageMap.columns(.init(
             pages: [0 ..< 2, 2 ..< 4, 4 ..< 6],

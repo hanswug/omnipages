@@ -97,7 +97,7 @@ enum BarMenus {
         case .last: "Last"
         case .left: "Left"
         case .right: "Right"
-        case .focused: "Focused"
+        case .focused: "On Focused"
         }
     }
 }

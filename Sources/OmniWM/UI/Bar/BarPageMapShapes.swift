@@ -25,6 +25,7 @@ struct BarPageMapShapes: Equatable, Sendable {
     static let signSize = CGSize(width: signWidth, height: barHeight)
 
     static let landingColor = NSColor(srgbRed: 0.25, green: 0.61, blue: 1, alpha: 1)
+    static let landingTextColorLight = NSColor(srgbRed: 0, green: 0x66 / 255.0, blue: 0xCC / 255.0, alpha: 1)
     static let joinColorDark = NSColor(srgbRed: 1, green: 0xB3 / 255.0, blue: 0x40 / 255.0, alpha: 1)
     static let joinColorLight = NSColor(srgbRed: 0xC9 / 255.0, green: 0x77 / 255.0, blue: 0, alpha: 1)
 
@@ -61,10 +62,12 @@ struct BarPageMapShapes: Equatable, Sendable {
         }
         switch landing {
         case let .newColumn(at: index):
+            // Orange is On Focused, whatever the new window becomes there.
+            let here: Role = columns.onFocused ? .join : .here
             if index == focused + 1 {
-                return sideBySide(left: .here, right: .landing)
+                return sideBySide(left: here, right: .landing)
             } else if index == focused {
-                return sideBySide(left: .landing, right: .here)
+                return sideBySide(left: .landing, right: here)
             } else if index > focused + 1 {
                 return farApart(left: .here, right: .landing)
             } else {
@@ -199,7 +202,8 @@ struct BarPageMapShapes: Equatable, Sendable {
             if let sign = describeColumnSign(columns) {
                 parts.append(sign)
             }
-            parts.append("Visible Containers \(columns.visibleCount)")
+            let full = columns.joinsWhenFull ? ", joins when full" : ""
+            parts.append("Visible Containers \(columns.visibleCount)\(full)")
             if columns.pages.isEmpty {
                 parts.append("Empty workspace")
             } else {

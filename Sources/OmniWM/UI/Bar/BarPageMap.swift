@@ -22,6 +22,9 @@ enum BarPageMap: Equatable {
         var focused: Int?
         var visibleCount: Int
         var landing: Landing?
+        // New windows are set to open on the focused column.
+        var onFocused = false
+        var joinsWhenFull = false
     }
 
     enum Side: Equatable {

@@ -16,8 +16,15 @@ extension WMController {
         guard let engine = niriEngine, let geometry = hudSizingGeometry(in: workspaceId) else { return nil }
         let state = workspaceManager.niriViewportState(for: workspaceId)
         let cut = engine.workspacePageCut(in: workspaceId, state: state, geometry: geometry)
+        let rule = engine.newWindowRule(in: workspaceId)
         guard !cut.admitted.isEmpty else {
-            return .columns(.init(pages: [], focused: nil, visibleCount: cut.visibleCount, landing: .newColumn(at: 0)))
+            return .columns(.init(
+                pages: [],
+                focused: nil,
+                visibleCount: cut.visibleCount,
+                landing: .newColumn(at: 0),
+                joinsWhenFull: rule.joinsWhenFull
+            ))
         }
         let target = NiriInsertionTarget(
             workspaceId: workspaceId,
@@ -34,7 +41,9 @@ extension WMController {
             pages: cut.pages,
             focused: cut.focusedColumn,
             visibleCount: cut.visibleCount,
-            landing: landing
+            landing: landing,
+            onFocused: rule.place == .focused,
+            joinsWhenFull: rule.joinsWhenFull
         ))
     }
 

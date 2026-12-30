@@ -99,6 +99,22 @@ final class NewWindowCommandTests: XCTestCase {
         XCTAssertEqual(entries?.map(\.rule), [stacked])
     }
 
+    func testTheBarsMapFollowsTheRule() throws {
+        let fixture = try Fixture()
+        defer { fixture.stop() }
+        fixture.controller.niriLayoutHandler.enableNiriLayout()
+        fixture.controller.syncMonitorsToNiriEngine()
+        func columns() throws -> BarPageMap.Columns {
+            guard case let .columns(columns) = fixture.controller.pageMap(on: fixture.primary) else {
+                throw XCTSkip("The fixture has no columns to show.")
+            }
+            return columns
+        }
+        XCTAssertFalse(try columns().joinsWhenFull)
+        XCTAssertEqual(perform(.toggleJoinWhenFull, in: fixture), .executed)
+        XCTAssertTrue(try columns().joinsWhenFull)
+    }
+
     func testADwindleWorkspaceHasNoRule() throws {
         let fixture = try Fixture(layout: .dwindle)
         defer { fixture.stop() }

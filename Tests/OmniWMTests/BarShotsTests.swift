@@ -168,13 +168,17 @@ final class BarShotsTests: XCTestCase {
             count: Int,
             vc: Int,
             focused: Int?,
-            landing: BarPageMap.Landing
+            landing: BarPageMap.Landing,
+            onFocused: Bool = false,
+            joinsWhenFull: Bool = false
         ) -> BarPageMap {
             .columns(.init(
                 pages: pages(count: count, vc: vc),
                 focused: focused,
                 visibleCount: vc,
-                landing: landing
+                landing: landing,
+                onFocused: onFocused,
+                joinsWhenFull: joinsWhenFull
             ))
         }
 
@@ -214,7 +218,7 @@ final class BarShotsTests: XCTestCase {
 
         var light = content(
             workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2), floating: [window(90, "Calculator")]),
-            map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .tabbed))
+            map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .tabbed), joinsWhenFull: true)
         )
         light.textColor = SettingsColor(red: 0, green: 0, blue: 0, alpha: 1)
 
@@ -246,6 +250,23 @@ final class BarShotsTests: XCTestCase {
             ("five-right", content(
                 workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
                 map: columnsMap(count: 5, vc: 2, focused: 2, landing: .newColumn(at: 3))
+            ), wide),
+            ("on-focused", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .newColumn(at: 3), onFocused: true)
+            ), wide),
+            ("joins-later", content(
+                workspaces: usual(pagedWindows(count: 1, vc: 2, focused: 0)),
+                map: columnsMap(
+                    count: 1, vc: 2, focused: 0, landing: .newColumn(at: 1), onFocused: true, joinsWhenFull: true
+                )
+            ), wide),
+            ("joins-now", content(
+                workspaces: usual(pagedWindows(count: 2, vc: 2, focused: 1)),
+                map: columnsMap(
+                    count: 2, vc: 2, focused: 1, landing: .joins(column: 1, .tabbed), onFocused: true,
+                    joinsWhenFull: true
+                )
             ), wide),
             ("five-tab", content(
                 workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),

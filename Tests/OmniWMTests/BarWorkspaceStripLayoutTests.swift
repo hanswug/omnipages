@@ -197,6 +197,28 @@ final class BarWorkspaceStripLayoutTests: XCTestCase {
         XCTAssertNotEqual(before, after)
     }
 
+    func testJoinWhenFullTurnsTheNumberBlueAndBoldWithoutMovingTheBar() {
+        let palette = BarPalette.make(textColor: nil, accentColor: nil)
+        let light = BarPalette.make(textColor: SettingsColor(red: 0, green: 0, blue: 0, alpha: 1), accentColor: nil)
+        for fitMode in [BarFitMode.natural, .cappedFocusedWorkspace] {
+            let metrics = BarMetrics(barHeight: 32, fitMode: fitMode)
+            let widths = [false, true].map { joins in
+                let map = BarPageMap.columns(.init(
+                    pages: [0 ..< 2], focused: 0, visibleCount: 2, landing: .newColumn(at: 1), joinsWhenFull: joins
+                ))
+                let view = BarPageMapView(map: map, metrics: metrics, palette: palette) { _ in }
+                XCTAssertEqual(view.joinsWhenFull, joins)
+                return view.frame.width
+            }
+            XCTAssertEqual(widths[0], widths[1])
+        }
+        XCTAssertEqual(BarPageMapView.vcColor(joinsWhenFull: true, palette: palette), BarPageMapShapes.landingColor)
+        XCTAssertNotEqual(BarPageMapView.vcColor(joinsWhenFull: true, palette: light), BarPageMapShapes.landingColor)
+        XCTAssertEqual(
+            BarPageMapView.vcColor(joinsWhenFull: false, palette: palette), palette.text.withAlphaComponent(0.85)
+        )
+    }
+
     func testPageMapViewWidthIsSameForVC1ThroughVC5() {
         let metrics = BarMetrics(barHeight: 32, fitMode: .natural)
         let widths = (1 ... 5).map { vc in

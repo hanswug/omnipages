@@ -409,6 +409,7 @@ final class BarPaddingView: BarPillView {
 final class BarPageMapView: BarPillView {
     private let shapes: BarPageMapShapes
     let vcLabel: String?
+    let joinsWhenFull: Bool
     private let descriptionText: String
     private let metrics: BarMetrics
     private let palette: BarPalette
@@ -423,6 +424,7 @@ final class BarPageMapView: BarPillView {
     ) {
         self.shapes = BarPageMapShapes.make(map)
         self.vcLabel = Self.vcLabel(for: map, fitMode: metrics.fitMode)
+        self.joinsWhenFull = if case let .columns(columns) = map { columns.joinsWhenFull } else { false }
         self.descriptionText = BarPageMapShapes.describe(map)
         self.metrics = metrics
         self.palette = palette
@@ -449,12 +451,18 @@ final class BarPageMapView: BarPillView {
         fitMode >= .cappedFocusedWorkspace ? 3 : 6
     }
 
-    static func vcFont(scale: CGFloat) -> NSFont {
-        NSFont.monospacedDigitSystemFont(ofSize: 12 * scale, weight: .medium)
+    static func vcFont(scale: CGFloat, joinsWhenFull: Bool = false) -> NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: 12 * scale, weight: joinsWhenFull ? .bold : .medium)
+    }
+
+    static func vcColor(joinsWhenFull: Bool, palette: BarPalette) -> NSColor {
+        guard joinsWhenFull else { return palette.text.withAlphaComponent(0.85) }
+        return palette.isLightBar ? BarPageMapShapes.landingTextColorLight : BarPageMapShapes.landingColor
     }
 
     static func vcWidth(for label: String, fitMode: BarFitMode, scale: CGFloat) -> CGFloat {
-        let font = vcFont(scale: scale)
+        // Bold is the wider one; always leaving room for it keeps the bar still when the setting changes.
+        let font = vcFont(scale: scale, joinsWhenFull: true)
         let prefix = fitMode >= .cappedFocusedWorkspace ? "" : "VC"
         let standard = (1 ... 5).map { BarDrawing.textSize("\(prefix)\($0)", font: font).width }.max() ?? 0
         return max(standard, BarDrawing.textSize(label, font: font).width)
@@ -552,8 +560,8 @@ final class BarPageMapView: BarPillView {
             BarDrawing.drawText(
                 vcLabel,
                 in: CGRect(x: textX, y: 0, width: textWidth, height: bounds.height),
-                font: Self.vcFont(scale: scale),
-                color: palette.text.withAlphaComponent(0.85)
+                font: Self.vcFont(scale: scale, joinsWhenFull: joinsWhenFull),
+                color: Self.vcColor(joinsWhenFull: joinsWhenFull, palette: palette)
             )
         }
     }

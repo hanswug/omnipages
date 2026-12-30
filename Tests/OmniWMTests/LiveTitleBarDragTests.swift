@@ -2386,7 +2386,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
                     visibleContainerCount: current.visibleContainerCount,
                     defaultContainerPrimarySpan: current.defaultContainerPrimarySpan,
                     centerFocusedColumn: centring,
-                    alwaysCenterSingleColumn: current.alwaysCenterSingleColumn,
                     singleWindowFit: current.singleWindowFit,
                     infiniteLoop: current.infiniteLoop
                 ),

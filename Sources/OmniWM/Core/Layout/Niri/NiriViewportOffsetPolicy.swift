@@ -21,11 +21,6 @@ extension NiriViewportGeometry {
         positionAt: (Int) -> CGFloat,
         spanAt: (Int) -> CGFloat
     ) -> CGFloat {
-        if request.edges.centersFittingStrip, let start = ViewportState.centredStripOffset(
-            stripSpan: stripSpan(count: request.count, spanAt: spanAt), viewSpan: viewportSpan, gap: gap, scale: scale
-        ) {
-            return start - request.position
-        }
         let target = ViewportColumnTarget(
             index: request.index, position: request.position, span: spanAt(request.index), mode: mode(),
             columnCount: request.count
@@ -95,12 +90,11 @@ struct NiriViewportSettle {
 
     @inline(__always)
     func correction(
-        centersStrip: @autoclosure () -> Bool,
         stripSpan: () -> CGFloat,
         adjacentPairOverflows: () -> Bool,
         visibleOffset: (_ proposedStart: CGFloat, _ mode: CenterFocusedColumn, _ usesEdges: Bool) -> CGFloat
     ) -> CGFloat? {
-        if centerMode == .always || centersStrip() {
+        if centerMode == .always {
             return changedOffset(visibleOffset(viewStart, centerMode, true))
         }
 

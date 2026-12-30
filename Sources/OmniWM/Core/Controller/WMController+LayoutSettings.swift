@@ -72,12 +72,10 @@ extension WMController {
     }
 
     func enableNiriLayout(
-        centerFocusedColumn: CenterFocusedColumn = .never,
-        alwaysCenterSingleColumn: Bool = false
+        centerFocusedColumn: CenterFocusedColumn = .never
     ) {
         niriLayoutHandler.enableNiriLayout(
-            centerFocusedColumn: centerFocusedColumn,
-            alwaysCenterSingleColumn: alwaysCenterSingleColumn
+            centerFocusedColumn: centerFocusedColumn
         )
     }
 

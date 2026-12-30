@@ -111,7 +111,6 @@ final class NiriMonitorTransitionSpanTests: XCTestCase {
             visibleContainerCount: 1,
             defaultContainerPrimarySpan: 0.9,
             centerFocusedColumn: global.centerFocusedColumn,
-            alwaysCenterSingleColumn: global.alwaysCenterSingleColumn,
             singleWindowFit: global.singleWindowFit,
             infiniteLoop: global.infiniteLoop
         )
@@ -154,7 +153,6 @@ final class NiriMonitorTransitionSpanTests: XCTestCase {
             visibleContainerCount: visibleContainerCount,
             defaultContainerPrimarySpan: global.defaultContainerPrimarySpan,
             centerFocusedColumn: global.centerFocusedColumn,
-            alwaysCenterSingleColumn: global.alwaysCenterSingleColumn,
             singleWindowFit: global.singleWindowFit,
             infiniteLoop: global.infiniteLoop
         )

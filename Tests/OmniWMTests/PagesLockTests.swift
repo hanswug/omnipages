@@ -13,7 +13,6 @@ final class PagesLockTests: XCTestCase {
 
         for effective in [engine.globalResolvedSettings(), engine.effectiveSettings(for: monitor.id)] {
             XCTAssertEqual(effective.centerFocusedColumn, PagesLock.centerFocusedColumn)
-            XCTAssertEqual(effective.alwaysCenterSingleColumn, PagesLock.alwaysCenterSingleColumn)
             XCTAssertEqual(effective.singleWindowFit, PagesLock.singleWindowFit)
             XCTAssertTrue(effective.fitsVisibleContainerCount)
         }

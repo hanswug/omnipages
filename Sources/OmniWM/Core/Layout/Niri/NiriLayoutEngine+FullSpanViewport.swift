@@ -69,7 +69,6 @@ extension NiriLayoutEngine {
                 containerIndex: activeIndex, containers: columns, context: context,
                 currentViewStart: start.clamped(to: min(leading, trailing) ... max(leading, trailing)),
                 centerMode: settings.centerFocusedColumn,
-                alwaysCenterSingleColumn: settings.alwaysCenterSingleColumn,
                 edges: edges, scale: scale, viewFrame: viewFrame
             )
             projected.animateToOffset(target, motion: context.motion, scale: scale)

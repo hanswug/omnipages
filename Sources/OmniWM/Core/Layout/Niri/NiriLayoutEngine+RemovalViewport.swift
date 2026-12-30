@@ -35,7 +35,6 @@ extension NiriLayoutEngine {
         )
         let scale = displayScale(in: context.workspaceId)
         let offset = settle.correction(
-            centersStrip: centresWholeStrip(cols, context: context),
             stripSpan: { state.totalSpan(containers: cols, gap: context.gaps, sizeKeyPath: sizeKeyPath) },
             adjacentPairOverflows: {
                 let activeSpan = cols[activeIdx][keyPath: sizeKeyPath]
@@ -48,7 +47,7 @@ extension NiriLayoutEngine {
             visibleOffset: { proposedStart, mode, usesEdges in
                 state.computeVisibleOffset(
                     containerIndex: activeIdx, containers: cols, context: context, currentViewStart: proposedStart,
-                    centerMode: mode, alwaysCenterSingleColumn: usesEdges && settings.alwaysCenterSingleColumn,
+                    centerMode: mode,
                     edges: usesEdges ? viewportEdgeRules(in: context.workspaceId) : .init(),
                     scale: scale, viewFrame: monitor?.frame
                 )

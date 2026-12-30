@@ -397,22 +397,6 @@ final class NiriSettledCoverageTests: NiriInteractionTestCase {
             )
         )
         XCTAssertEqual(state.viewOffset, semanticOffset)
-
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
-        engine.alwaysCenterSingleColumn = true
-        XCTAssertFalse(
-            engine.recoverSettledCoverage(
-                context: .init(
-                    workspaceId: workspaceId,
-                    motion: .disabled,
-                    workingFrame: traceWorkingFrame,
-                    gaps: traceGap,
-                    orientation: .vertical
-                ),
-                state: &state
-            )
-        )
-        XCTAssertEqual(state.viewOffset, semanticOffset)
     }
 
     private func monitorContext(

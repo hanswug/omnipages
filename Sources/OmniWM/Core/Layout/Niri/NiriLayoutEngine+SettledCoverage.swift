@@ -24,8 +24,7 @@ extension NiriLayoutEngine {
         }
 
         return withProjectedViewport(state: &state, context: context) { containers, projectedState in
-            guard !centresWholeStrip(containers, context: context),
-                  containers.count > 1,
+            guard containers.count > 1,
                   containers.allSatisfy({ $0.effectiveSizingMode == .normal }),
                   let selectedNodeId = projectedState.selectedNodeId,
                   let selectedNode = findNode(by: selectedNodeId, in: context.workspaceId) as? NiriWindow,

@@ -558,7 +558,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
                     visibleContainerCount: current.visibleContainerCount,
                     defaultContainerPrimarySpan: current.defaultContainerPrimarySpan,
                     centerFocusedColumn: .always,
-                    alwaysCenterSingleColumn: current.alwaysCenterSingleColumn,
                     singleWindowFit: current.singleWindowFit,
                     infiniteLoop: current.infiniteLoop
                 ),
@@ -1015,7 +1014,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
                     visibleContainerCount: current.visibleContainerCount,
                     defaultContainerPrimarySpan: current.defaultContainerPrimarySpan,
                     centerFocusedColumn: .always,
-                    alwaysCenterSingleColumn: current.alwaysCenterSingleColumn,
                     singleWindowFit: current.singleWindowFit,
                     infiniteLoop: current.infiniteLoop
                 ),

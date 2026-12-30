@@ -107,7 +107,6 @@ final class NiriSettings {
             ),
             defaultContainerPrimarySpan: defaultSpan,
             centerFocusedColumn: PagesLock.centerFocusedColumn,
-            alwaysCenterSingleColumn: PagesLock.alwaysCenterSingleColumn,
             singleWindowFit: PagesLock.singleWindowFit,
             infiniteLoop: override?.infiniteLoop ?? infiniteLoop,
             fitsVisibleContainerCount: true

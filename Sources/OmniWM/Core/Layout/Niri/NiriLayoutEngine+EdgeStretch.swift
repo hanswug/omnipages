@@ -42,10 +42,8 @@ extension NiriLayoutEngine {
         let lowest = limits.lowerBound
         let highest = max(lowest, limits.upperBound - span)
         var drift = after.minX - min(max(centre - span / 2, lowest), highest)
-        if let centred = fittingStripDrift(strip, context: context) {
-            drift = centred
-        } else if !centresFocusedColumn(in: context.workspaceId),
-                  let ends = keptStripEndsDrift(strip: strip, context: context)
+        if !centresFocusedColumn(in: context.workspaceId),
+           let ends = keptStripEndsDrift(strip: strip, context: context)
         {
             drift = min(max(drift, ends.lowest), ends.highest)
         }
@@ -58,9 +56,7 @@ extension NiriLayoutEngine {
     }
 
     func centresFocusedColumn(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        let settings = effectiveSettings(in: workspaceId)
-        return settings.centerFocusedColumn == .always
-            || (settings.alwaysCenterSingleColumn && columns(in: workspaceId).count == 1)
+        effectiveSettings(in: workspaceId).centerFocusedColumn == .always
     }
 }
 
@@ -73,8 +69,7 @@ extension NiriLayoutEngine {
 
     func viewportEdgeRules(in workspaceId: WorkspaceDescriptor.ID) -> ViewportEdgeRules {
         ViewportEdgeRules(
-            keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen,
-            centersFittingStrip: centresFittingStrip(in: workspaceId)
+            keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen
         )
     }
 }

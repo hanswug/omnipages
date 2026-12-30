@@ -242,9 +242,7 @@ extension NiriLayoutEngine {
             return
         }
         let settings = effectiveSettings(in: context.workspaceId)
-        if settings.centerFocusedColumn == .always
-            || (settings.alwaysCenterSingleColumn && containers.count == 1)
-        {
+        if settings.centerFocusedColumn == .always {
             ensureContainerSelectionVisible(column, context: context, state: &state)
         } else {
             let currentActivePosition = activePosition(in: state)

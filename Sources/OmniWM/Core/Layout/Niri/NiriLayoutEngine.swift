@@ -38,8 +38,6 @@ final class NiriLayoutEngine {
 
     var centerFocusedColumn: CenterFocusedColumn = .never
 
-    var alwaysCenterSingleColumn: Bool = false
-
     var singleWindowFit: SingleWindowFit = .fullScreen
 
     var shrinkToFit = false
@@ -287,7 +285,6 @@ final class NiriLayoutEngine {
         visibleContainerCount: Int? = nil,
         infiniteLoop: Bool? = nil,
         centerFocusedColumn: CenterFocusedColumn? = nil,
-        alwaysCenterSingleColumn: Bool? = nil,
         singleWindowFit: SingleWindowFit? = nil,
         presetSpans: [PresetSize]? = nil,
         defaultContainerPrimarySpan: CGFloat?? = nil,
@@ -305,9 +302,6 @@ final class NiriLayoutEngine {
         }
         if let center = centerFocusedColumn {
             self.centerFocusedColumn = center
-        }
-        if let centerSingle = alwaysCenterSingleColumn {
-            self.alwaysCenterSingleColumn = centerSingle
         }
         if let singleWindowFit {
             self.singleWindowFit = singleWindowFit

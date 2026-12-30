@@ -84,7 +84,6 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
                 visibleContainerCount: global.visibleContainerCount,
                 defaultContainerPrimarySpan: global.defaultContainerPrimarySpan,
                 centerFocusedColumn: global.centerFocusedColumn,
-                alwaysCenterSingleColumn: global.alwaysCenterSingleColumn,
                 singleWindowFit: customFit,
                 infiniteLoop: global.infiniteLoop
             ),

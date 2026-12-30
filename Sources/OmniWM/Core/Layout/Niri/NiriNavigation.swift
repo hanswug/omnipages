@@ -222,7 +222,6 @@ extension NiriLayoutEngine {
             containers: containers,
             context: context,
             centerMode: effectiveSettings(in: context.workspaceId).centerFocusedColumn,
-            alwaysCenterSingleColumn: effectiveSettings(in: context.workspaceId).alwaysCenterSingleColumn,
             animationConfig: animationConfig,
             fromContainerIndex: prevIdx,
             edges: viewportEdgeRules(in: context.workspaceId),

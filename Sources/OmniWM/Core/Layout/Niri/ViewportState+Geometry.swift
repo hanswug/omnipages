@@ -277,7 +277,6 @@ extension ViewportState {
         context: NiriInteractionContext,
         currentViewStart: CGFloat,
         centerMode: CenterFocusedColumn,
-        alwaysCenterSingleColumn: Bool = false,
         fromContainerIndex: Int? = nil,
         edges: ViewportEdgeRules = .init(),
         scale: CGFloat = 2.0,
@@ -301,7 +300,7 @@ extension ViewportState {
             NiriViewportVisibility(
                 index: containerIndex, count: containers.count, position: position, fromIndex: fromContainerIndex,
                 viewStart: currentViewStart,
-                centerMode: alwaysCenterSingleColumn && containers.count == 1 ? .always : centerMode,
+                centerMode: centerMode,
                 edges: edges
             ),
             mode: containers[containerIndex].effectiveSizingMode,
@@ -314,27 +313,6 @@ extension ViewportState {
         )
     }
 
-    static func centredStripStart(
-        of containers: [NiriContainer],
-        context: NiriInteractionContext,
-        scale: CGFloat
-    ) -> CGFloat? {
-        guard !containers.isEmpty else { return nil }
-        let sizeKeyPath = context.orientation.settledSpanKeyPath
-        let viewportSpan = switch context.orientation {
-        case .horizontal: context.workingFrame.width
-        case .vertical: context.workingFrame.height
-        }
-        let stripSpan = containers.reduce(0) { $0 + $1[keyPath: sizeKeyPath] }
-            + CGFloat(containers.count - 1) * context.gaps
-        return centredStripOffset(stripSpan: stripSpan, viewSpan: viewportSpan, gap: context.gaps, scale: scale)
-    }
-
-    static func centredStripOffset(stripSpan: CGFloat, viewSpan: CGFloat, gap: CGFloat, scale: CGFloat) -> CGFloat? {
-        guard stripSpan + gap * 2 <= viewSpan + FrameTolerance.screenMatch else { return nil }
-        return ((stripSpan - viewSpan) / 2).roundedToPhysicalPixel(scale: scale)
-    }
-
     static func stripEndOffsets(stripSpan: CGFloat, viewSpan: CGFloat, gap: CGFloat) -> ClosedRange<CGFloat>? {
         let earliest = -gap
         let latest = stripSpan + gap - viewSpan
@@ -345,5 +323,4 @@ extension ViewportState {
 
 struct ViewportEdgeRules: Equatable {
     var keepsStripEndsOnScreen = false
-    var centersFittingStrip = false
 }

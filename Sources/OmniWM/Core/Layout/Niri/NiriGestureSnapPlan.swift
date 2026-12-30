@@ -21,15 +21,13 @@ struct NiriGestureSnapPlan {
 
         init(
             viewport: NiriViewportGeometry,
-            centerMode: CenterFocusedColumn,
-            alwaysCenterSingleColumn: Bool,
-            columnCount: Int
+            centerMode: CenterFocusedColumn
         ) {
             let areas = ViewportFittingAreas(geometry: viewport)
             self.areas = areas
             self.viewport = viewport
             gap = viewport.gap
-            isCentering = centerMode == .always || (alwaysCenterSingleColumn && columnCount <= 1)
+            isCentering = centerMode == .always
             viewSpan = Double(areas.viewSpan)
             gaps = Double(viewport.gap)
             sizeKeyPath = areas.orientation.renderedSpanKeyPath

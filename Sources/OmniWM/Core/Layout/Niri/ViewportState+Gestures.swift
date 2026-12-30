@@ -12,8 +12,7 @@ extension ViewportState {
         geometry: NiriViewportGeometry,
         motion: MotionSnapshot,
         snapToColumn: Bool = true,
-        centerMode: CenterFocusedColumn = .never,
-        alwaysCenterSingleColumn: Bool = false
+        centerMode: CenterFocusedColumn = .never
     ) {
         if currentOffset != Double(viewOffset) || projectedOffset != Double(viewOffset) {
             fullscreenViewportRestore = nil
@@ -49,9 +48,7 @@ extension ViewportState {
         )
         let snapGeometry = NiriGestureSnapPlan.Geometry(
             viewport: geometry,
-            centerMode: centerMode,
-            alwaysCenterSingleColumn: alwaysCenterSingleColumn,
-            columnCount: columns.count
+            centerMode: centerMode
         )
 
         let result = findSnapPointsAndTarget(

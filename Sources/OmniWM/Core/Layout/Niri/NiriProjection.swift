@@ -344,7 +344,6 @@ extension NiriLayoutEngine {
                     context: context,
                     animate: true,
                     centerMode: settings.centerFocusedColumn,
-                    alwaysCenterSingleColumn: settings.alwaysCenterSingleColumn,
                     animationConfig: animationConfig,
                     fromContainerIndex: projectedFromIndex,
                     edges: viewportEdgeRules(in: context.workspaceId),
@@ -365,7 +364,6 @@ extension NiriLayoutEngine {
         projectedOffset: Double,
         snapToColumn: Bool = true,
         centerMode: CenterFocusedColumn = .never,
-        alwaysCenterSingleColumn: Bool = false,
         viewFrame: CGRect? = nil,
         scale: CGFloat = 2
     ) -> NiriWindow? {
@@ -400,8 +398,7 @@ extension NiriLayoutEngine {
                 ),
                 motion: context.motion,
                 snapToColumn: snapToColumn,
-                centerMode: centerMode,
-                alwaysCenterSingleColumn: alwaysCenterSingleColumn
+                centerMode: centerMode
             )
 
             snapToPage(projectedColumns, from: state, flick: projectedOffset, context: context, state: &projectedState)

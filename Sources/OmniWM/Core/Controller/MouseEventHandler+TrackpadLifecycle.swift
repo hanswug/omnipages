@@ -122,7 +122,6 @@ extension MouseEventHandler {
                 projectedOffset: baseOffset + sample.relativeProjectedOffset,
                 snapToColumn: controller.settings.gestures.trackpadScrollStyle == .snap,
                 centerMode: settings.centerFocusedColumn,
-                alwaysCenterSingleColumn: settings.alwaysCenterSingleColumn,
                 viewFrame: monitor.frame,
                 scale: geometry.scale
             )

@@ -52,7 +52,6 @@ if command -v plutil >/dev/null 2>&1; then
   fi
 fi
 cp "$ROOT_DIR/Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
-cp "$ROOT_DIR/Scripts/way-back.sh" "$APP_DIR/Contents/Resources/way-back.sh"
 mkdir -p "$APP_DIR/Contents/Resources/Licenses"
 cp "$ROOT_DIR/LICENSE" "$APP_DIR/Contents/Resources/Licenses/OmniPages-GPL-2.0.txt"
 cp -R "$BUILD_DIR/OmniWM_OmniWM.bundle" "$APP_DIR/Contents/Resources/"

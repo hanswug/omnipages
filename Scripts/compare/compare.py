@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Does OmniPages still put windows where OmniHW does?
+"""Does OmniPages still put windows where the recording says?
 
-  compare.py record  [--app OmniHW.app]                  save what OmniHW does
+  compare.py record  [--app OmniPages.app]               save what an app does
   compare.py compare [--app OmniPages.app] [--sabotage]  hold an app against that
   compare.py twice   [--app OmniPages.app]               run one app twice and hold it against itself
 
@@ -35,9 +35,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = Path(os.environ.get("COMPARE_OUT", ROOT / ".build/compare"))
 RECORDING = ROOT / ".cache/compare/recording.json"
-HOME_APP = Path.home() / "Applications/OmniHW.app"
 PAGES_APP = Path.home() / "Applications/OmniPages.app"
-WAY_BACK = Path.home() / ".local/state/omnipages-way-back"
 POLL = float(os.environ.get("COMPARE_POLL", "0.08"))
 STABLE_READS = 5
 SETTLE_SECONDS = float(os.environ.get("COMPARE_SETTLE_SECONDS", "8"))
@@ -204,7 +202,6 @@ class Session:
         self.folder = Path(tempfile.mkdtemp(prefix="s", dir=folder))
         self.socket = self.folder / "i"
         self.settings = self.folder / "config" / app.folder / "settings.luau"
-        self.pids = folder / "pids"
         self.killed = folder / "killed"
         self.launching = folder / "launching"
         self.titles = {}
@@ -236,8 +233,6 @@ class Session:
         )
         if pid is None:
             raise Stop(f"{self.app.path} did not start")
-        with self.pids.open("a") as record:
-            record.write(f"{pid}\n")
         self.launching.unlink()
         if not machine.answers(self.app, self.socket):
             raise Stop(f"{self.app.path} started but does not answer; a permission window may be waiting")
@@ -452,13 +447,6 @@ def the_live_one():
     return app, {"path": str(app.path), "pid": pid}
 
 
-def check_way_back(names):
-    if (WAY_BACK / "armed").exists():
-        raise Refused("the way back has a trial running; it would take the comparison for a broken OmniPages")
-    if "OmniPages" in names and HOME_APP.is_dir() and not (WAY_BACK / "kept").exists():
-        raise Refused("OmniPages is not kept, so starting it arms a trial; run 'omnipages-way-back keep' first")
-
-
 def load_recording(path, names):
     if not path.exists():
         raise Refused(f"there is no recording at {path}; run 'make compare-record' first")
@@ -484,7 +472,7 @@ class Guardian:
         self.result = folder / "result.json"
         journal = OUT / "guardian.log"
         plan |= {"harness": os.getpid(), "log": str(journal), "result": str(self.result)}
-        plan |= {name: str(folder / name) for name in ("pids", "killed", "launching")}
+        plan |= {name: str(folder / name) for name in ("killed", "launching")}
         (folder / "plan.json").write_text(json.dumps(plan))
         journal.write_text("")
         with journal.open("a") as log:
@@ -524,11 +512,10 @@ def run(options):
     (OUT / "report.txt").write_text("")
     (OUT / "worker.pid").write_text(str(os.getpid()))
 
-    default = HOME_APP if options.mode == "record" else PAGES_APP
     try:
-        app = machine.App(options.app or default)
+        app = machine.App(options.app or PAGES_APP)
     except (OSError, ValueError, KeyError) as error:
-        raise Refused(f"cannot use {options.app or default}: {error}")
+        raise Refused(f"cannot use {options.app or PAGES_APP}: {error}")
     if not app.ctl.is_file():
         raise Refused(f"{app.ctl} is missing")
     names = options.only.split(",") if options.only else list(SCENARIOS)
@@ -536,7 +523,6 @@ def run(options):
         raise Refused(f"no such scenario: {', '.join(unknown)}; there are: {', '.join(SCENARIOS)}")
 
     live, original = the_live_one()
-    check_way_back({app.name} | ({live.name} if live else set()))
     recording = load_recording(options.recording, names) if options.mode == "compare" else None
 
     folder = short_folder()
@@ -555,21 +541,16 @@ def run(options):
     time.sleep(COUNTDOWN)
 
     started = time.monotonic()
-    kept_existed = (WAY_BACK / "kept").exists()
 
     def hands():
         if helper.ask("state")["idle"] < time.monotonic() - started - 0.2:
             raise Touched("nothing was recorded from here on")
-        if kept_existed and not (WAY_BACK / "kept").exists():
-            raise Touched("the way back was used")
 
     hands()
     guardian = Guardian(folder, lock, {
         "seconds": SESSION_SECONDS * sessions,
         "original": original,
-        "home": str(HOME_APP),
-        "kept": str(WAY_BACK / "kept"),
-        "kept_existed": kept_existed,
+        "home": str(PAGES_APP),
         "scratchpads": before["scratchpads"],
         "visible": before["visible"],
         "focused": before["focused"],

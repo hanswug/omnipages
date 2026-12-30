@@ -92,7 +92,7 @@ class InstallBuildTests(unittest.TestCase):
         (self.config / "extra.txt").write_bytes(b"\x00keep-exact-bytes\xff\n")
         self.write_world(
             apps=[], opened=[], violations=[], commands=[], windows=[], heights=[], helper=0, active=False,
-            calls=0, touch_after=10**9, way_back_after=10**9, hang_after=10**9, jitter=False, dead=[], mute=[],
+            calls=0, touch_after=10**9, hang_after=10**9, jitter=False, dead=[], mute=[],
             deaf=[], broken=[], refusing=[], filled_by_hand=False, stubborn=[], unknown=[], late=[], asked=False,
             displays=[], editor=[0, 0, 100, 100],
             dead_versions=[], mute_versions=[], unsigned=[], write_on_quit={},

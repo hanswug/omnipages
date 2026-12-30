@@ -1,4 +1,4 @@
-.PHONY: setup setup-tools doctor format format-check lint lint-fix build run dev-install switch way-back compare compare-record icons test-dev-tools test-shards energy-profile test-skylight-live verify check check-tool-versions check-swiftformat-version check-swiftlint-version hooks
+.PHONY: setup setup-tools doctor format format-check lint lint-fix build run dev-install compare compare-record icons test-dev-tools test-shards energy-profile test-skylight-live verify check check-tool-versions check-swiftformat-version check-swiftlint-version hooks
 
 include Scripts/dev-tools.env
 
@@ -50,9 +50,6 @@ run: dev-install
 dev-install:
 	./Scripts/omniwm-dev.sh install
 
-switch:
-	./Scripts/omniwm-dev.sh switch
-
 compare-record:
 	python3 Scripts/compare/compare.py record $(if $(APP),--app "$(APP)")
 
@@ -63,11 +60,6 @@ icons:
 	mkdir -p .cache
 	xcrun swiftc -o .cache/generate-icons Scripts/generate-icons.swift
 	./.cache/generate-icons
-
-way-back:
-	mkdir -p "$(HOME)/.local/bin"
-	install -m 755 Scripts/way-back.sh "$(HOME)/.local/bin/omnipages-way-back"
-	@echo "Run it from a macOS Shortcut with: $(HOME)/.local/bin/omnipages-way-back"
 
 test-dev-tools:
 	python3 Scripts/test_tools.py

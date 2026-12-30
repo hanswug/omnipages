@@ -79,7 +79,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private func beginPermissionGate() {
         guard !didFinishBootstrap, launchPermissionsWindowController == nil else { return }
         windowManagerYield.start()
-        WayBackGuard.arm()
 
         let runtimeState = RuntimeStateStore(directory: OmniWMStoragePaths.live.stateDirectory)
         runtimeStateStore = runtimeState

@@ -3,7 +3,7 @@
 
 It is the only thing that does so. It runs in its own session, and its stdin is a pipe the comparison
 holds open: "done" or the end of that pipe, also after SIGKILL, starts the restore, and so does the
-deadline, which first kills a comparison that hangs. It does not use or touch the way back.
+deadline, which first kills a comparison that hangs.
 """
 
 import json
@@ -45,14 +45,9 @@ def wait_for_the_end(plan):
 def restore(plan):
     """Returns what it found worth telling; a first line starting with NOT means somebody has to act."""
     notes = []
-    kept = Path(plan["kept"])
-    # The way back removes "kept". If it was used meanwhile, OmniHW was chosen.
-    went_home = plan["kept_existed"] and not kept.exists()
     original = plan["original"]
     home = machine.App(plan["home"]) if Path(plan["home"]).is_dir() else None
-    target = home if went_home else original and machine.App(original["path"])
-    if went_home:
-        notes.append("The way back was used during the run, so you are on OmniHW.")
+    target = original and machine.App(original["path"])
 
     launching = Path(plan["launching"])
     if launching.exists():
@@ -60,15 +55,12 @@ def restore(plan):
         name = launching.read_text()
         machine.wait_for(lambda: machine.pids(name), machine.START_PATIENCE)
 
-    if not went_home and original and machine.running() == {target.name: [original["pid"]]}:
+    if original and machine.running() == {target.name: [original["pid"]]}:
         return notes
 
-    ours = Path(plan["pids"]).read_text().split() if Path(plan["pids"]).exists() else []
     # Also when the comparison had to kill one: its windows may still be parked.
     killed = Path(plan["killed"]).exists()
     for name, found in machine.running().items():
-        if went_home and target and name == target.name and not any(str(pid) in ours for pid in found):
-            continue
         gone, forced = machine.stop(name)
         killed |= forced
         if not gone:
@@ -85,9 +77,9 @@ def restore(plan):
         target = home
         if not gone or not come_up(target):
             return ["NOT RESTORED: no window manager answers. Open " + str(home.path) + " by hand.", *notes]
-        notes.append("Started OmniHW instead.")
+        notes.append(f"Started {home.name} at {home.path} instead.")
 
-    if killed or went_home:
+    if killed:
         for pause in RESCUE_PAUSES:
             time.sleep(pause)
             machine.ctl(target, "command", "rescue-offscreen-windows")
@@ -150,9 +142,9 @@ def main(path):
             for name in machine.running():
                 machine.stop(name)
             if machine.start(machine.App(plan["home"])):
-                notes.append("Started OmniHW.")
+                notes.append(f"Started the one at {plan['home']}.")
         except Exception as second:
-            notes.append(f"OmniHW did not start either: {second!r}")
+            notes.append(f"The one at {plan['home']} did not start either: {second!r}")
     for note in notes:
         say(plan, note)
     failed = bool(notes) and notes[0].startswith("NOT")

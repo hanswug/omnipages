@@ -36,16 +36,13 @@ class CompareTests(unittest.TestCase):
         for folder in (".config/omnipages", ".config/omnihw", ".local/state/omnipages", ".local/state/omnihw"):
             (self.home / folder).mkdir(parents=True)
             (self.home / folder / "his").write_text(folder)
-        self.kept = self.home / ".local/state/omnipages-way-back/kept"
-        self.kept.parent.mkdir(parents=True)
-        self.kept.write_text("")
         display = {
             "uuid": "AAAAAAAA-0000-4000-8000-000000000000", "name": "Fake", "main": True,
             "frame": [0, 0, 1920, 1080], "scale": 1, "visible": [0, 30, 1920, 1050],
         }
         self.write_world(
             apps=[], opened=[], violations=[], commands=[], windows=[], heights=[], helper=0, active=False,
-            calls=0, touch_after=10**9, way_back_after=10**9, hang_after=10**9, jitter=False, dead=[], mute=[],
+            calls=0, touch_after=10**9, hang_after=10**9, jitter=False, dead=[], mute=[],
             deaf=[], broken=[], refusing=[], filled_by_hand=False, stubborn=[], unknown=[], late=[], asked=False, displays=[display], editor=[5, 40, 800, 600],
         )
         self.addCleanup(self.kill_everything)
@@ -288,21 +285,6 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(code, 3, output)
         self.assertIn("changed since the recording", output)
 
-    def test_a_way_back_trial_or_an_unkept_omnipages_is_refused(self):
-        pid = self.launch(self.pages)
-        (self.kept.parent / "armed").write_text("1")
-        code, output = self.run_compare("twice")
-        self.assertEqual(code, 3, output)
-        self.assertIn("trial", output)
-
-        (self.kept.parent / "armed").unlink()
-        self.kept.unlink()
-        code, output = self.run_compare("twice")
-        self.assertEqual(code, 3, output)
-        self.assertIn("keep", output)
-        self.assertTrue(self.alive(pid))
-        self.assertEqual(self.read_world()["opened"], [])
-
     def test_touching_the_machine_stops_the_run_and_restores(self):
         self.launch(self.pages)
         self.set(touch_after=12)
@@ -356,15 +338,15 @@ class CompareTests(unittest.TestCase):
         self.assertIn("did not start", output)
         self.assert_back_on(self.pages)
 
-    def test_when_the_users_app_does_not_come_back_omnihw_is_started(self):
-        self.launch(self.pages)
-        self.set(dead=[str(self.pages)])
+    def test_when_the_users_app_does_not_come_back_omnipages_is_started(self):
+        self.launch(self.hw)
+        self.set(dead=[str(self.hw)])
 
         code, output = self.run_compare("twice", "--app", str(self.built))
 
         self.assertEqual(code, 0, output)
-        self.assertIn("Started OmniHW instead.", output)
-        self.assert_back_on(self.hw)
+        self.assertIn("Started OmniPages at", output)
+        self.assert_back_on(self.pages)
 
     def test_when_nothing_comes_back_it_says_so(self):
         self.launch(self.pages)
@@ -375,8 +357,8 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(code, 7, output)
         self.assertIn("NOT RESTORED", output)
 
-    def test_when_the_guardian_itself_fails_omnihw_replaces_the_app_under_test(self):
-        self.launch(self.pages)
+    def test_when_the_guardian_itself_fails_omnipages_replaces_the_app_under_test(self):
+        self.launch(self.hw)
         self.set(hang_after=12)
         process = subprocess.Popen(
             self.command("twice", "--app", str(self.built)), env=self.environment(),
@@ -384,13 +366,13 @@ class CompareTests(unittest.TestCase):
         )
         self.addCleanup(process.wait)
         self.wait_until(lambda: self.read_world()["calls"] > 12, "the run never reached the windows")
-        shutil.rmtree(self.pages)
+        shutil.rmtree(self.hw)
 
         os.kill(int((self.out / "worker.pid").read_text()), signal.SIGKILL)
 
         self.wait_until(self.restored, "not restored")
         self.assertIn("the guardian failed", self.journal())
-        self.assert_back_on(self.hw)
+        self.assert_back_on(self.pages)
 
     def test_an_app_that_will_not_quit_is_killed_and_floating_windows_rescued(self):
         self.launch(self.pages)
@@ -412,16 +394,6 @@ class CompareTests(unittest.TestCase):
         self.assertIn("did not quit by itself and was killed", output)
         self.assertIn(["OmniPages", "live", "rescue-offscreen-windows"], self.read_world()["commands"])
         self.assert_back_on(self.pages)
-
-    def test_using_the_way_back_during_a_run_ends_on_omnihw(self):
-        self.launch(self.pages)
-        self.set(way_back_after=12)
-
-        code, output = self.run_compare("twice")
-
-        self.assertEqual(code, 4, output)
-        self.assertIn("The way back was used", output)
-        self.assert_back_on(self.hw)
 
     def start_hanging_run(self, **overrides):
         pid = self.launch(self.pages)

@@ -188,8 +188,6 @@ def serve(request):
             state["windows"] = []
         elif what == "state":
             touched = state["calls"] > state["touch_after"]
-            if state["way_back_after"] < state["calls"]:
-                (Path(os.environ["HOME"]) / ".local/state/omnipages-way-back/kept").unlink(missing_ok=True)
             shown = frames(state)
             return {
                 "windows": shown, "order": list(reversed(shown)), "key": state["windows"][-1] if shown else "",

@@ -276,7 +276,6 @@ extension ViewportState {
         containers: [NiriContainer],
         context: NiriInteractionContext,
         currentViewStart: CGFloat,
-        centerMode: CenterFocusedColumn,
         fromContainerIndex: Int? = nil,
         edges: ViewportEdgeRules = .init(),
         scale: CGFloat = 2.0,
@@ -298,17 +297,11 @@ extension ViewportState {
         )
         return geometry.visibleOffset(
             NiriViewportVisibility(
-                index: containerIndex, count: containers.count, position: position, fromIndex: fromContainerIndex,
+                index: containerIndex, count: containers.count, position: position,
                 viewStart: currentViewStart,
-                centerMode: centerMode,
                 edges: edges
             ),
             mode: containers[containerIndex].effectiveSizingMode,
-            positionAt: {
-                containerPosition(
-                    at: $0, containers: containers, gap: context.gaps, sizeKeyPath: sizeKeyPath
-                )
-            },
             spanAt: { containers[$0][keyPath: sizeKeyPath] }
         )
     }

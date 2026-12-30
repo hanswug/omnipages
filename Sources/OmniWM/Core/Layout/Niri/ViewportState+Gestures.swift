@@ -11,8 +11,7 @@ extension ViewportState {
         columns: [NiriContainer],
         geometry: NiriViewportGeometry,
         motion: MotionSnapshot,
-        snapToColumn: Bool = true,
-        centerMode: CenterFocusedColumn = .never
+        snapToColumn: Bool = true
     ) {
         if currentOffset != Double(viewOffset) || projectedOffset != Double(viewOffset) {
             fullscreenViewportRestore = nil
@@ -47,8 +46,7 @@ extension ViewportState {
             sizeKeyPath: sizeKeyPath
         )
         let snapGeometry = NiriGestureSnapPlan.Geometry(
-            viewport: geometry,
-            centerMode: centerMode
+            viewport: geometry
         )
 
         let result = findSnapPointsAndTarget(
@@ -121,25 +119,17 @@ extension ViewportState {
     ) -> NiriGestureSnapPlan.Point {
         guard !columns.isEmpty else { return NiriGestureSnapPlan.Point(viewPos: 0, columnIndex: 0) }
         var plan = consume plan
-        let bounds = plan.geometry.isCentering ? nil : gestureSnapBounds(columns: columns, plan: &plan)
-        if let bounds {
-            plan.appendBoundedPoints(in: columns, bounds: bounds)
-        } else {
-            plan.appendCenteredPoints(in: columns)
-        }
+        let bounds = gestureSnapBounds(columns: columns, plan: &plan)
+        plan.appendBoundedPoints(in: columns, bounds: bounds)
         guard let closest = plan.closestPoint(to: projectedViewPos) else {
             return NiriGestureSnapPlan.Point(viewPos: 0, columnIndex: 0)
         }
-        let target = if plan.geometry.isCentering {
-            closest
-        } else {
-            NiriGestureSnapPlan.Point(
-                viewPos: closest.viewPos,
-                columnIndex: projectedViewPos >= currentViewPos
-                    ? forwardGestureSnapColumn(closest: closest, columns: columns, geometry: plan.geometry)
-                    : backwardGestureSnapColumn(closest: closest, columns: columns, geometry: plan.geometry)
-            )
-        }
+        let target = NiriGestureSnapPlan.Point(
+            viewPos: closest.viewPos,
+            columnIndex: projectedViewPos >= currentViewPos
+                ? forwardGestureSnapColumn(closest: closest, columns: columns, geometry: plan.geometry)
+                : backwardGestureSnapColumn(closest: closest, columns: columns, geometry: plan.geometry)
+        )
         guard projectedViewPos != currentViewPos else { return target }
         return limitFlickSnap(
             target, viewPositions: (initialViewPos, currentViewPos),
@@ -152,7 +142,7 @@ extension ViewportState {
         viewPositions: (initial: Double, current: Double),
         columns: [NiriContainer],
         geometry: NiriGestureSnapPlan.Geometry,
-        bounds: (leading: Double, trailing: Double)?
+        bounds: (leading: Double, trailing: Double)
     ) -> NiriGestureSnapPlan.Point {
         guard columns.indices.contains(activeColumnIndex),
               abs(target.columnIndex - activeColumnIndex) > 1
@@ -178,15 +168,9 @@ extension ViewportState {
             sizeKeyPath: span
         ))
         let column = columns[index]
-        guard let bounds else {
-            let viewPos = geometry.centeredViewPosition(containerPosition: position, column: column)
-            return NiriGestureSnapPlan.Point(viewPos: viewPos, columnIndex: index)
-        }
         let pair = geometry.snapPair(
             containerPosition: position,
-            column: column,
-            previousContainerSpan: index > 0 ? Double(columns[index - 1][keyPath: span]) : nil,
-            nextContainerSpan: index + 1 < columns.count ? Double(columns[index + 1][keyPath: span]) : nil
+            column: column
         )
         let trailingViewPos = pair.trailing - geometry.viewSpan
         let alignment = if trailingViewPos <= pair.leading {
@@ -204,9 +188,7 @@ extension ViewportState {
     ) -> (leading: Double, trailing: Double) {
         let leadingSnap = plan.geometry.snapPair(
             containerPosition: 0,
-            column: columns[0],
-            previousContainerSpan: nil,
-            nextContainerSpan: columns.dropFirst().first.map { Double($0[keyPath: plan.geometry.sizeKeyPath]) }
+            column: columns[0]
         ).leading
         let lastColIdx = columns.count - 1
         let lastContainerPosition = Double(containerPosition(
@@ -217,11 +199,7 @@ extension ViewportState {
         ))
         let trailingSnap = plan.geometry.snapPair(
             containerPosition: lastContainerPosition,
-            column: columns[lastColIdx],
-            previousContainerSpan: lastColIdx > 0
-                ? Double(columns[lastColIdx - 1][keyPath: plan.geometry.sizeKeyPath])
-                : nil,
-            nextContainerSpan: nil
+            column: columns[lastColIdx]
         ).trailing - plan.geometry.viewSpan
 
         plan.appendPoint(leadingSnap, columnIndex: 0)
@@ -327,20 +305,11 @@ extension ViewportState {
             span: CGFloat(containerSpan),
             mode: mode
         )
-        let offset = if geometry.isCentering {
-            geometry.areas.alignedOffset(
-                .center,
-                currentViewStart: currentViewStart,
-                target: target,
-                gap: geometry.gap
-            )
-        } else {
-            geometry.areas.fitOffset(
-                currentViewStart: currentViewStart,
-                target: target,
-                gap: geometry.gap
-            )
-        }
+        let offset = geometry.areas.fitOffset(
+            currentViewStart: currentViewStart,
+            target: target,
+            gap: geometry.gap
+        )
         return Double(offset)
     }
 

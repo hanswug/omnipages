@@ -103,7 +103,6 @@ extension ResolvedNiriSettings {
         ResolvedNiriSettings(
             visibleContainerCount: count,
             defaultContainerPrimarySpan: defaultContainerPrimarySpan,
-            centerFocusedColumn: centerFocusedColumn,
             singleWindowFit: singleWindowFit,
             infiniteLoop: infiniteLoop,
             fitsVisibleContainerCount: fitsVisibleContainerCount

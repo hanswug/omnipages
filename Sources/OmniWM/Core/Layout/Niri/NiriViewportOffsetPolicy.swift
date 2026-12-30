@@ -7,9 +7,7 @@ struct NiriViewportVisibility {
     let index: Int
     let count: Int
     let position: CGFloat
-    let fromIndex: Int?
     let viewStart: CGFloat
-    let centerMode: CenterFocusedColumn
     let edges: ViewportEdgeRules
 }
 
@@ -18,7 +16,6 @@ extension NiriViewportGeometry {
     func visibleOffset(
         _ request: NiriViewportVisibility,
         mode: @autoclosure () -> SizingMode,
-        positionAt: (Int) -> CGFloat,
         spanAt: (Int) -> CGFloat
     ) -> CGFloat {
         let target = ViewportColumnTarget(
@@ -26,19 +23,9 @@ extension NiriViewportGeometry {
             columnCount: request.count
         )
         let areas = ViewportFittingAreas(geometry: self)
-        let shouldCenter = switch request.centerMode {
-        case .always: true
-        case .never: false
-        case .onOverflow: shouldCenterAdjacentPair(
-                target, fromIndex: request.fromIndex, workingSpan: areas.span(of: areas.working),
-                positionAt: positionAt, spanAt: spanAt
-            )
-        }
-        var offset = shouldCenter
-            ? areas.alignedOffset(.center, currentViewStart: request.viewStart, target: target, gap: gap)
-            : areas.fitOffset(currentViewStart: request.viewStart, target: target, gap: gap)
+        var offset = areas.fitOffset(currentViewStart: request.viewStart, target: target, gap: gap)
         guard target.mode == .normal else { return offset }
-        if request.edges.keepsStripEndsOnScreen, request.centerMode != .always,
+        if request.edges.keepsStripEndsOnScreen,
            let range = ViewportState.stripEndOffsets(
                stripSpan: stripSpan(count: request.count, spanAt: spanAt),
                viewSpan: viewportSpan,
@@ -58,25 +45,6 @@ extension NiriViewportGeometry {
         }
         return span + CGFloat(max(count - 1, 0)) * gap
     }
-
-    @inline(__always)
-    private func shouldCenterAdjacentPair(
-        _ target: ViewportColumnTarget, fromIndex: Int?, workingSpan: CGFloat,
-        positionAt: (Int) -> CGFloat, spanAt: (Int) -> CGFloat
-    ) -> Bool {
-        guard let fromIndex, fromIndex != target.index, (0 ..< target.columnCount).contains(fromIndex)
-        else { return false }
-        let sourceIndex = fromIndex > target.index ? target.index + 1 : target.index - 1
-        let sourcePosition = positionAt(sourceIndex)
-        let sourceSpan = spanAt(sourceIndex)
-        let pairSpan = if sourcePosition < target.position {
-            target.position - sourcePosition + target.span
-        } else {
-            sourcePosition - target.position + sourceSpan
-        }
-        return (pairSpan + gap * 2).roundedToPhysicalPixel(scale: scale)
-            > workingSpan.roundedToPhysicalPixel(scale: scale)
-    }
 }
 
 struct NiriViewportSettle {
@@ -84,29 +52,24 @@ struct NiriViewportSettle {
     let viewStart: CGFloat
     let viewportSpan: CGFloat
     let gap: CGFloat
-    let centerMode: CenterFocusedColumn
     let keepsStripEndsOnScreen: Bool
     let preservesCenteredView: Bool
 
     @inline(__always)
     func correction(
         stripSpan: () -> CGFloat,
-        adjacentPairOverflows: () -> Bool,
-        visibleOffset: (_ proposedStart: CGFloat, _ mode: CenterFocusedColumn, _ usesEdges: Bool) -> CGFloat
+        centeredOffset: () -> CGFloat,
+        fitOffset: (_ proposedStart: CGFloat) -> CGFloat
     ) -> CGFloat? {
-        if centerMode == .always {
-            return changedOffset(visibleOffset(viewStart, centerMode, true))
-        }
-
         let contentEdge = stripSpan() - viewportSpan + gap
         let clampedStart = viewStart.clamped(to: min(-gap, contentEdge) ... max(-gap, contentEdge))
         guard abs(clampedStart - viewStart) > 0.5 else { return nil }
-        if !keepsStripEndsOnScreen, preservesCenteredView || (centerMode == .onOverflow && adjacentPairOverflows()),
-           abs(activePosition + visibleOffset(viewStart, .always, false) - viewStart) <= 0.5
+        if !keepsStripEndsOnScreen, preservesCenteredView,
+           abs(activePosition + centeredOffset() - viewStart) <= 0.5
         {
             return nil
         }
-        return changedOffset(visibleOffset(clampedStart, .never, false))
+        return changedOffset(fitOffset(clampedStart))
     }
 
     private func changedOffset(_ offset: CGFloat) -> CGFloat? {

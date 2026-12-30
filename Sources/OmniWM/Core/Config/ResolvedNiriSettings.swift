@@ -6,7 +6,6 @@ import CoreGraphics
 struct ResolvedNiriSettings: Equatable {
     let visibleContainerCount: Int
     let defaultContainerPrimarySpan: Double?
-    let centerFocusedColumn: CenterFocusedColumn
     let singleWindowFit: SingleWindowFit
     let infiniteLoop: Bool
     var fitsVisibleContainerCount = true

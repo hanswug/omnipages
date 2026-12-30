@@ -33,16 +33,6 @@ extension SingleWindowFit.Mode {
     }
 }
 
-extension CenterFocusedColumn {
-    var localizedDisplayName: String {
-        switch self {
-        case .never: "Never"
-        case .always: "Always"
-        case .onOverflow: "On Overflow"
-        }
-    }
-}
-
 extension DwindleGroupDrag {
     var localizedDisplayName: String {
         switch self {

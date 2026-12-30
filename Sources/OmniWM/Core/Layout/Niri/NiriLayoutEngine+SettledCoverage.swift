@@ -11,8 +11,6 @@ extension NiriLayoutEngine {
     ) -> Bool {
         assertSanctionedMutation()
         guard interactiveResize == nil else { return false }
-        let settings = effectiveSettings(in: context.workspaceId)
-        guard settings.centerFocusedColumn != .always else { return false }
 
         guard singleWindowLayoutContext(
                   in: context.workspaceId,

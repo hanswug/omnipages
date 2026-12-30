@@ -1434,7 +1434,6 @@ final class TargetedWindowActionIPCIntegrationTests: XCTestCase {
         controller.workspaceManager.applySettings()
         let niriEngine = NiriLayoutEngine()
         niriEngine.animationClock = controller.animationClock
-        niriEngine.updateConfiguration(centerFocusedColumn: .never)
         controller.niriEngine = niriEngine
         controller.niriLayoutHandler.syncMonitorsToNiriEngine()
         let dwindleEngine = DwindleLayoutEngine()

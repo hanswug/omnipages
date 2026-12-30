@@ -26,30 +26,28 @@ extension NiriLayoutEngine {
         let activePosition = state.containerPosition(
             at: activeIdx, containers: cols, gap: context.gaps, sizeKeyPath: sizeKeyPath
         )
-        let settings = effectiveSettings(in: context.workspaceId)
         let viewStart = activePosition + state.viewOffset
         let settle = NiriViewportSettle(
             activePosition: activePosition, viewStart: viewStart, viewportSpan: context.primarySpan, gap: context.gaps,
-            centerMode: settings.centerFocusedColumn,
             keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen, preservesCenteredView: preservesCenteredView
         )
         let scale = displayScale(in: context.workspaceId)
         let offset = settle.correction(
             stripSpan: { state.totalSpan(containers: cols, gap: context.gaps, sizeKeyPath: sizeKeyPath) },
-            adjacentPairOverflows: {
-                let activeSpan = cols[activeIdx][keyPath: sizeKeyPath]
-                return activeIdx > 0 && cols[activeIdx - 1][keyPath: sizeKeyPath] + activeSpan + context.gaps * 3
-                    > context.primarySpan
-                    || activeIdx + 1 < cols.count && activeSpan + cols[activeIdx + 1][keyPath: sizeKeyPath] + context
-                    .gaps * 3
-                    > context.primarySpan
+            centeredOffset: {
+                let target = ViewportColumnTarget(
+                    index: activeIdx, position: activePosition, span: cols[activeIdx][keyPath: sizeKeyPath],
+                    mode: cols[activeIdx].effectiveSizingMode, columnCount: cols.count
+                )
+                return ViewportFittingAreas(geometry: NiriViewportGeometry(
+                    gap: context.gaps, viewportSpan: context.primarySpan, orientation: context.orientation,
+                    workingArea: context.workingFrame, viewFrame: monitor?.frame, scale: scale
+                )).alignedOffset(.center, currentViewStart: viewStart, target: target, gap: context.gaps)
             },
-            visibleOffset: { proposedStart, mode, usesEdges in
+            fitOffset: { proposedStart in
                 state.computeVisibleOffset(
                     containerIndex: activeIdx, containers: cols, context: context, currentViewStart: proposedStart,
-                    centerMode: mode,
-                    edges: usesEdges ? viewportEdgeRules(in: context.workspaceId) : .init(),
-                    scale: scale, viewFrame: monitor?.frame
+                    edges: .init(), scale: scale, viewFrame: monitor?.frame
                 )
             }
         )

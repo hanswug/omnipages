@@ -36,8 +36,6 @@ final class NiriLayoutEngine {
     var visibleContainerCount: Int
     var infiniteLoop: Bool
 
-    var centerFocusedColumn: CenterFocusedColumn = .never
-
     var singleWindowFit: SingleWindowFit = .fullScreen
 
     var shrinkToFit = false
@@ -284,7 +282,6 @@ final class NiriLayoutEngine {
     func updateConfiguration(
         visibleContainerCount: Int? = nil,
         infiniteLoop: Bool? = nil,
-        centerFocusedColumn: CenterFocusedColumn? = nil,
         singleWindowFit: SingleWindowFit? = nil,
         presetSpans: [PresetSize]? = nil,
         defaultContainerPrimarySpan: CGFloat?? = nil,
@@ -299,9 +296,6 @@ final class NiriLayoutEngine {
         }
         if let loop = infiniteLoop {
             self.infiniteLoop = loop
-        }
-        if let center = centerFocusedColumn {
-            self.centerFocusedColumn = center
         }
         if let singleWindowFit {
             self.singleWindowFit = singleWindowFit

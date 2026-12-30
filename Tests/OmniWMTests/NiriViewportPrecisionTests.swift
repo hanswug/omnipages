@@ -45,7 +45,7 @@ final class NiriViewportPrecisionTests: XCTestCase {
         mutating func focusColumn(_ index: Int, scale: CGFloat) {
             state.selectedNodeId = windows[index].id
             state.transitionToColumn(
-                index, columns: columns, context: context, animate: false, centerMode: .never, scale: scale
+                index, columns: columns, context: context, animate: false, scale: scale
             )
         }
     }
@@ -128,50 +128,6 @@ final class NiriViewportPrecisionTests: XCTestCase {
 
         XCTAssertEqual(leadingVisible.minX, monitorFrame.minX)
         XCTAssertEqual(trailing.minX - leading.maxX, pitch.rounded() - span.rounded())
-    }
-
-    func testFittedPairDoesNotCenterForFloatingOverflow() {
-        for scale: CGFloat in [1, 2] {
-            var fixture = makeFixture(width: 3440, gap: 8)
-            let columns = fixture.columns
-            let context = fixture.context
-            fixture.state.transitionToColumn(
-                1,
-                columns: columns,
-                context: context,
-                animate: false,
-                centerMode: .onOverflow,
-                scale: scale
-            )
-
-            let viewStart = fixture.state.columnX(at: 1, columns: columns, gap: fixture.gap)
-                + fixture.state.viewOffset
-            XCTAssertEqual(viewStart, -fixture.gap)
-            XCTAssertEqual(columns.map(\.width), [.proportion(1.0 / 3), .proportion(1.0 / 3)])
-        }
-    }
-
-    func testOnOverflowStillCentersForOnePhysicalPixelOfOverflow() {
-        for scale: CGFloat in [1, 2] {
-            let fixture = makeFixture(width: 1000, gap: 0, visibleCount: 2)
-            let columns = fixture.columns
-            let targetWidth = 600 + 1 / scale
-            for (column, width) in zip(columns, [CGFloat(400), targetWidth]) {
-                column.width = .fixed(width)
-                column.cachedWidth = width
-            }
-            let offset = fixture.state.computeVisibleOffset(
-                containerIndex: 1,
-                containers: columns,
-                context: fixture.context,
-                currentViewStart: 0,
-                centerMode: .onOverflow,
-                fromContainerIndex: 0,
-                scale: scale
-            )
-
-            XCTAssertEqual(offset, -(1000 - targetWidth) / 2)
-        }
     }
 
     func testExpansionStillUsesOnePhysicalPixelOfAvailableSpace() throws {

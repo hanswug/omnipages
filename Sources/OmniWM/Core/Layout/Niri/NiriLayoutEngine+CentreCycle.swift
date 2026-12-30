@@ -119,9 +119,6 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState
     ) {
-        guard !(isViewportAnchor(column, in: context.workspaceId, state: state)
-            && centresFocusedColumn(in: context.workspaceId))
-        else { return }
         centreColumn(column, on: centre, animated: true, context: context, state: &state)
     }
 }
@@ -174,11 +171,7 @@ extension NiriLayoutEngine {
         cycle.presetIndex = horizontal ? column.presetWidthIdx : nil
         cycle.isFullSpan = horizontal ? column.isFullWidth : column.isFullHeight
         cycle.widthRecheckMidpoint = nil
-        if !(isViewportAnchor(column, in: context.workspaceId, state: state)
-            && centresFocusedColumn(in: context.workspaceId))
-        {
-            centreColumn(column, on: cycle.centre, animated: true, context: context, state: &state)
-        }
+        centreColumn(column, on: cycle.centre, animated: true, context: context, state: &state)
         cycle.span = settledScreenSpan(of: column, context: context, state: state)
         column.centreCycle = cycle
     }
@@ -212,9 +205,7 @@ extension NiriLayoutEngine {
             column.centreCycle = nil
             return
         }
-        if !centresFocusedColumn(in: context.workspaceId) {
-            centreColumn(column, on: midpoint, animated: false, context: context, state: &state)
-        }
+        centreColumn(column, on: midpoint, animated: false, context: context, state: &state)
         cycle.span = settledScreenSpan(of: column, context: context, state: state)
         column.centreCycle = cycle
     }

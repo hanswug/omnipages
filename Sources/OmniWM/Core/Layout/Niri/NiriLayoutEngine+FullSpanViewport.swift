@@ -50,7 +50,6 @@ extension NiriLayoutEngine {
         _ restore: NiriFullSpanViewportRestore, for column: NiriContainer,
         context: NiriInteractionContext, state: inout ViewportState
     ) -> Bool {
-        let settings = effectiveSettings(in: context.workspaceId)
         let scale = displayScale(in: context.workspaceId)
         let viewFrame = monitorForWorkspace(context.workspaceId)?.frame
         let edges = viewportEdgeRules(in: context.workspaceId)
@@ -68,7 +67,6 @@ extension NiriLayoutEngine {
             let target = projected.computeVisibleOffset(
                 containerIndex: activeIndex, containers: columns, context: context,
                 currentViewStart: start.clamped(to: min(leading, trailing) ... max(leading, trailing)),
-                centerMode: settings.centerFocusedColumn,
                 edges: edges, scale: scale, viewFrame: viewFrame
             )
             projected.animateToOffset(target, motion: context.motion, scale: scale)

@@ -753,30 +753,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
         )
     }
 
-    func testWithCenterFocusedColumnAlwaysAClickStillScrollsOnRelease() async throws {
-        let fixture = try makeFixture(pid: 938_502, windowCount: 5)
-        centreColumns(.always, in: fixture)
-        let target = fixture.tokens[3]
-        try scroll(fixture, so: target, isHalfOffTheRightEdge: ())
-        let before = viewOrigin(fixture)
-
-        let press = try fixture.press(target)
-        fixture.controller.axEventHandler.handleManagedAppActivation(
-            entry: try fixture.entry(target), isWorkspaceActive: true, appFullscreen: false
-        )
-        try await drainRefreshes(fixture)
-
-        XCTAssertEqual(fixture.handler.state.deferredClickScroll, target)
-        XCTAssertEqual(viewOrigin(fixture), before)
-
-        fixture.handler.pressedMouseButtonsProvider = { 0 }
-        fixture.handler.dispatchMouseUp(at: press)
-        try await drainRefreshes(fixture)
-
-        XCTAssertNil(fixture.handler.state.deferredClickScroll)
-        XCTAssertNotEqual(viewOrigin(fixture), before)
-    }
-
     func testALostMouseUpDoesNotKeepHoldingTheSelectionScroll() throws {
         let fixture = try makeFixture(pid: 938_016)
         fixture.handler.state.deferredClickScroll = fixture.tokens[1]
@@ -853,29 +829,26 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
     }
 
     func testRelayoutsDuringALiveDragNeverScrollTheStrip() async throws {
-        for centring in [CenterFocusedColumn.always, .never] {
-            let fixture = try makeFixture(pid: centring == .always ? 938_012 : 938_013, windowCount: 5)
-            centreColumns(centring, in: fixture)
-            try fixture.startLiveDrag(fixture.tokens[1])
-            let cursor = try fixture.farHalf(of: fixture.tokens[2])
+        let fixture = try makeFixture(pid: 938_013, windowCount: 5)
+        try fixture.startLiveDrag(fixture.tokens[1])
+        let cursor = try fixture.farHalf(of: fixture.tokens[2])
+        fixture.drag(to: cursor)
+        let landing = [0, 2, 1, 3, 4].map { fixture.tokens[$0] }
+        XCTAssertEqual(fixture.landingOrder(), landing)
+        let viewport = fixture.manager.niriViewportState(for: fixture.workspaceId)
+        let order = fixture.order()
+
+        try await drainRefreshes(fixture)
+        for _ in 0 ..< 3 {
             fixture.drag(to: cursor)
-            let landing = [0, 2, 1, 3, 4].map { fixture.tokens[$0] }
-            XCTAssertEqual(fixture.landingOrder(), landing, "\(centring)")
-            let viewport = fixture.manager.niriViewportState(for: fixture.workspaceId)
-            let order = fixture.order()
-
             try await drainRefreshes(fixture)
-            for _ in 0 ..< 3 {
-                fixture.drag(to: cursor)
-                try await drainRefreshes(fixture)
-            }
-
-            let after = fixture.manager.niriViewportState(for: fixture.workspaceId)
-            XCTAssertEqual(after.viewOffset, viewport.viewOffset, accuracy: 0.001, "\(centring)")
-            XCTAssertEqual(after.activeColumnIndex, viewport.activeColumnIndex, "\(centring)")
-            XCTAssertEqual(fixture.order(), order, "\(centring)")
-            XCTAssertEqual(fixture.landingOrder(), landing, "\(centring)")
         }
+
+        let after = fixture.manager.niriViewportState(for: fixture.workspaceId)
+        XCTAssertEqual(after.viewOffset, viewport.viewOffset, accuracy: 0.001)
+        XCTAssertEqual(after.activeColumnIndex, viewport.activeColumnIndex)
+        XCTAssertEqual(fixture.order(), order)
+        XCTAssertEqual(fixture.landingOrder(), landing)
     }
 
     func testTheDraggedWindowStaysShownAndDraggingWhenItsHomeSpotScrollsOffScreen() async throws {
@@ -923,7 +896,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
 
     func testTheDropGoesStraightToItsFinalScrollSoTheDropScrollHasNothingLeft() throws {
         let fixture = try makeFixture(pid: 938_010, animated: true)
-        centreColumns(.always, in: fixture)
         let (dragged, neighbour) = (fixture.tokens[1], fixture.tokens[2])
         try fixture.startLiveDrag(dragged)
         let drop = try fixture.farHalf(of: neighbour)
@@ -944,12 +916,12 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
         )
         let dropped = try fixture.settledFrame(dragged)
         let workingFrame = fixture.controller.shownWorkingFrame(on: fixture.monitor)
-        XCTAssertEqual(dropped.midX, workingFrame.midX, accuracy: 2)
+        XCTAssertGreaterThanOrEqual(dropped.minX, workingFrame.minX - 1)
+        XCTAssertLessThanOrEqual(dropped.maxX, workingFrame.maxX + 1)
     }
 
     func testAFocusChangeBeforeTheDropSettlesKeepsTheStripOffTheDroppedWindow() throws {
         let fixture = try makeFixture(pid: 938_300, animated: true)
-        centreColumns(.always, in: fixture)
         let (dragged, neighbour) = (fixture.tokens[1], fixture.tokens[2])
         try fixture.startLiveDrag(dragged)
         let drop = try fixture.farHalf(of: neighbour)
@@ -973,7 +945,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
 
     func testANewPressDropsAPendingDropScroll() throws {
         let fixture = try makeFixture(pid: 938_301, animated: true)
-        centreColumns(.always, in: fixture)
         let (dragged, neighbour) = (fixture.tokens[1], fixture.tokens[2])
         try fixture.startLiveDrag(dragged)
         let drop = try fixture.farHalf(of: neighbour)
@@ -2376,22 +2347,6 @@ final class LiveTitleBarDragTests: NiriInteractionTestCase {
         try fixture.confirmLayout()
         let moved = try fixture.settledFrame(token)
         XCTAssertEqual(moved.midX, edge, accuracy: 1)
-    }
-
-    private func centreColumns(_ centring: CenterFocusedColumn, in fixture: Fixture) {
-        let current = fixture.engine.effectiveSettings(in: fixture.workspaceId)
-        fixture.manager.withEngineMutationScope(in: fixture.workspaceId) {
-            fixture.engine.updateMonitorSettings(
-                ResolvedNiriSettings(
-                    visibleContainerCount: current.visibleContainerCount,
-                    defaultContainerPrimarySpan: current.defaultContainerPrimarySpan,
-                    centerFocusedColumn: centring,
-                    singleWindowFit: current.singleWindowFit,
-                    infiniteLoop: current.infiniteLoop
-                ),
-                for: fixture.monitor.id
-            )
-        }
     }
 
     private func drainRefreshes(_ fixture: Fixture) async throws {

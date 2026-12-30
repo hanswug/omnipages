@@ -78,7 +78,6 @@ extension NiriLayoutEngine {
         ResolvedNiriSettings(
             visibleContainerCount: visibleContainerCount,
             defaultContainerPrimarySpan: defaultContainerPrimarySpan.map(Double.init),
-            centerFocusedColumn: centerFocusedColumn,
             singleWindowFit: singleWindowFit,
             infiniteLoop: infiniteLoop,
             fitsVisibleContainerCount: policies.fitsVisibleContainerCount

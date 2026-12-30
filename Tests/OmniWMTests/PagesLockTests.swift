@@ -12,7 +12,6 @@ final class PagesLockTests: XCTestCase {
         let engine = try XCTUnwrap(controller.niriEngine)
 
         for effective in [engine.globalResolvedSettings(), engine.effectiveSettings(for: monitor.id)] {
-            XCTAssertEqual(effective.centerFocusedColumn, PagesLock.centerFocusedColumn)
             XCTAssertEqual(effective.singleWindowFit, PagesLock.singleWindowFit)
             XCTAssertTrue(effective.fitsVisibleContainerCount)
         }

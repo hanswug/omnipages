@@ -26,7 +26,6 @@ struct NiriViewportFixture {
     }
 
     init(
-        center: CenterFocusedColumn = .never,
         windowCount: Int = 5,
         layout: LayoutType = .niri
     ) throws {
@@ -47,7 +46,7 @@ struct NiriViewportFixture {
         controller.settings.borders.focusFeedback = .off
         controller.settings.workspaceBar.enabled = false
         controller.settings.niri.visibleContainerCount = 2
-        controller.niriLayoutHandler.enableNiriLayout(centerFocusedColumn: center)
+        controller.niriLayoutHandler.enableNiriLayout()
         engine = try XCTUnwrap(controller.niriEngine)
         prepareRuntime()
         guard layout == .niri else { return }

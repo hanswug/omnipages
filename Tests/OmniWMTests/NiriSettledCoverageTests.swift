@@ -300,22 +300,6 @@ final class NiriSettledCoverageTests: NiriInteractionTestCase {
         }
 
         state.jumpOffset(to: -traceGap)
-        engine.centerFocusedColumn = .always
-        XCTAssertFalse(
-            engine.recoverSettledCoverage(
-                context: .init(
-                    workspaceId: workspaceId,
-                    motion: .disabled,
-                    workingFrame: traceWorkingFrame,
-                    gaps: traceGap,
-                    orientation: .vertical
-                ),
-                state: &state
-            )
-        )
-        XCTAssertEqual(state.viewOffset, -traceGap)
-
-        engine.centerFocusedColumn = .never
         windows[2].sizingMode = .fullscreen
         XCTAssertFalse(
             engine.recoverSettledCoverage(

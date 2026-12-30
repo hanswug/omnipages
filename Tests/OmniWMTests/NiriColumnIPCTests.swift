@@ -60,7 +60,6 @@ final class NiriColumnIPCTests: XCTestCase {
 
     func testViewportRelationsMatchSettledLayoutVisibility() throws {
         let engine = NiriLayoutEngine()
-        engine.updateConfiguration(centerFocusedColumn: .never)
         let workspaceId = WorkspaceDescriptor.ID()
         let gap: CGFloat = 16
         let workingFrame = CGRect(x: 0, y: 0, width: 2_560, height: 1_440)

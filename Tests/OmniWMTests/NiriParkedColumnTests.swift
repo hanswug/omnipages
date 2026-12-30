@@ -70,7 +70,6 @@ final class NiriParkedColumnTests: XCTestCase {
 
     private func makeFixture(widths: [CGFloat]) -> Fixture {
         let engine = NiriLayoutEngine()
-        engine.centerFocusedColumn = .onOverflow
         engine.policies.keepsStripEndsOnScreen = true
         let workspaceId = WorkspaceDescriptor.ID()
         let frame = CGRect(x: 0, y: 0, width: 1_500, height: 900)

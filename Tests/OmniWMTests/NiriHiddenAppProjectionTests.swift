@@ -295,8 +295,7 @@ final class NiriHiddenAppProjectionTests: XCTestCase {
                 orientation: .horizontal
             ),
             currentOffset: Double(projectedTarget),
-            projectedOffset: Double(projectedTarget),
-            centerMode: .always
+            projectedOffset: Double(projectedTarget)
         )
 
         XCTAssertEqual(state.activeColumnIndex, 2)

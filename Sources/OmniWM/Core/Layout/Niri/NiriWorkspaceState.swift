@@ -4,24 +4,6 @@
 import CoreGraphics
 import Foundation
 
-enum CenterFocusedColumn: String, CaseIterable, Codable, Identifiable {
-    case never
-    case always
-    case onOverflow
-
-    var id: String {
-        rawValue
-    }
-
-    var displayName: String {
-        switch self {
-        case .never: "Never"
-        case .always: "Always"
-        case .onOverflow: "On Overflow"
-        }
-    }
-}
-
 enum ColumnAlignment: String, CaseIterable {
     case left
     case center

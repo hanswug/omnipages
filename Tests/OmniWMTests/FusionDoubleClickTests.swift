@@ -549,33 +549,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         XCTAssertEqual(try fixture.frame(last).width, before.width, accuracy: 1)
     }
 
-    func testATitleBarDoubleClickKeepsAnAlwaysCentredColumnCentred() throws {
-        let fixture = try makeFixture(pid: 941_042)
-        let current = fixture.engine.effectiveSettings(in: fixture.workspaceId)
-        fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.workspaceId) {
-            fixture.engine.updateMonitorSettings(
-                ResolvedNiriSettings(
-                    visibleContainerCount: current.visibleContainerCount,
-                    defaultContainerPrimarySpan: current.defaultContainerPrimarySpan,
-                    centerFocusedColumn: .always,
-                    singleWindowFit: current.singleWindowFit,
-                    infiniteLoop: current.infiniteLoop
-                ),
-                for: fixture.monitor.id
-            )
-        }
-        let state = fixture.controller.workspaceManager.niriViewportState(for: fixture.workspaceId)
-        let token = try XCTUnwrap(fixture.tokens.first { token in
-            (try? fixture.engine.isViewportAnchor(fixture.column(token), in: fixture.workspaceId, state: state)) == true
-        })
-        let middle = (fixture.screenSides.left + fixture.screenSides.right) / 2
-
-        for step in 0 ..< 2 {
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.titleBar(token)))
-            XCTAssertEqual(try fixture.frame(token).midX, middle, accuracy: 1, "\(step)")
-        }
-    }
-
     func testATitleBarDoubleClickAsksAboutItsOwnWindowAndLeavesAnotherWindowAlone() throws {
         let fixture = try makeFixture(pid: 941_197)
         let token = fixture.tokens[1]
@@ -1003,34 +976,6 @@ final class FusionDoubleClickTests: NiriInteractionTestCase {
         XCTAssertEqual(column.height, .proportion(1))
         XCTAssertTrue(fixture.controller.niriLayoutHandler.stepLayoutHistory(.undo))
         XCTAssertEqual(column.height, specification)
-    }
-
-    func testPortraitTitleBarKeepsAnAlwaysCenteredColumnCentered() throws {
-        let fixture = try makeFixture(pid: 941_226, portrait: true)
-        let current = fixture.engine.effectiveSettings(in: fixture.workspaceId)
-        fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.workspaceId) {
-            fixture.engine.updateMonitorSettings(
-                ResolvedNiriSettings(
-                    visibleContainerCount: current.visibleContainerCount,
-                    defaultContainerPrimarySpan: current.defaultContainerPrimarySpan,
-                    centerFocusedColumn: .always,
-                    singleWindowFit: current.singleWindowFit,
-                    infiniteLoop: current.infiniteLoop
-                ),
-                for: fixture.monitor.id
-            )
-        }
-        let token = fixture.tokens[1]
-        try fixture.select(token)
-        let column = try fixture.column(token)
-        let original = column.height
-        let middle = (fixture.primarySides.lowerBound + fixture.primarySides.upperBound) / 2
-        for specification in [ProportionalSize.proportion(1), original] {
-            XCTAssertTrue(fixture.doubleClick(at: try fixture.titleBar(token)))
-            let span = try fixture.primaryRange(token)
-            XCTAssertEqual((span.lowerBound + span.upperBound) / 2, middle, accuracy: fixture.tolerance)
-            XCTAssertEqual(column.height, specification)
-        }
     }
 
     func testPortraitProtectedHitRegionsPassThrough() throws {

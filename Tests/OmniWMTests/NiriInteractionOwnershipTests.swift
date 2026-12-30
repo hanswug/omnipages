@@ -552,42 +552,6 @@ final class NiriInteractionOrientationTests: NiriInteractionTestCase {
         XCTAssertEqual(viewOriginAfter, viewOriginBefore)
     }
 
-    func testPortraitFullSpanHonorsAlwaysCenterPolicy() throws {
-        let engine = NiriLayoutEngine()
-        engine.centerFocusedColumn = .always
-        let workspaceId = WorkspaceDescriptor.ID()
-        let first = addWindow(engine, pid: 1_037, to: workspaceId)
-        let second = addWindow(engine, pid: 1_037, windowId: 2, to: workspaceId, after: first)
-        let portraitFrame = CGRect(x: 0, y: 0, width: 900, height: 1600)
-        var state = ViewportState()
-        _ = engine.calculateLayout(
-            state: state,
-            workspaceId: workspaceId,
-            monitorFrame: portraitFrame,
-            gaps: (horizontal: 0, vertical: 0),
-            orientation: .vertical
-        )
-        let targetContainer = try XCTUnwrap(engine.column(of: second))
-        state.activeColumnIndex = 1
-        state.selectedNodeId = second.id
-        state.jumpOffset(to: -100)
-
-        engine.toggleContainerFullPrimarySpan(
-            targetContainer,
-            context: .init(
-                workspaceId: workspaceId,
-                motion: .disabled,
-                workingFrame: portraitFrame,
-                gaps: 0,
-                orientation: .vertical
-            ),
-            state: &state
-        )
-
-        XCTAssertEqual(targetContainer.cachedHeight, 1600)
-        XCTAssertEqual(state.viewOffset, 0)
-    }
-
     func testPortraitColumnTransferReresolvesHeightForShorterTarget() throws {
         let engine = NiriLayoutEngine()
         let sourceWorkspaceId = WorkspaceDescriptor.ID()

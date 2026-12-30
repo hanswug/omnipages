@@ -4,7 +4,6 @@
 import CoreGraphics
 
 enum PagesLock {
-    static let centerFocusedColumn = CenterFocusedColumn.never
     static let singleWindowFit = SingleWindowFit.fullScreen
     static let shrinkToFit = true
     static let minimumVisibleContainerCount = 1

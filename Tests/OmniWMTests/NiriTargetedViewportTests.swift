@@ -72,13 +72,11 @@ final class NiriTargetedViewportTests: XCTestCase {
 
     private func makeFixture(
         orientation: Monitor.Orientation = .horizontal,
-        center: CenterFocusedColumn = .never,
         columnCount: Int = 5,
         focusedIndex: Int = 2,
         motion: MotionSnapshot = .disabled
     ) -> Fixture {
         let engine = NiriLayoutEngine()
-        engine.updateConfiguration(centerFocusedColumn: center)
         let workspaceId = WorkspaceDescriptor.ID()
         let frame = CGRect(x: 0, y: 0, width: 1_500, height: 1_500)
         let monitor = Monitor(
@@ -141,23 +139,21 @@ final class NiriTargetedViewportTests: XCTestCase {
 
     func testSizingAColumnBesideTheFocusedColumnKeepsTheFocusedFrame() throws {
         for orientation in [Monitor.Orientation.horizontal, .vertical] {
-            for center in CenterFocusedColumn.allCases {
-                for targetIndex in [1, 3] {
-                    for operation in SizingOperation.allCases {
-                        var fixture = makeFixture(orientation: orientation, center: center)
-                        let label = "\(orientation) \(center) target \(targetIndex) \(operation)"
-                        let before = try XCTUnwrap(fixture.focusedFrame(), label)
-                        let selection = fixture.state.selectedNodeId
-                        let target = fixture.columns[targetIndex]
-                        let signature = sizingSignature(of: target, orientation: orientation)
+            for targetIndex in [1, 3] {
+                for operation in SizingOperation.allCases {
+                    var fixture = makeFixture(orientation: orientation)
+                    let label = "\(orientation) target \(targetIndex) \(operation)"
+                    let before = try XCTUnwrap(fixture.focusedFrame(), label)
+                    let selection = fixture.state.selectedNodeId
+                    let target = fixture.columns[targetIndex]
+                    let signature = sizingSignature(of: target, orientation: orientation)
 
-                        apply(operation, to: target, fixture: &fixture)
+                    apply(operation, to: target, fixture: &fixture)
 
-                        XCTAssertNotEqual(sizingSignature(of: target, orientation: orientation), signature, label)
-                        XCTAssertEqual(fixture.state.selectedNodeId, selection, label)
-                        XCTAssertEqual(fixture.state.activeColumnIndex, 2, label)
-                        XCTAssertEqual(try XCTUnwrap(fixture.focusedFrame(), label), before, label)
-                    }
+                    XCTAssertNotEqual(sizingSignature(of: target, orientation: orientation), signature, label)
+                    XCTAssertEqual(fixture.state.selectedNodeId, selection, label)
+                    XCTAssertEqual(fixture.state.activeColumnIndex, 2, label)
+                    XCTAssertEqual(try XCTUnwrap(fixture.focusedFrame(), label), before, label)
                 }
             }
         }
@@ -173,34 +169,32 @@ final class NiriTargetedViewportTests: XCTestCase {
             .init(target: 3, move: .direction(.left), order: [0, 1, 3, 2, 4])
         ]
         for orientation in [Monitor.Orientation.horizontal, .vertical] {
-            for center in CenterFocusedColumn.allCases {
-                for testCase in cases {
-                    var fixture = makeFixture(orientation: orientation, center: center)
-                    let label = "\(orientation) \(center) \(testCase)"
-                    let before = try XCTUnwrap(fixture.focusedFrame(), label)
-                    let selection = fixture.state.selectedNodeId
-                    let column = fixture.columns[testCase.target]
-                    let move: NiriColumnMoveTarget = switch testCase.move {
-                    case let .direction(direction) where orientation == .vertical:
-                        .direction(direction == .right ? .up : .down)
-                    default:
-                        testCase.move
-                    }
-
-                    XCTAssertTrue(fixture.engine.moveColumnPreservingFocus(
-                        column, target: move, focused: fixture.focusedColumn,
-                        context: fixture.context, state: &fixture.state
-                    ), label)
-
-                    XCTAssertEqual(fixture.columnOrder(), testCase.order.map { fixture.tokens[$0] }, label)
-                    XCTAssertEqual(fixture.state.selectedNodeId, selection, label)
-                    XCTAssertEqual(
-                        fixture.state.activeColumnIndex,
-                        fixture.engine.columnIndex(of: fixture.focusedColumn, in: fixture.workspaceId),
-                        label
-                    )
-                    XCTAssertEqual(try XCTUnwrap(fixture.focusedFrame(), label), before, label)
+            for testCase in cases {
+                var fixture = makeFixture(orientation: orientation)
+                let label = "\(orientation) \(testCase)"
+                let before = try XCTUnwrap(fixture.focusedFrame(), label)
+                let selection = fixture.state.selectedNodeId
+                let column = fixture.columns[testCase.target]
+                let move: NiriColumnMoveTarget = switch testCase.move {
+                case let .direction(direction) where orientation == .vertical:
+                    .direction(direction == .right ? .up : .down)
+                default:
+                    testCase.move
                 }
+
+                XCTAssertTrue(fixture.engine.moveColumnPreservingFocus(
+                    column, target: move, focused: fixture.focusedColumn,
+                    context: fixture.context, state: &fixture.state
+                ), label)
+
+                XCTAssertEqual(fixture.columnOrder(), testCase.order.map { fixture.tokens[$0] }, label)
+                XCTAssertEqual(fixture.state.selectedNodeId, selection, label)
+                XCTAssertEqual(
+                    fixture.state.activeColumnIndex,
+                    fixture.engine.columnIndex(of: fixture.focusedColumn, in: fixture.workspaceId),
+                    label
+                )
+                XCTAssertEqual(try XCTUnwrap(fixture.focusedFrame(), label), before, label)
             }
         }
     }
@@ -261,23 +255,21 @@ final class NiriTargetedViewportTests: XCTestCase {
     }
 
     func testMovingTheFocusedColumnMatchesTheFocusedCommand() throws {
-        for center in CenterFocusedColumn.allCases {
-            var targeted = makeFixture(center: center)
-            var focused = makeFixture(center: center)
+        var targeted = makeFixture()
+        var focused = makeFixture()
 
-            XCTAssertTrue(targeted.engine.moveColumnPreservingFocus(
-                targeted.focusedColumn, target: .first, focused: targeted.focusedColumn,
-                context: targeted.context, state: &targeted.state
-            ))
-            XCTAssertTrue(focused.engine.moveColumnToFirst(
-                focused.focusedColumn, context: focused.context, state: &focused.state
-            ))
+        XCTAssertTrue(targeted.engine.moveColumnPreservingFocus(
+            targeted.focusedColumn, target: .first, focused: targeted.focusedColumn,
+            context: targeted.context, state: &targeted.state
+        ))
+        XCTAssertTrue(focused.engine.moveColumnToFirst(
+            focused.focusedColumn, context: focused.context, state: &focused.state
+        ))
 
-            XCTAssertEqual(targeted.columnOrder(), focused.columnOrder())
-            XCTAssertEqual(targeted.state.activeColumnIndex, focused.state.activeColumnIndex)
-            XCTAssertEqual(targeted.state.viewOffset, focused.state.viewOffset)
-            XCTAssertEqual(targeted.frames(), focused.frames())
-        }
+        XCTAssertEqual(targeted.columnOrder(), focused.columnOrder())
+        XCTAssertEqual(targeted.state.activeColumnIndex, focused.state.activeColumnIndex)
+        XCTAssertEqual(targeted.state.viewOffset, focused.state.viewOffset)
+        XCTAssertEqual(targeted.frames(), focused.frames())
     }
 
     func testFocusedFrameDoesNotDriftWhileABackgroundColumnAnimates() throws {

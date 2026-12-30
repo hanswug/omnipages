@@ -63,34 +63,6 @@ final class NiriStripEndsViewportTests: XCTestCase {
         XCTAssertEqual(fixture.span(of: 3).upperBound, fixture.frame.maxX - fixture.gap, accuracy: 0.5)
     }
 
-    func testWithStripEndsKeptAMiddleColumnIsStillCentred() {
-        var fixture = makeFixture(keepsStripEndsOnScreen: true)
-
-        fixture.focus(2, from: 1)
-
-        let span = fixture.span(of: 2)
-        XCTAssertEqual((span.lowerBound + span.upperBound) / 2, fixture.frame.midX, accuracy: 0.5)
-    }
-
-    func testWithStripEndsKeptAnAlwaysCentredFirstColumnIsStillCentred() {
-        var fixture = makeFixture(keepsStripEndsOnScreen: true, centering: .always)
-
-        fixture.focus(0, from: 1)
-
-        let span = fixture.span(of: 0)
-        XCTAssertEqual((span.lowerBound + span.upperBound) / 2, fixture.frame.midX, accuracy: 0.5)
-    }
-
-    func testWithoutStripEndsKeptTheFirstColumnIsCentred() {
-        var fixture = makeFixture(keepsStripEndsOnScreen: false)
-
-        fixture.focus(0, from: 1)
-
-        let span = fixture.span(of: 0)
-        XCTAssertEqual((span.lowerBound + span.upperBound) / 2, fixture.frame.midX, accuracy: 0.5)
-        XCTAssertGreaterThan(span.lowerBound, fixture.frame.minX + fixture.gap + 1)
-    }
-
     func testAStripNarrowerThanTheScreenIsLeftAsItWas() {
         var fixture = makeFixture(widths: [0.4, 0.3], keepsStripEndsOnScreen: true)
         let unclamped = makeFixture(widths: [0.4, 0.3], keepsStripEndsOnScreen: false)
@@ -104,11 +76,9 @@ final class NiriStripEndsViewportTests: XCTestCase {
 
     private func makeFixture(
         widths: [CGFloat] = [0.66, 0.42, 0.66, 0.42],
-        keepsStripEndsOnScreen: Bool,
-        centering: CenterFocusedColumn = .onOverflow
+        keepsStripEndsOnScreen: Bool
     ) -> Fixture {
         let engine = NiriLayoutEngine()
-        engine.centerFocusedColumn = centering
         engine.policies.keepsStripEndsOnScreen = keepsStripEndsOnScreen
         let workspaceId = WorkspaceDescriptor.ID()
         let frame = CGRect(x: 0, y: 0, width: 1_500, height: 900)

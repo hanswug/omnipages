@@ -71,12 +71,8 @@ extension WMController {
         layoutRefreshController.requestFullRescan(reason: .appRulesChanged)
     }
 
-    func enableNiriLayout(
-        centerFocusedColumn: CenterFocusedColumn = .never
-    ) {
-        niriLayoutHandler.enableNiriLayout(
-            centerFocusedColumn: centerFocusedColumn
-        )
+    func enableNiriLayout() {
+        niriLayoutHandler.enableNiriLayout()
     }
 
     func syncMonitorsToNiriEngine() {

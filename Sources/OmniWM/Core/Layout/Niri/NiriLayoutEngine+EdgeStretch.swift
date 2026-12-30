@@ -42,9 +42,7 @@ extension NiriLayoutEngine {
         let lowest = limits.lowerBound
         let highest = max(lowest, limits.upperBound - span)
         var drift = after.minX - min(max(centre - span / 2, lowest), highest)
-        if !centresFocusedColumn(in: context.workspaceId),
-           let ends = keptStripEndsDrift(strip: strip, context: context)
-        {
+        if let ends = keptStripEndsDrift(strip: strip, context: context) {
             drift = min(max(drift, ends.lowest), ends.highest)
         }
         guard abs(drift) > 0.5 else { return }
@@ -53,10 +51,6 @@ extension NiriLayoutEngine {
         } else {
             state.jumpOffset(to: state.viewOffset + drift)
         }
-    }
-
-    func centresFocusedColumn(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        effectiveSettings(in: workspaceId).centerFocusedColumn == .always
     }
 }
 

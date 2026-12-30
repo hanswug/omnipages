@@ -198,36 +198,31 @@ final class ViewportGestureTests: XCTestCase {
         let flickDuration: TimeInterval = 0.015
         let flickTravel: Double = 27.5
 
-        for centerMode in CenterFocusedColumn.allCases {
-            for direction in [-1, 1] {
-                let driver = AnimationDriver()
-                driver.beginGesture(in: workspaceId, isTrackpad: true, timestamp: sampleTimestamp)
-                driver.updateGesture(
-                    in: workspaceId, delta: Double(direction) * flickTravel, timestamp: sampleTimestamp,
-                    isTrackpad: true, viewportWidth: Double(geometry.viewportSpan)
-                )
-                let sample = try XCTUnwrap(driver.sampleGestureEnd(
-                    in: workspaceId, isTrackpad: true, viewportWidth: Double(geometry.viewportSpan),
-                    timestamp: sampleTimestamp + flickDuration
-                ))
-                var state = makeState(activeColumnIndex: startColumn, viewOffset: initialOffset)
-                state.endGesture(
-                    currentOffset: Double(initialOffset) + sample.relativeOffset,
-                    projectedOffset: Double(initialOffset) + sample.relativeProjectedOffset,
-                    columns: strip,
-                    geometry: geometry,
-                    motion: .disabled,
-                    centerMode: centerMode
-                )
+        for direction in [-1, 1] {
+            let driver = AnimationDriver()
+            driver.beginGesture(in: workspaceId, isTrackpad: true, timestamp: sampleTimestamp)
+            driver.updateGesture(
+                in: workspaceId, delta: Double(direction) * flickTravel, timestamp: sampleTimestamp,
+                isTrackpad: true, viewportWidth: Double(geometry.viewportSpan)
+            )
+            let sample = try XCTUnwrap(driver.sampleGestureEnd(
+                in: workspaceId, isTrackpad: true, viewportWidth: Double(geometry.viewportSpan),
+                timestamp: sampleTimestamp + flickDuration
+            ))
+            var state = makeState(activeColumnIndex: startColumn, viewOffset: initialOffset)
+            state.endGesture(
+                currentOffset: Double(initialOffset) + sample.relativeOffset,
+                projectedOffset: Double(initialOffset) + sample.relativeProjectedOffset,
+                columns: strip,
+                geometry: geometry,
+                motion: .disabled
+            )
 
-                let expectedColumn = startColumn + direction
-                let expectedViewStart = centerMode == .always
-                    ? CGFloat(expectedColumn) * pitch - (geometry.viewportSpan - columnSpan) / 2
-                    : initialViewStart + CGFloat(direction) * gap
-                XCTAssertEqual(state.activeColumnIndex, expectedColumn)
-                let viewStart = state.columnX(at: state.activeColumnIndex, columns: strip, gap: gap) + state.viewOffset
-                XCTAssertEqual(viewStart, expectedViewStart)
-            }
+            let expectedColumn = startColumn + direction
+            let expectedViewStart = initialViewStart + CGFloat(direction) * gap
+            XCTAssertEqual(state.activeColumnIndex, expectedColumn)
+            let viewStart = state.columnX(at: state.activeColumnIndex, columns: strip, gap: gap) + state.viewOffset
+            XCTAssertEqual(viewStart, expectedViewStart)
         }
     }
 
@@ -254,48 +249,6 @@ final class ViewportGestureTests: XCTestCase {
             XCTAssertEqual(state.activeColumnIndex, startColumn + direction)
             let viewStart = state.columnX(at: state.activeColumnIndex, columns: strip, gap: gap) + state.viewOffset
             XCTAssertEqual(viewStart, initialViewStart)
-        }
-    }
-
-    func testCenteredShortFlickKeepsTheAdjacentColumnSnapOffset() {
-        let workingArea = CGRect(x: 80, y: 30, width: 1_000, height: 840)
-        let viewFrame = CGRect(x: 0, y: 0, width: 1_200, height: 900)
-        let scale: CGFloat = 2
-        let geometry = NiriViewportGeometry(
-            gap: 10,
-            viewportSpan: workingArea.width,
-            orientation: .horizontal,
-            workingArea: workingArea,
-            viewFrame: viewFrame,
-            scale: scale
-        )
-        let onePixel = 1 / scale
-        let normalWidth = workingArea.width - onePixel
-        let sideColumnWidth = workingArea.width / 2
-        let initialOffset = -sideColumnWidth / 2
-        let shortDrag: CGFloat = 60
-        let cases: [(mode: SizingMode, width: CGFloat, offset: CGFloat)] = [
-            (.normal, normalWidth, -onePixel / 2),
-            (.maximized, viewFrame.width, workingArea.minX - viewFrame.minX),
-            (.fullscreen, viewFrame.width, 0)
-        ]
-        for (mode, width, offset) in cases {
-            let strip = columns([sideColumnWidth, width, sideColumnWidth])
-            let adjacentColumn = strip.index(after: strip.startIndex)
-            let window = NiriWindow(token: WindowToken(pid: 1, windowId: 1))
-            window.sizingMode = mode
-            strip[adjacentColumn].appendChild(window)
-            for projectedOffset in [sideColumnWidth + geometry.gap, viewFrame.width - shortDrag] {
-                var state = makeState(viewOffset: initialOffset)
-                state.endGesture(
-                    currentOffset: Double(initialOffset + shortDrag),
-                    projectedOffset: Double(projectedOffset),
-                    columns: strip, geometry: geometry, motion: .disabled, centerMode: .always
-                )
-
-                XCTAssertEqual(state.activeColumnIndex, adjacentColumn, "\(mode), projection \(projectedOffset)")
-                XCTAssertEqual(state.viewOffset, offset, "\(mode), projection \(projectedOffset)")
-            }
         }
     }
 

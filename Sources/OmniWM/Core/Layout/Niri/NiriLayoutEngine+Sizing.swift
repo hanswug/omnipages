@@ -241,13 +241,8 @@ extension NiriLayoutEngine {
         if let restore, restoreFullSpanViewport(restore, for: column, context: context, state: &state) {
             return
         }
-        let settings = effectiveSettings(in: context.workspaceId)
-        if settings.centerFocusedColumn == .always {
-            ensureContainerSelectionVisible(column, context: context, state: &state)
-        } else {
-            let currentActivePosition = activePosition(in: state)
-            state.rebaseOffset(by: previousActivePosition - currentActivePosition)
-        }
+        let currentActivePosition = activePosition(in: state)
+        state.rebaseOffset(by: previousActivePosition - currentActivePosition)
         recoverSettledCoverage(context: context, state: &state)
     }
 

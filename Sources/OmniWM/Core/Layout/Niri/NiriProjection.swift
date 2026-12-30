@@ -337,13 +337,11 @@ extension NiriLayoutEngine {
                 ofColumnAt: targetProjectedIndex, in: projectedColumns, context: context,
                 state: &projectedState, animationConfig: animationConfig
             ) {
-                let settings = effectiveSettings(in: context.workspaceId)
                 projectedState.ensureContainerVisible(
                     containerIndex: targetProjectedIndex,
                     containers: containers,
                     context: context,
                     animate: true,
-                    centerMode: settings.centerFocusedColumn,
                     animationConfig: animationConfig,
                     fromContainerIndex: projectedFromIndex,
                     edges: viewportEdgeRules(in: context.workspaceId),
@@ -363,7 +361,6 @@ extension NiriLayoutEngine {
         currentOffset: Double,
         projectedOffset: Double,
         snapToColumn: Bool = true,
-        centerMode: CenterFocusedColumn = .never,
         viewFrame: CGRect? = nil,
         scale: CGFloat = 2
     ) -> NiriWindow? {
@@ -397,8 +394,7 @@ extension NiriLayoutEngine {
                     scale: scale
                 ),
                 motion: context.motion,
-                snapToColumn: snapToColumn,
-                centerMode: centerMode
+                snapToColumn: snapToColumn
             )
 
             snapToPage(projectedColumns, from: state, flick: projectedOffset, context: context, state: &projectedState)

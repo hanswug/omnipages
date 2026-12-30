@@ -49,7 +49,6 @@ final class NiriResizeViewportTests: XCTestCase {
         viewportHeight: CGFloat = 1_440
     ) -> Fixture {
         let engine = NiriLayoutEngine()
-        engine.updateConfiguration(centerFocusedColumn: .never)
 
         let workspaceId = WorkspaceDescriptor.ID()
         let workingFrame = CGRect(x: 0, y: 0, width: viewportWidth, height: viewportHeight)
@@ -289,30 +288,5 @@ final class NiriResizeViewportTests: XCTestCase {
             )
         )
         XCTAssertEqual(fixture.state.viewOffset, fixture.rightAlignedOffset)
-    }
-
-    func testRemovalFitsAutoCenteredColumnOnceItsOverflowingPairIsGone() throws {
-        var fixture = makeFixture(columnCount: 2, gap: 0, viewportWidth: 1_000)
-        fixture.engine.updateConfiguration(centerFocusedColumn: .onOverflow)
-        for (column, span) in zip(fixture.columns, [CGFloat(400), 600]) {
-            column.width = .fixed(span)
-            column.cachedWidth = span
-        }
-        fixture.state.activeColumnIndex = 1
-        fixture.state.jumpOffset(to: -200)
-
-        XCTAssertTrue(
-            fixture.engine.correctViewportAfterColumnRemoval(
-                context: .init(
-                    workspaceId: fixture.workspaceId,
-                    motion: .disabled,
-                    workingFrame: fixture.workingFrame,
-                    gaps: fixture.gap,
-                    orientation: .horizontal
-                ),
-                state: &fixture.state
-            )
-        )
-        XCTAssertEqual(fixture.viewStart(sizeKeyPath: \.settledWidth), 0)
     }
 }

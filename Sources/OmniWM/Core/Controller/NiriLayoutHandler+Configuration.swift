@@ -6,12 +6,9 @@ import Foundation
 import QuartzCore
 
 extension NiriLayoutHandler {
-    func enableNiriLayout(
-        centerFocusedColumn: CenterFocusedColumn = .never
-    ) {
+    func enableNiriLayout() {
         guard let controller else { return }
         let engine = NiriLayoutEngine()
-        engine.centerFocusedColumn = centerFocusedColumn
         let tabRailStyle = controller.tabRailStyle
         engine.renderStyle.tabIndicatorWidth = controller.tabRailReservedWidth(for: tabRailStyle)
         engine.renderStyle.tabIndicatorEdge = tabRailStyle.edge
@@ -95,7 +92,6 @@ extension NiriLayoutHandler {
         guard let controller else { return }
         controller.workspaceManager.withEngineMutationScope {
             controller.niriEngine?.updateConfiguration(
-                centerFocusedColumn: PagesLock.centerFocusedColumn,
                 singleWindowFit: PagesLock.singleWindowFit,
                 shrinkToFit: PagesLock.shrinkToFit
             )

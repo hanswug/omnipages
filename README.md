@@ -112,7 +112,7 @@ Every command shows the keys you gave it, so you pick them up along the way. Pin
 Three small apps for what should appear over your work and go away again. One key each.
 
 <p align="center">
-  <img src="assets/readme/companions.svg" alt="Over two columns, a terminal drops in, then a web page slides in, then a note is written; below, the icons of OmniPages, Quick Term, Looker and Noot" width="760">
+  <img src="assets/readme/companions.svg" alt="Over two columns, a terminal appears, then a web page, then a note is written; below, the icons of OmniPages, Quick Term, Looker and Noot" width="760">
 </p>
 
 - [**Quick Term**](https://github.com/hanswug/quick-term), <kbd>Hyper</kbd> <kbd>G</kbd>: a terminal over your work, and your shell keeps running while it's hidden.

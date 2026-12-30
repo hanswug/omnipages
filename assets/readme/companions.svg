@@ -3,10 +3,10 @@
 .i0,.l0{animation-name:i0}.i1{animation-name:i1}.i2{animation-name:i2}.i3{animation-name:i3}
 .l1{animation-name:l1}.l2{animation-name:l2}.l3{animation-name:l3}
 .l{fill:#fff;font-size:24px;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;text-anchor:middle}
-.qt{transform:translateY(-255px);animation-name:qt}
+.qt{opacity:0;animation-name:qt}
 .t1{opacity:0;animation-name:t1}.t2{opacity:0;animation-name:t2}.t3{opacity:0;animation-name:t3}
-.lk{transform:translateX(330px);animation-name:lk}
-.nt{opacity:0;transform-origin:720px 263px;animation-name:nt}
+.lk{opacity:0;animation-name:lk}
+.nt{opacity:0;animation-name:nt}
 .n1,.n2,.n3{transform-box:fill-box;transform-origin:left;transform:scaleX(0)}
 .n1{animation-name:n1}.n2{animation-name:n2}.n3{animation-name:n3}
 .nv{opacity:0;transform-box:fill-box;transform-origin:center;animation-name:nv}
@@ -18,12 +18,12 @@
 @keyframes l1{0%,9.8%{opacity:.45}13.5%,33%{opacity:1}36.3%,100%{opacity:.45}}
 @keyframes l2{0%,36.7%{opacity:.45}40.5%,59.5%{opacity:1}63%,100%{opacity:.45}}
 @keyframes l3{0%,63.4%{opacity:.45}66.5%,87%{opacity:1}90%,100%{opacity:.45}}
-@keyframes qt{0%,10%{transform:translateY(-255px)}13.5%,33%{transform:translateY(0)}36.3%,100%{transform:translateY(-255px)}}
+@keyframes qt{0%,11.95%{opacity:0}12%,33%{opacity:1}33.05%,100%{opacity:0}}
 @keyframes t1{0%,13.5%{opacity:0}15.5%,33%{opacity:1}36.3%,100%{opacity:0}}
 @keyframes t2{0%,16.5%{opacity:0}18.5%,33%{opacity:.8}36.3%,100%{opacity:0}}
 @keyframes t3{0%,19.5%{opacity:0}21.5%,33%{opacity:.4}36.3%,100%{opacity:0}}
-@keyframes lk{0%,36.7%{transform:translateX(330px)}40.5%,59.5%{transform:translateX(0)}63%,100%{transform:translateX(330px)}}
-@keyframes nt{0%,63.4%{opacity:0;transform:scale(.96)}66.5%,87%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(.96)}}
+@keyframes lk{0%,38.95%{opacity:0}39%,59.5%{opacity:1}59.55%,100%{opacity:0}}
+@keyframes nt{0%,64.95%{opacity:0}65%,87%{opacity:1}87.05%,100%{opacity:0}}
 @keyframes n1{0%,66.5%{transform:scaleX(0)}70.5%,87%{transform:scaleX(1)}90%,100%{transform:scaleX(0)}}
 @keyframes n2{0%,70.5%{transform:scaleX(0)}74.5%,87%{transform:scaleX(1)}90%,100%{transform:scaleX(0)}}
 @keyframes n3{0%,74.5%{transform:scaleX(0)}78%,87%{transform:scaleX(1)}90%,100%{transform:scaleX(0)}}

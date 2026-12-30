@@ -211,14 +211,10 @@ extension WMController {
         return canComeForward
     }
 
-    func revealScratchpadMembers(
-        _ entries: [WindowState],
+    private func reassignScratchpadMembers(
         in index: ScratchpadIndex,
-        on workspaceId: WorkspaceDescriptor.ID,
-        monitor: Monitor,
-        preferring preferredToken: WindowToken? = nil,
-        focusOrigin: ManagedFocusOrigin = .keyboardOrProgrammatic
-    ) -> Bool {
+        to workspaceId: WorkspaceDescriptor.ID
+    ) {
         for entry in scratchpadEntries(in: index) where entry.workspaceId != workspaceId {
             let isShown = workspaceManager.hiddenState(for: entry.token) == nil
             if isShown || scratchpadFit.records[entry.token] == nil,
@@ -231,6 +227,17 @@ extension WMController {
             }
             reassignManagedWindow(entry.token, to: workspaceId)
         }
+    }
+
+    func revealScratchpadMembers(
+        _ entries: [WindowState],
+        in index: ScratchpadIndex,
+        on workspaceId: WorkspaceDescriptor.ID,
+        monitor: Monitor,
+        preferring preferredToken: WindowToken? = nil,
+        focusOrigin: ManagedFocusOrigin = .keyboardOrProgrammatic
+    ) -> Bool {
+        reassignScratchpadMembers(in: index, to: workspaceId)
         let ordered = workspaceManager
             .scratchpadStackingOrder(entries.map(\.token), preferring: preferredToken)
             .compactMap { workspaceManager.entry(for: $0) }

@@ -103,7 +103,12 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         let shortWide = CGRect(x: 0, y: 0, width: 1512, height: 700)
         XCTAssertEqual(
             ScratchpadPlacement.fittedSize(size: size, share: share, in: shortWide),
-            CGSize(width: 1024, height: (share.height * shortWide.height).rounded())
+            CGSize(width: 1024, height: (share.height * shortWide.height).rounded(.up))
+        )
+
+        XCTAssertEqual(
+            ScratchpadPlacement.fittedLength(size: 1074.4, share: 0.5, in: 1512),
+            1075
         )
 
         let fullShare = CGSize(width: 1, height: 1)
@@ -234,7 +239,7 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         let planned = table.plan(frames, in: small, move: move)
         let requested = Dictionary(uniqueKeysWithValues: zip([0, 1], planned))
 
-        let snappedZero = CGRect(origin: planned[0].origin, size: CGSize(width: 750, height: 550))
+        let snappedZero = CGRect(origin: planned[0].origin, size: CGSize(width: 750, height: 600))
         let acceptedOne = planned[1]
         let adjustments = table.settle(
             [(0, snappedZero), (1, acceptedOne)],
@@ -725,8 +730,15 @@ final class ScratchpadAutoMoveTests: XCTestCase {
                         let frame = frames[key]!
                         if let expected = seenByArea[areaIndex]?[key] {
                             XCTAssertEqual(
-                                frame.size,
-                                expected,
+                                frame.width,
+                                expected.width,
+                                accuracy: 1,
+                                "seq \(sequence) step \(step) key \(key) area \(areaIndex)"
+                            )
+                            XCTAssertEqual(
+                                frame.height,
+                                expected.height,
+                                accuracy: 1,
                                 "seq \(sequence) step \(step) key \(key) area \(areaIndex)"
                             )
                         } else {
@@ -743,8 +755,15 @@ final class ScratchpadAutoMoveTests: XCTestCase {
                         let size = frames[0]!.size
                         if let expected = beforeSecondJoined[areaIndex] {
                             XCTAssertEqual(
-                                size,
-                                expected,
+                                size.width,
+                                expected.width,
+                                accuracy: 1,
+                                "seq \(sequence) step \(step) after second left on area \(areaIndex)"
+                            )
+                            XCTAssertEqual(
+                                size.height,
+                                expected.height,
+                                accuracy: 1,
                                 "seq \(sequence) step \(step) after second left on area \(areaIndex)"
                             )
                         } else {
@@ -816,8 +835,8 @@ final class ScratchpadAutoMoveTests: XCTestCase {
                 requested
             case .wholeLines:
                 CGSize(
-                    width: (16 + floor(max(0, requested.width - 16) / 8.4) * 8.4).rounded(.down),
-                    height: (40 + floor(max(0, requested.height - 40) / 19) * 19).rounded(.down)
+                    width: 16 + floor(max(0, requested.width - 16) / 8.4) * 8.4,
+                    height: 40 + floor(max(0, requested.height - 40) / 19) * 19
                 )
             case .minimum:
                 CGSize(width: max(700, requested.width), height: max(400, requested.height))

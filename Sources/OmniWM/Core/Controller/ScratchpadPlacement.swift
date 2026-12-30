@@ -140,8 +140,8 @@ struct ScratchpadFitTable<Key: Hashable> {
         let recomputed = ScratchpadPlacement.frames(sizes: sizes, keeps: keeps, in: area, move: move)
         var adjustments: [(key: Key, frame: CGRect)] = []
         for ((key, realFrame), target) in zip(observed, recomputed) {
-            let originChanged = abs(target.minX - realFrame.minX) > 1
-                || abs(target.minY - realFrame.minY) > 1
+            let originChanged = abs(target.minX - realFrame.minX) >= 1
+                || abs(target.minY - realFrame.minY) >= 1
                 || (ScratchpadPlacement.sticksOutWhenFits(realFrame, in: area) && target.origin != realFrame.origin)
             if originChanged {
                 let adjusted = CGRect(origin: target.origin, size: realFrame.size)
@@ -209,7 +209,7 @@ enum ScratchpadPlacement {
     ) -> CGFloat {
         let available = max(1, (areaLength - inset).rounded(.down))
         let raw = autoFit && size > available ? share * areaLength : size
-        return max(1, min(raw.rounded(), available))
+        return max(1, min(raw.rounded(.up), available))
     }
 
     static func fittedSize(

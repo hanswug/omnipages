@@ -138,6 +138,9 @@ extension LayoutRefreshController {
             guard controller.settingsWindowManager.setFrame(frame, for: reveal.entry.token),
                   controller.settingsWindowManager.setHidden(false, for: reveal.entry.token)
             else { return false }
+            if let index = controller.workspaceManager.scratchpadIndex(for: reveal.entry.token) {
+                controller.recordScratchpadRevealAnswer(frame, for: reveal.entry.token, in: index)
+            }
             prepareImmediateReveal(reveal, controller: controller)
             completeImmediateReveal(reveal, controller: controller)
             return true

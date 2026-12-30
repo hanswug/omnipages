@@ -43,9 +43,12 @@ extension WMController {
             return true
         }
 
+        if let index = workspaceManager.scratchpadIndex(for: entry.token) {
+            cancelScratchpadSettle(for: index)
+        }
         if captureGeometry {
             _ = captureVisibleFloatingGeometry(for: entry.token, preferredMonitor: monitor)
-            noteScratchpadFitShare(for: entry, monitor: monitor)
+            noteScratchpadFit(for: entry, monitor: monitor)
         }
         if let axRef = entry.axRef,
            let ref = admission == nil ? AXWindowService.axWindowRef(for: UInt32(entry.windowId), pid: entry.pid) : axRef
@@ -135,10 +138,28 @@ extension WMController {
         ) {
             if let axRef = entry.axRef {
                 axManager.forceApplyNextFrame(for: entry.windowId)
-                axManager.applyFramesParallel([.init(pid: entry.pid, window: axRef, frame: frame)])
+                let batch = workspaceManager.scratchpadIndex(for: entry.token)
+                    .flatMap { scratchpadFit.activeBatches[$0] }
+                if let batch {
+                    axManager.applyFramesParallel(
+                        [.init(pid: entry.pid, window: axRef, frame: frame)],
+                        terminalObserver: { [weak self] result in
+                            self?.completeScratchpadSettleMember(
+                                entry.token,
+                                frame: result.confirmedFrame ?? result.writeResult.observedFrame,
+                                batch: batch
+                            )
+                        }
+                    )
+                } else {
+                    axManager.applyFramesParallel([.init(pid: entry.pid, window: axRef, frame: frame)])
+                }
             } else {
                 settingsWindowManager.setFrame(frame, for: entry.token)
                 settingsWindowManager.setHidden(false, for: entry.token)
+                if let index = workspaceManager.scratchpadIndex(for: entry.token) {
+                    recordScratchpadRevealAnswer(frame, for: entry.token, in: index)
+                }
             }
         }
 
@@ -193,6 +214,24 @@ extension WMController {
         return canComeForward
     }
 
+    private func reassignScratchpadMembers(
+        in index: ScratchpadIndex,
+        to workspaceId: WorkspaceDescriptor.ID
+    ) {
+        for entry in scratchpadEntries(in: index) where entry.workspaceId != workspaceId {
+            let isShown = workspaceManager.hiddenState(for: entry.token) == nil
+            if isShown || scratchpadFit.records[entry.token] == nil,
+               let lastMonitor = workspaceManager.monitor(for: entry.workspaceId)
+            {
+                if isShown {
+                    _ = captureVisibleFloatingGeometry(for: entry.token, preferredMonitor: lastMonitor)
+                }
+                noteScratchpadFit(for: entry, monitor: lastMonitor)
+            }
+            reassignManagedWindow(entry.token, to: workspaceId)
+        }
+    }
+
     func revealScratchpadMembers(
         _ entries: [WindowState],
         in index: ScratchpadIndex,
@@ -201,20 +240,21 @@ extension WMController {
         preferring preferredToken: WindowToken? = nil,
         focusOrigin: ManagedFocusOrigin = .keyboardOrProgrammatic
     ) -> Bool {
-        for entry in scratchpadEntries(in: index) where entry.workspaceId != workspaceId {
-            // The size is a share of the workspace it was last shown on. A restart forgets the
-            // share, and once the window has moved on, that workspace can't be asked any more.
-            if scratchpadFit.shares[entry.token] == nil,
-               let lastMonitor = workspaceManager.monitor(for: entry.workspaceId)
-            {
-                noteScratchpadFitShare(for: entry, monitor: lastMonitor)
-            }
-            reassignManagedWindow(entry.token, to: workspaceId)
-        }
+        reassignScratchpadMembers(in: index, to: workspaceId)
         let ordered = workspaceManager
             .scratchpadStackingOrder(entries.map(\.token), preferring: preferredToken)
             .compactMap { workspaceManager.entry(for: $0) }
-        moveRevealingScratchpad(ordered, in: index, on: workspaceId, monitor: monitor)
+        let showPlan = moveRevealingScratchpad(ordered, in: index, on: workspaceId, monitor: monitor)
+        let settleBatch = showPlan.map {
+            beginScratchpadSettleBatch(plan: $0, monitor: monitor, orderedTokens: ordered.map(\.token))
+        }
+        let visibleAXTokens = Set(ordered.compactMap { entry -> WindowToken? in
+            guard workspaceManager.hiddenState(for: entry.token) == nil,
+                  entry.axRef != nil,
+                  workspaceManager.resolvedFloatingFrame(for: entry.token, preferredMonitor: monitor) != nil
+            else { return nil }
+            return entry.token
+        })
         let orderedHandles = ordered.compactMap { workspaceManager.handle(for: $0.token) }
         var revealed = false
         let groupId = layoutRefreshController.revealGroups.begin(index: index) { [weak self] outcome in
@@ -231,8 +271,14 @@ extension WMController {
                 return handle.id
             }
             guard !survivors.isEmpty else {
+                self.cancelScratchpadSettle(for: index)
                 self.layoutRefreshController.reconcileRevealedScratchpadAfterGroupDiscard(index)
                 return
+            }
+            if let settleBatch {
+                for token in settleBatch.orderedTokens where !visibleAXTokens.contains(token) {
+                    self.completeScratchpadSettleMember(token, frame: nil, batch: settleBatch)
+                }
             }
             self.scratchpadStacking
                 .stackScratchpadMembers(survivors, in: index, on: workspaceId, focusOrigin: focusOrigin)
@@ -248,6 +294,7 @@ extension WMController {
         }
 
         guard revealed else {
+            cancelScratchpadSettle(for: index)
             layoutRefreshController.revealGroups.discard(groupId)
             return false
         }

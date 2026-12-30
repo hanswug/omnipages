@@ -130,6 +130,9 @@ extension WMController {
             return false
         }
 
+        if previousIndex != nil {
+            scratchpadFit.table.remove(token)
+        }
         if transitionedFromTiling {
             layoutRefreshController.requestLayoutCommandRelayout(
                 affectedWorkspaceIds: [workspaceManager.workspace(for: token) ?? joinedEntry.workspaceId]

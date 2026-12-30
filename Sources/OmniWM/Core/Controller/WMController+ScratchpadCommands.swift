@@ -35,6 +35,7 @@ extension WMController {
             return .executed
         }
 
+        let previousIndex = workspaceManager.scratchpadIndex(for: token)
         let preferredMonitor = preferredMonitor ?? workspaceManager.monitor(for: entry.workspaceId)
         let transitionedFromTiling = entry.mode == .tiling
         guard prepareWindowForScratchpadAssignment(token, preferredMonitor: preferredMonitor) else {
@@ -43,6 +44,9 @@ extension WMController {
 
         axEventHandler.downgradeExplicitRuleApplyRetry(windowId: token.windowId)
         if workspaceManager.setScratchpadMembership(token, to: index) {
+            if previousIndex != nil {
+                scratchpadFit.table.remove(token)
+            }
             requestWorkspaceBarRefresh()
         }
 

@@ -9,7 +9,10 @@ struct BarPageMapShapes: Equatable, Sendable {
     enum Role: Equatable, Sendable {
         case here
         case landing
+        // On Focused is set.
         case join
+        // Another place is set, but there is no other column there, so the window joins this one.
+        case fallback
         case muted
     }
 
@@ -27,6 +30,8 @@ struct BarPageMapShapes: Equatable, Sendable {
     static let landingColor = NSColor(srgbRed: 0.25, green: 0.61, blue: 1, alpha: 1)
     static let landingTextColorLight = NSColor(srgbRed: 0, green: 0x66 / 255.0, blue: 0xCC / 255.0, alpha: 1)
     static let joinColorDark = NSColor(srgbRed: 1, green: 0xB3 / 255.0, blue: 0x40 / 255.0, alpha: 1)
+    static let fallbackColorDark = NSColor(srgbRed: 0xA9 / 255.0, green: 0x7B / 255.0, blue: 1, alpha: 1)
+    static let fallbackColorLight = NSColor(srgbRed: 0x7A / 255.0, green: 0x45 / 255.0, blue: 0xD9 / 255.0, alpha: 1)
     static let joinColorLight = NSColor(srgbRed: 0xC9 / 255.0, green: 0x77 / 255.0, blue: 0, alpha: 1)
 
     let size: CGSize
@@ -37,6 +42,7 @@ struct BarPageMapShapes: Equatable, Sendable {
         case .here: palette.text
         case .landing: landingColor
         case .join: palette.isLightBar ? joinColorLight : joinColorDark
+        case .fallback: palette.isLightBar ? fallbackColorLight : fallbackColorDark
         case .muted: palette.text.withAlphaComponent(0.45)
         }
     }
@@ -75,7 +81,9 @@ struct BarPageMapShapes: Equatable, Sendable {
             }
         case let .joins(column: target, join):
             if target == focused {
-                return joinShapes(join, originX: 0, width: signWidth, baseRole: .join)
+                return joinShapes(
+                    join, originX: 0, width: signWidth, baseRole: columns.onFocused ? .join : .fallback
+                )
             } else if target > focused {
                 return [
                     Shape(rect: CGRect(x: 0, y: contentY, width: 5, height: contentHeight), role: .here),

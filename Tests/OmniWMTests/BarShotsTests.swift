@@ -193,7 +193,8 @@ final class BarShotsTests: XCTestCase {
             pages: [0 ..< 2, 2 ..< 3],
             focused: 1,
             visibleCount: 2,
-            landing: .joins(column: 1, .tabbed)
+            landing: .joins(column: 1, .tabbed),
+            onFocused: true
         ))
 
         let twoWorkspaces = [
@@ -270,11 +271,19 @@ final class BarShotsTests: XCTestCase {
             ), wide),
             ("five-tab", content(
                 workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
-                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .tabbed))
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .tabbed), onFocused: true)
             ), wide),
             ("five-stack", content(
                 workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
-                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .stacked))
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .stacked), onFocused: true)
+            ), wide),
+            ("right-but-none-there", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 4)),
+                map: columnsMap(count: 5, vc: 2, focused: 4, landing: .joins(column: 4, .tabbed))
+            ), wide),
+            ("left-but-none-there", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 0)),
+                map: columnsMap(count: 5, vc: 2, focused: 0, landing: .joins(column: 0, .stacked))
             ), wide),
             ("joins-other-tab", content(
                 workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 1)),

@@ -83,6 +83,10 @@ The sign next to it shows where the next window opens. White is you, blue is the
 | **Tab** | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-left.svg" alt="A grey column on the left gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-right.svg" alt="A grey column on the right gets a blue tab" width="66"> | <img src="assets/readme/signs/tab-focused.svg" alt="Your column in orange gets a blue tab" width="66"> |
 | **Stacked** | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-left.svg" alt="A grey column on the left gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-right.svg" alt="A grey column on the right gets a blue lower half" width="66"> | <img src="assets/readme/signs/stack-focused.svg" alt="Your column in orange gets a blue lower half" width="66"> |
 
+<img src="assets/readme/signs/tab-only.svg" alt="Your column in violet gets a blue tab" width="66"> <img src="assets/readme/signs/stack-only.svg" alt="Your column in violet gets a blue lower half" width="66">
+
+You turn **violet** when there is no other column on that side, so the window joins yours. A stacked window needs room: if it doesn't fit, it gets its own column.
+
 <img src="assets/readme/signs/joins-when-full.svg" alt="VC2 in bold blue next to the sign" width="114">
 
 When the VC is **blue**, Join When VC Full is on: new windows get their own column until the page is full, then they join one, as a tab or stacked.

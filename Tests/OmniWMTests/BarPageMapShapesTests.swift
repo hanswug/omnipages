@@ -78,7 +78,8 @@ final class BarPageMapShapesTests: XCTestCase {
             pages: [0 ..< 3],
             focused: 1,
             visibleCount: 3,
-            landing: .joins(column: 1, .tabbed)
+            landing: .joins(column: 1, .tabbed),
+            onFocused: true
         )))
         assertValid(tabbed)
         XCTAssertEqual(tabbed.shapes, [
@@ -93,7 +94,8 @@ final class BarPageMapShapesTests: XCTestCase {
             pages: [0 ..< 3],
             focused: 1,
             visibleCount: 3,
-            landing: .joins(column: 1, .stacked)
+            landing: .joins(column: 1, .stacked),
+            onFocused: true
         )))
         assertValid(stacked)
         XCTAssertEqual(stacked.shapes, [
@@ -312,6 +314,12 @@ final class BarPageMapShapesTests: XCTestCase {
                 pages: [0 ..< 3], focused: 1, visibleCount: 3, landing: .joins(column: 1, join), onFocused: true
             )))
             XCTAssertEqual(Set(sign.shapes.map(\.role)), [.join, .landing])
+        }
+        for join in [BarPageMap.Join.tabbed, .stacked] {
+            let sign = BarPageMapShapes.make(.columns(.init(
+                pages: [0 ..< 3], focused: 2, visibleCount: 3, landing: .joins(column: 2, join)
+            )))
+            XCTAssertEqual(Set(sign.shapes.map(\.role)), [.fallback, .landing])
         }
         let right = BarPageMapShapes.make(.columns(.init(
             pages: [0 ..< 3], focused: 1, visibleCount: 3, landing: .newColumn(at: 2)

@@ -266,6 +266,13 @@ extension LayoutRefreshController {
         }
         if let confirmedFrame {
             controller.axManager.confirmFrameWrite(for: pendingTransaction.windowId, frame: confirmedFrame)
+            if let index = controller.workspaceManager.scratchpadIndex(for: pendingTransaction.token) {
+                controller.recordScratchpadRevealAnswer(
+                    confirmedFrame,
+                    for: pendingTransaction.token,
+                    in: index
+                )
+            }
         }
         let acceptedSeqs: [WorkspaceDescriptor.ID: AcceptedSeq] = [
             pendingTransaction.workspaceId: AcceptedSeq(

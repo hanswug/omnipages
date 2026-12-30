@@ -11,6 +11,7 @@ final class ScratchpadFitMemory {
     var isMouseButtonDown: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
     var lateSettleTasks: [ScratchpadIndex: Task<Void, Never>] = [:]
     var showGenerations: [ScratchpadIndex: UInt64] = [:]
+    var retriedShowGenerations: [ScratchpadIndex: UInt64] = [:]
     var activeBatches: [ScratchpadIndex: ScratchpadSettleBatch] = [:]
 
     var records: [WindowToken: ScratchpadFitRecord] {
@@ -56,6 +57,11 @@ final class ScratchpadSettleBatch {
         pendingTokens = Set(orderedTokens)
     }
 
+    func recordAnswer(_ frame: CGRect, for token: WindowToken) {
+        guard !settled else { return }
+        confirmedFrames[token] = frame
+    }
+
     func markCompleted(_ token: WindowToken, frame: CGRect? = nil) -> Bool {
         guard !settled else { return false }
         if let frame {
@@ -75,6 +81,14 @@ final class ScratchpadSettleBatch {
 extension WMController {
     func cancelScratchpadSettle(for index: ScratchpadIndex) {
         scratchpadFit.cancelSettle(for: index)
+    }
+
+    func recordScratchpadRevealAnswer(
+        _ frame: CGRect,
+        for token: WindowToken,
+        in index: ScratchpadIndex
+    ) {
+        scratchpadFit.activeBatches[index]?.recordAnswer(frame, for: token)
     }
 
     func beginScratchpadSettleBatch(
@@ -152,27 +166,22 @@ extension WMController {
     ) {
         guard let plan, settings.scratchpadAutoMove, plan.move.acts else { return }
         guard scratchpadFit.showGenerations[plan.index] == plan.generation else { return }
-        let observed = tokens.compactMap { token -> (key: WindowToken, frame: CGRect)? in
-            guard workspaceManager.scratchpadIndex(for: token) == plan.index,
-                  workspaceManager.hiddenState(for: token) == nil,
-                  let entry = workspaceManager.entry(for: token),
-                  entry.mode == .floating,
-                  let frame = confirmedFrames[token]
-                  ?? liveFrame(for: entry)
-                  ?? workspaceManager.resolvedFloatingFrame(for: token, preferredMonitor: monitor)
-            else { return nil }
-            return (token, frame)
+        let liveTokens = tokens.filter { token in
+            workspaceManager.scratchpadIndex(for: token) == plan.index
+                && workspaceManager.hiddenState(for: token) == nil
+                && workspaceManager.entry(for: token)?.mode == .floating
         }
-        guard !observed.isEmpty else { return }
-        let adjustments = scratchpadFit.table.settle(
-            observed,
+        guard !liveTokens.isEmpty else { return }
+        let moves = scratchpadFit.table.settle(
+            liveTokens,
+            answers: confirmedFrames,
             requested: plan.requested,
             in: plan.area,
             move: plan.move
         )
-        applyScratchpadSettleAdjustments(adjustments, monitor: monitor)
+        applyScratchpadSettleMoves(moves, monitor: monitor)
         scheduleScratchpadLateSettle(
-            tokens: observed.map(\.key),
+            tokens: liveTokens,
             plan: plan,
             monitor: monitor,
             handEditVersion: scratchpadFit.table.handEditVersion
@@ -225,25 +234,94 @@ extension WMController {
             return (token, frame)
         }
         guard !observed.isEmpty else { return }
-        let adjustments = scratchpadFit.table.lateSettle(observed, in: plan.area, move: plan.move)
-        applyScratchpadSettleAdjustments(adjustments, monitor: monitor)
+        let result = scratchpadFit.table.lateSettle(
+            observed,
+            requested: plan.requested,
+            in: plan.area,
+            move: plan.move
+        )
+        applyScratchpadSettleMoves(result.moves, monitor: monitor)
+        retryLostScratchpadWrites(result.retries, plan: plan, monitor: monitor)
     }
 
-    private func applyScratchpadSettleAdjustments(
-        _ adjustments: [(key: WindowToken, frame: CGRect)],
+    private func retryLostScratchpadWrites(
+        _ tokens: [WindowToken],
+        plan: ScratchpadShowPlan,
         monitor: Monitor
     ) {
-        guard !adjustments.isEmpty else { return }
-        for (token, frame) in adjustments {
-            guard let entry = workspaceManager.entry(for: token) else { continue }
-            workspaceManager.updateFloatingGeometry(frame: frame, for: token, referenceMonitor: monitor)
+        guard !tokens.isEmpty,
+              scratchpadFit.retriedShowGenerations[plan.index] != plan.generation
+        else { return }
+        scratchpadFit.retriedShowGenerations[plan.index] = plan.generation
+        for token in tokens {
+            guard let entry = workspaceManager.entry(for: token),
+                  let plannedFrame = plan.requested[token]
+            else { continue }
+            workspaceManager.updateFloatingGeometry(frame: plannedFrame, for: token, referenceMonitor: monitor)
             if let axRef = entry.axRef {
                 axManager.forceApplyNextFrame(for: entry.windowId)
-                axManager.applyFramesParallel([.init(pid: entry.pid, window: axRef, frame: frame)])
+                axManager.applyFramesParallel(
+                    [.init(pid: entry.pid, window: axRef, frame: plannedFrame)],
+                    terminalObserver: { [weak self] applyResult in
+                        guard let self,
+                              let answer = applyResult.confirmedFrame ?? applyResult.writeResult.observedFrame
+                        else { return }
+                        self.finishRetriedScratchpadWrite(token, answer: answer, plan: plan, monitor: monitor)
+                    }
+                )
             } else {
-                settingsWindowManager.setFrame(frame, for: token)
+                settingsWindowManager.setFrame(plannedFrame, for: token)
+                finishRetriedScratchpadWrite(token, answer: plannedFrame, plan: plan, monitor: monitor)
             }
         }
+    }
+
+    private func finishRetriedScratchpadWrite(
+        _ token: WindowToken,
+        answer: CGRect,
+        plan: ScratchpadShowPlan,
+        monitor: Monitor
+    ) {
+        guard settings.scratchpadAutoMove,
+              plan.move.acts,
+              scratchpadFit.showGenerations[plan.index] == plan.generation
+        else { return }
+        let liveTokens = scratchpadEntries(in: plan.index).compactMap { entry -> WindowToken? in
+            guard workspaceManager.hiddenState(for: entry.token) == nil, entry.mode == .floating else { return nil }
+            return entry.token
+        }
+        guard liveTokens.contains(token) else { return }
+        let moves = scratchpadFit.table.settle(
+            liveTokens,
+            answers: [token: answer],
+            requested: plan.requested,
+            in: plan.area,
+            move: plan.move
+        )
+        applyScratchpadSettleMoves(moves, monitor: monitor)
+    }
+
+    private func applyScratchpadSettleMoves(
+        _ moves: [(key: WindowToken, origin: CGPoint)],
+        monitor: Monitor
+    ) {
+        guard !moves.isEmpty else { return }
+        var plans: [LayoutRefreshController.WindowPositionPlan] = []
+        plans.reserveCapacity(moves.count)
+        for (token, origin) in moves {
+            guard let entry = workspaceManager.entry(for: token),
+                  let size = scratchpadFit.records[token]?.placed
+                  ?? workspaceManager.resolvedFloatingFrame(for: token, preferredMonitor: monitor)?.size
+            else { continue }
+            let movedFrame = CGRect(origin: origin, size: size)
+            workspaceManager.updateFloatingGeometry(frame: movedFrame, for: token, referenceMonitor: monitor)
+            plans.append(.init(entry: entry, frame: movedFrame))
+        }
+        guard !plans.isEmpty else { return }
+        layoutRefreshController.applyPositionPlans(
+            plans,
+            deferringVisibleAXFor: Set(plans.map(\.entry.token))
+        )
     }
 
     func noteScratchpadFit(for entry: WindowState, monitor: Monitor) {

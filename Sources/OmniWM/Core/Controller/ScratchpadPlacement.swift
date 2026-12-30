@@ -9,6 +9,7 @@ struct ScratchpadFitRecord: Equatable {
     var keep: CGPoint
     var placed: CGSize?
     var placedOrigin: CGPoint?
+    var previousPlaced: CGSize?
     var awaitingSettle: Bool = false
 
     init(frame: CGRect, in area: CGRect) {
@@ -17,6 +18,7 @@ struct ScratchpadFitRecord: Equatable {
         keep = ScratchpadPlacement.keep(of: frame, in: area)
         placed = nil
         placedOrigin = nil
+        previousPlaced = nil
         awaitingSettle = false
     }
 
@@ -24,8 +26,7 @@ struct ScratchpadFitRecord: Equatable {
     mutating func observe(frame: CGRect, in area: CGRect) -> Bool {
         guard !awaitingSettle else { return false }
         if let placed,
-           abs(frame.width - placed.width) <= 2,
-           abs(frame.height - placed.height) <= 2
+           ScratchpadPlacement.sizesMatch(frame.size, placed, tolerance: 2)
         {
             if let placedOrigin,
                abs(frame.minX - placedOrigin.x) > 2 || abs(frame.minY - placedOrigin.y) > 2
@@ -40,6 +41,9 @@ struct ScratchpadFitRecord: Equatable {
     }
 
     mutating func markPlanned() {
+        if !awaitingSettle {
+            previousPlaced = placed
+        }
         awaitingSettle = true
     }
 
@@ -48,6 +52,11 @@ struct ScratchpadFitRecord: Equatable {
         placedOrigin = frame.origin
         awaitingSettle = false
     }
+}
+
+struct ScratchpadLateSettleResult<Key: Hashable> {
+    var moves: [(key: Key, origin: CGPoint)]
+    var retries: [Key]
 }
 
 struct ScratchpadFitTable<Key: Hashable> {
@@ -88,70 +97,147 @@ struct ScratchpadFitTable<Key: Hashable> {
         requested: [Key: CGRect],
         in area: CGRect,
         move: Move
-    ) -> [(key: Key, frame: CGRect)] {
-        var needsReposition = false
-        for (key, realFrame) in observed {
-            records[key]?.placed = realFrame.size
-            let sizeChanged: Bool = if let asked = requested[key] {
-                abs(realFrame.width - asked.width) >= 1 || abs(realFrame.height - asked.height) >= 1
-            } else {
-                false
-            }
-            if sizeChanged || ScratchpadPlacement.sticksOutWhenFits(realFrame, in: area) {
-                needsReposition = true
+    ) -> [(key: Key, origin: CGPoint)] {
+        let answers = Dictionary(uniqueKeysWithValues: observed.map { ($0.key, $0.frame) })
+        return settle(observed.map(\.key), answers: answers, requested: requested, in: area, move: move)
+    }
+
+    mutating func settle(
+        _ keys: [Key],
+        answers: [Key: CGRect],
+        requested: [Key: CGRect],
+        in area: CGRect,
+        move: Move
+    ) -> [(key: Key, origin: CGPoint)] {
+        var needsMove = false
+        for key in keys {
+            guard let realFrame = answers[key] else { continue }
+            if needsReposition(realFrame, requested: requested[key], in: area) {
+                needsMove = true
             }
         }
-        guard needsReposition else {
-            for (key, realFrame) in observed {
-                records[key]?.recordPlaced(realFrame)
+        guard needsMove else {
+            for key in keys {
+                if let realFrame = answers[key] {
+                    records[key]?.recordPlaced(realFrame)
+                }
             }
             return []
         }
-        return realign(observed, in: area, move: move)
+        return realign(keys, answers: answers, requested: requested, in: area, move: move)
     }
 
     mutating func lateSettle(
         _ observed: [(key: Key, frame: CGRect)],
+        requested: [Key: CGRect],
         in area: CGRect,
         move: Move
-    ) -> [(key: Key, frame: CGRect)] {
+    ) -> ScratchpadLateSettleResult<Key> {
+        var retries: [Key] = []
+        var answers: [Key: CGRect] = [:]
+        var settleOnly: [(key: Key, frame: CGRect)] = []
         var needsRealign = false
-        for (key, realFrame) in observed {
-            guard let record = records[key],
-                  !record.awaitingSettle,
-                  let placed = record.placed
-            else { continue }
-            if abs(realFrame.width - placed.width) > 2 || abs(realFrame.height - placed.height) > 2 {
-                records[key]?.placed = realFrame.size
+        for (key, frame) in observed {
+            switch lateAction(for: key, frame: frame, requested: requested, in: area) {
+            case .ignore:
+                if records[key] != nil { answers[key] = frame }
+            case .settleOnly:
+                settleOnly.append((key, frame))
+                answers[key] = frame
+            case .realign:
+                answers[key] = frame
                 needsRealign = true
+            case .retry:
+                retries.append(key)
             }
         }
-        guard needsRealign else { return [] }
-        return realign(observed, in: area, move: move)
+        guard needsRealign else {
+            for (key, frame) in settleOnly {
+                records[key]?.recordPlaced(frame)
+            }
+            return ScratchpadLateSettleResult(moves: [], retries: retries)
+        }
+        let moves = realign(observed.map(\.key), answers: answers, requested: requested, in: area, move: move)
+        return ScratchpadLateSettleResult(moves: moves, retries: retries)
+    }
+
+    private enum LateAction {
+        case ignore
+        case settleOnly
+        case realign
+        case retry
+    }
+
+    private func lateAction(
+        for key: Key,
+        frame: CGRect,
+        requested: [Key: CGRect],
+        in area: CGRect
+    ) -> LateAction {
+        guard let record = records[key] else { return .ignore }
+        if record.awaitingSettle {
+            if isStalePreviousSize(frame.size, for: key, requested: requested) {
+                return .retry
+            }
+            return needsReposition(frame, requested: requested[key], in: area) ? .realign : .settleOnly
+        }
+        guard let placed = record.placed,
+              !ScratchpadPlacement.sizesMatch(frame.size, placed, tolerance: 2)
+        else { return .ignore }
+        return isStalePreviousSize(frame.size, for: key, requested: requested) ? .retry : .realign
+    }
+
+    private func isStalePreviousSize(
+        _ size: CGSize,
+        for key: Key,
+        requested: [Key: CGRect]
+    ) -> Bool {
+        guard let previous = records[key]?.previousPlaced,
+              let asked = requested[key]
+        else { return false }
+        return ScratchpadPlacement.sizesMatch(size, previous, tolerance: 2)
+            && !ScratchpadPlacement.sizesMatch(size, asked.size, tolerance: 2)
+    }
+
+    private func needsReposition(_ realFrame: CGRect, requested: CGRect?, in area: CGRect) -> Bool {
+        let sizeChanged: Bool = if let asked = requested {
+            abs(realFrame.width - asked.width) >= 1 || abs(realFrame.height - asked.height) >= 1
+        } else {
+            false
+        }
+        return sizeChanged || ScratchpadPlacement.sticksOutWhenFits(realFrame, in: area)
     }
 
     private mutating func realign(
-        _ observed: [(key: Key, frame: CGRect)],
+        _ keys: [Key],
+        answers: [Key: CGRect],
+        requested: [Key: CGRect],
         in area: CGRect,
         move: Move
-    ) -> [(key: Key, frame: CGRect)] {
-        let sizes = observed.map(\.frame.size)
-        let keeps = observed.map { records[$0.key]?.keep ?? ScratchpadPlacement.keep(of: $0.frame, in: area) }
+    ) -> [(key: Key, origin: CGPoint)] {
+        let sizes = keys.map { key in
+            answers[key]?.size ?? requested[key]?.size ?? records[key]?.size ?? .zero
+        }
+        let keeps = keys.map { key in
+            records[key]?.keep
+                ?? answers[key].map { ScratchpadPlacement.keep(of: $0, in: area) }
+                ?? CGPoint(x: 0.5, y: 0.5)
+        }
         let recomputed = ScratchpadPlacement.frames(sizes: sizes, keeps: keeps, in: area, move: move)
-        var adjustments: [(key: Key, frame: CGRect)] = []
-        for ((key, realFrame), target) in zip(observed, recomputed) {
+        var moves: [(key: Key, origin: CGPoint)] = []
+        for (key, target) in zip(keys, recomputed) {
+            guard let realFrame = answers[key] else { continue }
             let originChanged = abs(target.minX - realFrame.minX) >= 1
                 || abs(target.minY - realFrame.minY) >= 1
                 || (ScratchpadPlacement.sticksOutWhenFits(realFrame, in: area) && target.origin != realFrame.origin)
             if originChanged {
-                let adjusted = CGRect(origin: target.origin, size: realFrame.size)
-                records[key]?.recordPlaced(adjusted)
-                adjustments.append((key, adjusted))
+                records[key]?.recordPlaced(CGRect(origin: target.origin, size: realFrame.size))
+                moves.append((key, target.origin))
             } else {
                 records[key]?.recordPlaced(realFrame)
             }
         }
-        return adjustments
+        return moves
     }
 
     mutating func remove(_ key: Key) {
@@ -176,6 +262,10 @@ enum ScratchpadPlacement {
     }
 
     static let cascadeStep: CGFloat = 28
+
+    static func sizesMatch(_ lhs: CGSize, _ rhs: CGSize, tolerance: CGFloat) -> Bool {
+        abs(lhs.width - rhs.width) <= tolerance && abs(lhs.height - rhs.height) <= tolerance
+    }
 
     static func sticksOutWhenFits(_ frame: CGRect, in area: CGRect) -> Bool {
         let xSticksOut = frame.width <= area.width

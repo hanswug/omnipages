@@ -166,13 +166,14 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         let minSized = CGRect(x: 301, y: 0, width: 700, height: 400)
         let adjustments = table.settle([(0, minSized)], requested: [0: requested], in: small, move: move)
         XCTAssertEqual(adjustments.count, 1)
-        XCTAssertEqual(adjustments[0].frame.maxX, small.maxX)
-        XCTAssertTrue(small.contains(adjustments[0].frame))
+        let movedMin = CGRect(origin: adjustments[0].origin, size: minSized.size)
+        XCTAssertEqual(movedMin.maxX, small.maxX)
+        XCTAssertTrue(small.contains(movedMin))
 
         let stickingOut = CGRect(x: 320, y: 0, width: 700, height: 400)
         let clampAdjustments = table.settle([(0, stickingOut)], requested: [0: stickingOut], in: small, move: move)
         XCTAssertEqual(clampAdjustments.count, 1)
-        XCTAssertTrue(small.contains(clampAdjustments[0].frame))
+        XCTAssertTrue(small.contains(CGRect(origin: clampAdjustments[0].origin, size: stickingOut.size)))
     }
 
     func testKeepFractionTracksEdgesAndStaysPutInUnchangedArea() {
@@ -251,8 +252,8 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         XCTAssertEqual(table.records[0]?.placed, snappedZero.size)
         XCTAssertEqual(table.records[1]?.placed, acceptedOne.size)
         XCTAssertEqual(adjustments.map(\.key), [0])
-        XCTAssertEqual(adjustments[0].frame.maxX, small.maxX)
-        XCTAssertEqual(adjustments[0].frame.minY, small.minY)
+        XCTAssertEqual(adjustments[0].origin.x + snappedZero.width, small.maxX)
+        XCTAssertEqual(adjustments[0].origin.y, small.minY)
     }
 
     func testAutoMoveDefaultsOffAndRoundTripsThroughTheSettingsFile() throws {
@@ -613,6 +614,190 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.size, dragged.size)
     }
 
+    func testSettleUsesWriteAnswerAndIgnoresStaleLiveFrame() throws {
+        let fixture = try makeFixture()
+        let wideMonitor = Monitor(
+            id: fixture.monitor.id,
+            displayId: fixture.monitor.displayId,
+            frame: CGRect(x: 0, y: 0, width: 3840, height: 1440),
+            visibleFrame: CGRect(x: 0, y: 0, width: 3840, height: 1320),
+            hasNotch: false,
+            name: fixture.monitor.name
+        )
+        fixture.manager.applyMonitorConfigurationChange([wideMonitor])
+        fixture.controller.settings.scratchpadAutoMove = true
+        let wideArea = fixture.controller.scratchpadMoveArea(
+            for: fixture.workspace, on: wideMonitor, outerGaps: true
+        )
+        let originArea = CGRect(x: 0, y: 0, width: 3824, height: 1374)
+        let handSize = CGSize(width: 3000, height: 1300)
+        let staleSize = CGSize(width: 2009, height: 1284)
+        let token = addMember(
+            id: 73_412,
+            frame: CGRect(origin: wideArea.origin, size: staleSize),
+            to: fixture
+        )
+        fixture.controller.scratchpadFit.records[token] = ScratchpadFitRecord(
+            frame: CGRect(origin: originArea.origin, size: handSize),
+            in: originArea
+        )
+        let entry = try XCTUnwrap(fixture.manager.entry(for: token))
+
+        let plan = fixture.controller.moveRevealingScratchpad(
+            [entry], in: 1, on: fixture.workspace, monitor: wideMonitor
+        )
+        let requested = try XCTUnwrap(plan?.requested[token])
+        XCTAssertNotEqual(requested.size, staleSize)
+        let staleLive = CGRect(origin: requested.origin, size: staleSize)
+        fixture.controller.axManager.confirmFrameWrite(for: token.windowId, frame: staleLive)
+
+        fixture.controller.settleRevealedScratchpad(
+            [token], plan: plan, monitor: wideMonitor, confirmedFrames: [token: requested]
+        )
+
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.placed, requested.size)
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.awaitingSettle, false)
+        XCTAssertEqual(fixture.manager.floatingState(for: token)?.lastFrame, requested)
+        XCTAssertFalse(fixture.controller.axManager.isAwaitingFrameWrite(token.windowId))
+    }
+
+    func testSettleAdjustmentCarriesOnlyOriginAndNeverWritesSize() throws {
+        let fixture = try makeFixture()
+        fixture.controller.settings.scratchpadAutoMove = true
+        fixture.controller.settings.setScratchpadAutoMove(Move(slot: 1, horizontal: .right, vertical: .bottom))
+        let area = fixture.controller.scratchpadMoveArea(for: fixture.workspace, on: fixture.monitor, outerGaps: true)
+        let start = CGRect(x: area.minX + 40, y: area.minY + 40, width: 800, height: 600)
+        let token = addMember(id: 73_413, frame: start, to: fixture)
+        let entry = try XCTUnwrap(fixture.manager.entry(for: token))
+
+        let plan = fixture.controller.moveRevealingScratchpad(
+            [entry], in: 1, on: fixture.workspace, monitor: fixture.monitor
+        )
+        let requested = try XCTUnwrap(plan?.requested[token])
+        let snapped = CGRect(origin: requested.origin, size: CGSize(width: 750, height: 600))
+        fixture.controller.settleRevealedScratchpad(
+            [token], plan: plan, monitor: fixture.monitor, confirmedFrames: [token: snapped]
+        )
+
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.placed, snapped.size)
+        let moved = try XCTUnwrap(fixture.manager.floatingState(for: token)?.lastFrame)
+        XCTAssertEqual(moved.maxX, area.maxX)
+        XCTAssertEqual(moved.minY, area.minY)
+        XCTAssertFalse(fixture.controller.axManager.isAwaitingFrameWrite(token.windowId))
+    }
+
+    func testSettleWithoutAnswerLeavesRecordPlannedUntilLateLook() async throws {
+        let fixture = try makeFixture()
+        fixture.controller.settings.scratchpadAutoMove = true
+        fixture.controller.settings.setScratchpadAutoMove(Move(slot: 1, horizontal: .right, vertical: .bottom))
+        fixture.controller.scratchpadFit.lateSettleDelay = .milliseconds(10)
+        fixture.controller.scratchpadFit.isMouseButtonDown = { false }
+
+        let area = fixture.controller.scratchpadMoveArea(for: fixture.workspace, on: fixture.monitor, outerGaps: true)
+        let start = CGRect(x: area.minX + 40, y: area.minY + 40, width: 800, height: 600)
+        let token = addMember(id: 73_414, frame: start, to: fixture)
+        let entry = try XCTUnwrap(fixture.manager.entry(for: token))
+
+        let plan = fixture.controller.moveRevealingScratchpad(
+            [entry], in: 1, on: fixture.workspace, monitor: fixture.monitor
+        )
+        let requested = try XCTUnwrap(plan?.requested[token])
+        let snapped = CGRect(origin: requested.origin, size: CGSize(width: 740, height: 560))
+        fixture.controller.axManager.confirmFrameWrite(for: token.windowId, frame: snapped)
+
+        fixture.controller.settleRevealedScratchpad(
+            [token], plan: plan, monitor: fixture.monitor, confirmedFrames: [:]
+        )
+
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.awaitingSettle, true)
+        XCTAssertNil(fixture.controller.scratchpadFit.records[token]?.placed)
+        XCTAssertEqual(fixture.manager.floatingState(for: token)?.lastFrame, requested)
+
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.awaitingSettle, false)
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.placed, snapped.size)
+        let realigned = try XCTUnwrap(fixture.manager.floatingState(for: token)?.lastFrame)
+        XCTAssertEqual(realigned.maxX, area.maxX)
+        XCTAssertEqual(realigned.minY, area.minY)
+    }
+
+    func testLateLookRetriesPlannedFrameWhenLiveMatchesPreviousShowSize() async throws {
+        var table = ScratchpadFitTable<Int>()
+        let move = Move(slot: 1, horizontal: .middle, vertical: .middle)
+        let areaFirst = CGRect(x: 8, y: 66, width: 3824, height: 1374)
+        let areaNarrow = CGRect(x: 8, y: 66, width: 2560, height: 1374)
+        let areaShort = CGRect(x: 8, y: 66, width: 3824, height: 1254)
+        let handFrame = CGRect(origin: areaFirst.origin, size: CGSize(width: 3000, height: 1300))
+
+        let show1 = table.plan([(0, handFrame)], in: areaFirst, move: move)
+        _ = table.settle([(0, show1[0])], requested: [0: show1[0]], in: areaFirst, move: move)
+
+        let show2 = table.plan([(0, show1[0])], in: areaNarrow, move: move)
+        _ = table.settle([(0, show2[0])], requested: [0: show2[0]], in: areaNarrow, move: move)
+        let prevSize = show2[0].size
+
+        let show3 = table.plan([(0, show2[0])], in: areaShort, move: move)
+        let staleLive = CGRect(origin: show3[0].origin, size: prevSize)
+        let unsettledResult = table.lateSettle([(0, staleLive)], requested: [0: show3[0]], in: areaShort, move: move)
+        XCTAssertEqual(unsettledResult.retries, [0])
+        XCTAssertTrue(unsettledResult.moves.isEmpty)
+        XCTAssertEqual(table.records[0]?.awaitingSettle, true)
+
+        _ = table.settle([(0, show3[0])], requested: [0: show3[0]], in: areaShort, move: move)
+        let settledResult = table.lateSettle([(0, staleLive)], requested: [0: show3[0]], in: areaShort, move: move)
+        XCTAssertEqual(settledResult.retries, [0])
+        XCTAssertTrue(settledResult.moves.isEmpty)
+        XCTAssertEqual(table.records[0]?.placed, show3[0].size)
+
+        let fixture = try makeFixture()
+        fixture.controller.settings.scratchpadAutoMove = true
+        fixture.controller.scratchpadFit.lateSettleDelay = .milliseconds(10)
+        fixture.controller.scratchpadFit.isMouseButtonDown = { false }
+        let fullArea = fixture.controller.scratchpadMoveArea(
+            for: fixture.workspace, on: fixture.monitor, outerGaps: true
+        )
+        let handSize = CGSize(width: (fullArea.width * 0.8).rounded(), height: 600)
+        let token = addMember(
+            id: 73_415,
+            frame: CGRect(origin: fullArea.origin, size: handSize),
+            to: fixture
+        )
+        let entry = try XCTUnwrap(fixture.manager.entry(for: token))
+        fixture.controller.noteScratchpadFit(for: entry, monitor: fixture.monitor)
+
+        let originalGap = fixture.controller.settings.gaps.outerGapLeft
+        while fixture.controller.scratchpadMoveArea(
+            for: fixture.workspace, on: fixture.monitor, outerGaps: true
+        ).width >= handSize.width {
+            fixture.controller.settings.gaps.outerGapLeft += 100
+        }
+        let firstPlan = fixture.controller.moveRevealingScratchpad(
+            [entry], in: 1, on: fixture.workspace, monitor: fixture.monitor
+        )
+        let firstPlaced = try XCTUnwrap(firstPlan?.requested[token])
+        fixture.controller.settleRevealedScratchpad(
+            [token], plan: firstPlan, monitor: fixture.monitor, confirmedFrames: [token: firstPlaced]
+        )
+
+        fixture.controller.settings.gaps.outerGapLeft = originalGap
+        let secondPlan = fixture.controller.moveRevealingScratchpad(
+            [entry], in: 1, on: fixture.workspace, monitor: fixture.monitor
+        )
+        let secondRequested = try XCTUnwrap(secondPlan?.requested[token])
+        XCTAssertNotEqual(secondRequested.size, firstPlaced.size)
+        fixture.controller.axManager.confirmFrameWrite(for: token.windowId, frame: firstPlaced)
+        fixture.controller.settleRevealedScratchpad(
+            [token], plan: secondPlan, monitor: fixture.monitor, confirmedFrames: [:]
+        )
+
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(fixture.controller.scratchpadFit.retriedShowGenerations[1], secondPlan?.generation)
+        XCTAssertEqual(fixture.controller.scratchpadFit.records[token]?.awaitingSettle, true)
+        XCTAssertEqual(fixture.manager.floatingState(for: token)?.lastFrame, secondRequested)
+    }
+
     func testAShownSlotIsPlacedAgainAfterADisplayChange() throws {
         let fixture = try makeFixture()
         fixture.controller.settings.scratchpadAutoMove = true
@@ -721,8 +906,8 @@ final class ScratchpadAutoMoveTests: XCTestCase {
                         in: targetArea,
                         move: move
                     )
-                    for (key, adjusted) in adjustments {
-                        frames[key] = CGRect(origin: adjusted.origin, size: apps[key]!.realSize(for: adjusted.size))
+                    for (key, origin) in adjustments {
+                        frames[key] = CGRect(origin: origin, size: frames[key]!.size)
                     }
                     shownAreaIndex = areaIndex
 

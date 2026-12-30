@@ -157,6 +157,9 @@ extension WMController {
             } else {
                 settingsWindowManager.setFrame(frame, for: entry.token)
                 settingsWindowManager.setHidden(false, for: entry.token)
+                if let index = workspaceManager.scratchpadIndex(for: entry.token) {
+                    recordScratchpadRevealAnswer(frame, for: entry.token, in: index)
+                }
             }
         }
 

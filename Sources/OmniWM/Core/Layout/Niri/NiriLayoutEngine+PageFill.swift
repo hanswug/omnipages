@@ -9,7 +9,7 @@ extension NiriLayoutEngine {
     ) {
         assertSanctionedMutation()
         let paused = interactiveResize?.workspaceId == context.workspaceId
-            || state.preservesGestureOffset || state.offsetTransition.kind == .deceleration
+            || state.offsetTransition.kind == .deceleration
         let columns = projection.filter { !$0.windows.isEmpty }
         guard let request = pendingAutoFit(context: context, columnCount: columns.count, paused: paused),
               !columns.isEmpty

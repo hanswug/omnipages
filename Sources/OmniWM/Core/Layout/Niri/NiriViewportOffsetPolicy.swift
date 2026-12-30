@@ -95,16 +95,11 @@ struct NiriViewportSettle {
 
     @inline(__always)
     func correction(
-        overscrollBounds: ClosedRange<CGFloat>?,
         centersStrip: @autoclosure () -> Bool,
         stripSpan: () -> CGFloat,
         adjacentPairOverflows: () -> Bool,
         visibleOffset: (_ proposedStart: CGFloat, _ mode: CenterFocusedColumn, _ usesEdges: Bool) -> CGFloat
     ) -> CGFloat? {
-        if let overscrollBounds {
-            let bounded = viewStart.clamped(to: overscrollBounds)
-            return abs(bounded - viewStart) > 0.5 ? bounded - activePosition : nil
-        }
         if centerMode == .always || centersStrip() {
             return changedOffset(visibleOffset(viewStart, centerMode, true))
         }

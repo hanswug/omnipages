@@ -32,11 +32,6 @@ extension MouseEventHandler {
                     vstate.jumpOffset(to: liveOffset)
                 }
             }
-            if engine.effectiveSettings(in: wsId).edgeOverscroll != .disabled {
-                controller.workspaceManager.withNiriViewportState(for: wsId) { vstate in
-                    vstate.preservesGestureOffset = true
-                }
-            }
             if driver.beginGesture(in: wsId, isTrackpad: true, timestamp: timestamp) != nil,
                engine.fullSpanViewportRestoreCount > 0,
                engine.states[wsId]?.fullSpanViewportRestore != nil

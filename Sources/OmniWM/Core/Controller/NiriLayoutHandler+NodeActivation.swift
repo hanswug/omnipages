@@ -30,10 +30,7 @@ extension NiriLayoutHandler {
         state.selectedNodeId = node.id
         state.clickFocusedNodeId = options.clickFocusWithoutScrolling ? node.id : nil
         let usesSingleWindowFit = engine.singleWindowLayoutContext(in: workspaceId) != nil
-        if usesSingleWindowFit,
-           engine.effectiveSettings(in: workspaceId).edgeOverscroll == .disabled
-           || (options.ensureVisible && !options.preserveViewportAnchor)
-        {
+        if usesSingleWindowFit {
             if state.activeColumnIndex != 0 || state.viewOffset != 0
                 || state.activatePrevColumnOnRemoval != nil || state.fullscreenViewportRestore != nil
             {

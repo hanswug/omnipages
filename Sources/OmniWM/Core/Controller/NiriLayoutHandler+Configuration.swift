@@ -100,7 +100,6 @@ extension NiriLayoutHandler {
                 centerFocusedColumn: PagesLock.centerFocusedColumn,
                 alwaysCenterSingleColumn: PagesLock.alwaysCenterSingleColumn,
                 singleWindowFit: PagesLock.singleWindowFit,
-                edgeOverscroll: PagesLock.edgeOverscroll,
                 shrinkToFit: PagesLock.shrinkToFit
             )
         }

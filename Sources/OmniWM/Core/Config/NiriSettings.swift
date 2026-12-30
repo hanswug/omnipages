@@ -110,7 +110,6 @@ final class NiriSettings {
             alwaysCenterSingleColumn: PagesLock.alwaysCenterSingleColumn,
             singleWindowFit: PagesLock.singleWindowFit,
             infiniteLoop: override?.infiniteLoop ?? infiniteLoop,
-            edgeOverscroll: PagesLock.edgeOverscroll,
             fitsVisibleContainerCount: true
         )
     }

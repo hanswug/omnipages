@@ -5,67 +5,6 @@ import CoreGraphics
 import Foundation
 
 extension NiriLayoutEngine {
-    func singleWindowScrollRect(
-        in workspaceId: WorkspaceDescriptor.ID,
-        workingFrame: CGRect,
-        gaps: LayoutGaps
-    ) -> CGRect? {
-        guard effectiveSettings(in: workspaceId).edgeOverscroll != .disabled,
-              let single = singleWindowLayoutContext(in: workspaceId)
-        else { return nil }
-        // The stored frame is the rendered rect, placed in layout-area frames
-        // that can differ from the interaction working frame (edgeGaps off).
-        return single.container.frame ?? resolvedSingleWindowRect(
-            for: single, in: workingFrame, scale: displayScale(in: workspaceId),
-            gaps: gaps, orientation: monitorForWorkspace(workspaceId)?.orientation ?? .horizontal
-        )
-    }
-
-    func singleWindowGestureOrigin(context: NiriInteractionContext) -> CGFloat {
-        guard let rect = singleWindowScrollRect(
-            in: context.workspaceId, workingFrame: context.workingFrame, gaps: LayoutGaps(
-                horizontal: context.gaps,
-                vertical: context.gaps
-            )
-        ) else { return 0 }
-        return context.orientation == .horizontal
-            ? context.workingFrame.minX - rect.minX
-            : context.workingFrame.minY - rect.minY
-    }
-
-    @discardableResult
-    func correctSingleWindowGestureOffset(
-        context: NiriInteractionContext,
-        state: inout ViewportState,
-        workingArea: WorkingAreaContext
-    ) -> Bool {
-        guard state.preservesGestureOffset,
-              let single = singleWindowLayoutContext(in: context.workspaceId)
-        else { return false }
-        let rect = resolvedSingleWindowRect(
-            for: single,
-            in: workingArea.singleWindowFrame,
-            borderSafeFillFrame: workingArea.borderSafeFillFrame,
-            fullscreenLayoutFrame: workingArea.fullscreenLayoutFrame,
-            scale: workingArea.scale,
-            gaps: LayoutGaps(horizontal: context.gaps, vertical: context.gaps),
-            orientation: context.orientation
-        )
-        let span = context.orientation == .horizontal ? rect.width : rect.height
-        let viewportSpan = context.orientation == .horizontal
-            ? context.workingFrame.width : context.workingFrame.height
-        let originOffset = context.orientation == .horizontal
-            ? context.workingFrame.minX - rect.minX : context.workingFrame.minY - rect.minY
-        guard let bounds = effectiveSettings(in: context.workspaceId).edgeOverscroll.bounds(
-            firstSpan: span, lastSpan: span, totalSpan: span, viewportSpan: viewportSpan, gap: context.gaps
-        ) else { return false }
-        let viewStart = state.viewOffset + originOffset
-        let bounded = viewStart.clamped(to: bounds)
-        guard abs(bounded - viewStart) > 0.5 else { return false }
-        state.animateToOffset(bounded - originOffset, motion: context.motion)
-        return true
-    }
-
     private func centeredSingleWindowRect(
         in workingFrame: CGRect,
         size: CGSize,

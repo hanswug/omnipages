@@ -7,7 +7,6 @@ enum PagesLock {
     static let centerFocusedColumn = CenterFocusedColumn.never
     static let alwaysCenterSingleColumn = false
     static let singleWindowFit = SingleWindowFit.fullScreen
-    static let edgeOverscroll = NiriEdgeOverscroll.disabled
     static let shrinkToFit = true
     static let minimumVisibleContainerCount = 1
 

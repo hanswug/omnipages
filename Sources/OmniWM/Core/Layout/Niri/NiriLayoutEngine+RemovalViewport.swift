@@ -27,19 +27,14 @@ extension NiriLayoutEngine {
             at: activeIdx, containers: cols, gap: context.gaps, sizeKeyPath: sizeKeyPath
         )
         let settings = effectiveSettings(in: context.workspaceId)
-        let bounds = state.preservesGestureOffset ? NiriViewportGeometry(
-            gap: context.gaps, viewportSpan: context.primarySpan, orientation: context.orientation,
-            edgeOverscroll: settings.edgeOverscroll
-        ).overscrollBounds(columns: cols, using: sizeKeyPath) : nil
         let viewStart = activePosition + state.viewOffset
         let settle = NiriViewportSettle(
             activePosition: activePosition, viewStart: viewStart, viewportSpan: context.primarySpan, gap: context.gaps,
             centerMode: settings.centerFocusedColumn,
             keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen, preservesCenteredView: preservesCenteredView
         )
-        let scale = bounds == nil ? displayScale(in: context.workspaceId) : 2.0
+        let scale = displayScale(in: context.workspaceId)
         let offset = settle.correction(
-            overscrollBounds: bounds,
             centersStrip: centresWholeStrip(cols, context: context),
             stripSpan: { state.totalSpan(containers: cols, gap: context.gaps, sizeKeyPath: sizeKeyPath) },
             adjacentPairOverflows: {

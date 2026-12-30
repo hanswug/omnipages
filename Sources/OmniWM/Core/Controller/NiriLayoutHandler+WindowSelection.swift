@@ -148,10 +148,7 @@ extension NiriLayoutHandler {
             in: pass.wsId,
             excluding: snapshot.excludedTokens
         ) != nil
-        if usesSingleWindowFit,
-           !state.preservesGestureOffset || removal.removedColumn
-           || pass.engine.effectiveSettings(in: pass.wsId).edgeOverscroll == .disabled
-        {
+        if usesSingleWindowFit {
             if state.viewOffset != 0 || state.activeColumnIndex != 0 {
                 MouseTrace.record("niri single-window viewport reset ws=\(pass.wsId)")
             }
@@ -206,7 +203,6 @@ extension NiriLayoutHandler {
     }
 
     func resetViewportForSingleWindowFit(state: inout ViewportState) {
-        state.preservesGestureOffset = false
         state.activeColumnIndex = 0
         state.jumpOffset(to: 0)
         state.activatePrevColumnOnRemoval = nil
@@ -293,11 +289,7 @@ extension NiriLayoutHandler {
 
         resolvePrimaryContainerSpansIfNeeded(pass: pass)
 
-        let preservesGesture = state.preservesGestureOffset
-            && pass.engine.effectiveSettings(in: pass.wsId).edgeOverscroll != .disabled
-            && !removal.removedColumn && removal.removalResult.removedTokens.isEmpty
         if !usesSingleWindowFit,
-           !preservesGesture,
            !isGestureOrAnimation,
            snapshot.isActiveWorkspace,
            let selectedId = state.selectedNodeId,
@@ -364,24 +356,6 @@ extension NiriLayoutHandler {
         snapshot: NiriWorkspaceSnapshot,
         usesSingleWindowFit: Bool
     ) -> Bool {
-        var viewportNeedsRecalc = false
-        if usesSingleWindowFit,
-           pass.engine.correctSingleWindowGestureOffset(
-               context: pass.interactionContext,
-               state: &state,
-               workingArea: WorkingAreaContext(
-                   workingFrame: pass.insetFrame,
-                   singleWindowFrame: snapshot.monitor.workingFrame,
-                   borderSafeFillFrame: snapshot.monitor.borderSafeFillFrame,
-                   fullscreenLayoutFrame: snapshot.fullscreenLayoutFrame,
-                   viewFrame: snapshot.monitor.frame,
-                   scale: snapshot.monitor.scale
-               )
-           )
-        {
-            viewportNeedsRecalc = true
-        }
-
         if !usesSingleWindowFit,
            snapshot.excludedTokens.isEmpty,
            removal.removalResult.removedColumnIndicesBefore.isEmpty,
@@ -391,9 +365,9 @@ extension NiriLayoutHandler {
                preservesCenteredView: !removal.removedColumn
            )
         {
-            viewportNeedsRecalc = true
+            return true
         }
 
-        return viewportNeedsRecalc
+        return false
     }
 }

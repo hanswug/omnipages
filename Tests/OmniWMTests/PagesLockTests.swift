@@ -15,7 +15,6 @@ final class PagesLockTests: XCTestCase {
             XCTAssertEqual(effective.centerFocusedColumn, PagesLock.centerFocusedColumn)
             XCTAssertEqual(effective.alwaysCenterSingleColumn, PagesLock.alwaysCenterSingleColumn)
             XCTAssertEqual(effective.singleWindowFit, PagesLock.singleWindowFit)
-            XCTAssertEqual(effective.edgeOverscroll, PagesLock.edgeOverscroll)
             XCTAssertTrue(effective.fitsVisibleContainerCount)
         }
         XCTAssertEqual(engine.shrinkToFit, PagesLock.shrinkToFit)

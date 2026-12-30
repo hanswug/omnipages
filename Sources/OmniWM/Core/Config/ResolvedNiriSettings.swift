@@ -10,6 +10,5 @@ struct ResolvedNiriSettings: Equatable {
     let alwaysCenterSingleColumn: Bool
     let singleWindowFit: SingleWindowFit
     let infiniteLoop: Bool
-    var edgeOverscroll: NiriEdgeOverscroll = .disabled
     var fitsVisibleContainerCount = true
 }

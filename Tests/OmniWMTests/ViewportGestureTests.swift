@@ -124,26 +124,6 @@ final class ViewportGestureTests: XCTestCase {
         XCTAssertEqual(viewStart, 180)
     }
 
-    func testWithAllowOverscrollOnAFlingPastTheEndRestsAtTheOverscrollBoundInsteadOfTheGap() {
-        var state = makeState()
-        state.endGesture(
-            currentOffset: 30,
-            projectedOffset: 500,
-            columns: columns([100, 100, 100]),
-            geometry: NiriViewportGeometry(
-                gap: 10,
-                viewportSpan: 150,
-                orientation: .horizontal,
-                edgeOverscroll: .enabled(visibleFraction: 0.5)
-            ),
-            motion: .disabled,
-            snapToColumn: false
-        )
-
-        XCTAssertEqual(state.activeColumnIndex, 2)
-        XCTAssertEqual(220 + state.viewOffset, 260)
-    }
-
     func testAFlingPastTheStartRestsAGapBeforeTheFirstColumn() {
         var state = makeState(activeColumnIndex: 1, viewOffset: 0)
         state.endGesture(

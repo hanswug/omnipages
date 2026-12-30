@@ -7,7 +7,6 @@ struct NiriGestureSnapPlan {
     struct Point {
         let viewPos: Double
         let columnIndex: Int
-        var isOverscrollBoundary = false
     }
 
     struct Geometry {
@@ -140,11 +139,9 @@ struct NiriGestureSnapPlan {
         }
     }
 
-    mutating func appendPoint(_ viewPos: Double, columnIndex: Int, isOverscrollBoundary: Bool = false) {
+    mutating func appendPoint(_ viewPos: Double, columnIndex: Int) {
         guard viewPos.isFinite else { return }
-        points.append(Point(
-            viewPos: viewPos, columnIndex: columnIndex, isOverscrollBoundary: isOverscrollBoundary
-        ))
+        points.append(Point(viewPos: viewPos, columnIndex: columnIndex))
     }
 
     mutating func closestPoint(to projectedViewPos: Double) -> Point? {

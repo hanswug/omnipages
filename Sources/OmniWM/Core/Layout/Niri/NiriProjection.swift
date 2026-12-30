@@ -386,11 +386,9 @@ extension NiriLayoutEngine {
             case .horizontal: context.workingFrame.width
             case .vertical: context.workingFrame.height
             }
-            let singleOriginOffset = singleWindowGestureOrigin(context: context)
-            projectedState.rebaseOffset(by: singleOriginOffset)
             projectedState.endGesture(
-                currentOffset: currentOffset + Double(singleOriginOffset),
-                projectedOffset: projectedOffset + Double(singleOriginOffset),
+                currentOffset: currentOffset,
+                projectedOffset: projectedOffset,
                 columns: projectedColumns.map(\.column),
                 geometry: NiriViewportGeometry(
                     gap: context.gaps,
@@ -398,8 +396,7 @@ extension NiriLayoutEngine {
                     orientation: context.orientation,
                     workingArea: context.workingFrame,
                     viewFrame: viewFrame,
-                    scale: scale,
-                    edgeOverscroll: effectiveSettings(in: context.workspaceId).edgeOverscroll
+                    scale: scale
                 ),
                 motion: context.motion,
                 snapToColumn: snapToColumn,
@@ -407,10 +404,7 @@ extension NiriLayoutEngine {
                 alwaysCenterSingleColumn: alwaysCenterSingleColumn
             )
 
-            projectedState.rebaseOffset(by: -singleOriginOffset)
             snapToPage(projectedColumns, from: state, flick: projectedOffset, context: context, state: &projectedState)
-            projectedState.preservesGestureOffset = effectiveSettings(in: context.workspaceId)
-                .edgeOverscroll != .disabled
             let projectedIndex = projectedState.activeColumnIndex
                 .clamped(to: 0 ... projectedColumns.count - 1)
             let activeColumn = projectedColumns[projectedIndex]
@@ -438,12 +432,7 @@ extension NiriLayoutEngine {
             context.orientation == .horizontal ? $0.column.cachedWidth : $0.column.cachedHeight
         }
         for projectedColumn in projectedColumns {
-            let span = singleWindowScrollRect(
-                in: context.workspaceId, workingFrame: context.workingFrame,
-                gaps: LayoutGaps(horizontal: context.gaps, vertical: context.gaps)
-            )
-            .map { context.orientation == .horizontal ? $0.width : $0.height }
-            ?? projectedPrimarySpan(
+            let span = projectedPrimarySpan(
                 for: projectedColumn,
                 workingFrame: context.workingFrame,
                 gap: context.gaps,

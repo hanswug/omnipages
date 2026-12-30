@@ -272,37 +272,6 @@ final class NiriResizeViewportTests: XCTestCase {
         XCTAssertEqual(fixture.viewStart(sizeKeyPath: \.settledWidth), centeredStart)
     }
 
-    func testFullSpanRestoresLeadingOverscrollThroughAnimatedRelayout() throws {
-        var fixture = makeFixture(columnCount: 3)
-        let overscroll = NiriEdgeOverscroll.enabled(visibleFraction: 0.5)
-        fixture.engine.updateConfiguration(edgeOverscroll: overscroll)
-        let count = CGFloat(fixture.columns.count)
-        let stripSpan = count * fixture.columnSpan + (count - 1) * fixture.gap
-        let bounds = try XCTUnwrap(overscroll.bounds(
-            firstSpan: fixture.columnSpan, lastSpan: fixture.columnSpan, totalSpan: stripSpan,
-            viewportSpan: fixture.workingFrame.width, gap: fixture.gap
-        ))
-        let selected = fixture.columns[0]
-        fixture.state.activeColumnIndex = 0
-        fixture.state.selectedNodeId = selected.windowNodes.first?.id
-        fixture.state.jumpOffset(to: bounds.lowerBound)
-        fixture.state.preservesGestureOffset = true
-        let context = NiriInteractionContext(
-            workspaceId: fixture.workspaceId, motion: .disabled, workingFrame: fixture.workingFrame,
-            gaps: fixture.gap, orientation: .horizontal
-        )
-        fixture.engine.toggleContainerFullPrimarySpan(selected, context: context, state: &fixture.state)
-        let animated = NiriInteractionContext(
-            workspaceId: fixture.workspaceId, motion: .enabled, workingFrame: fixture.workingFrame,
-            gaps: fixture.gap, orientation: .horizontal
-        )
-        fixture.engine.toggleContainerFullPrimarySpan(selected, context: animated, state: &fixture.state)
-        XCTAssertTrue(selected.hasWidthAnimationRunning)
-        XCTAssertFalse(fixture.engine.correctViewportAfterColumnRemoval(context: animated, state: &fixture.state))
-        XCTAssertEqual(fixture.viewStart(sizeKeyPath: \.settledWidth), bounds.lowerBound)
-        XCTAssertTrue(fixture.state.preservesGestureOffset)
-    }
-
     func testViewportClampStillCorrectsOffsetScrolledPastContent() throws {
         var fixture = makeFixture(columnCount: 3)
         fixture.state.jumpOffset(to: -fixture.gap)

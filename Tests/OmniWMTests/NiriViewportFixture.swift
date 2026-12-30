@@ -27,7 +27,6 @@ struct NiriViewportFixture {
 
     init(
         center: CenterFocusedColumn = .never,
-        overscroll: Bool = false,
         windowCount: Int = 5,
         layout: LayoutType = .niri
     ) throws {

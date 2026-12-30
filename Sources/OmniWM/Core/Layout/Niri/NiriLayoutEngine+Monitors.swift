@@ -82,7 +82,6 @@ extension NiriLayoutEngine {
             alwaysCenterSingleColumn: alwaysCenterSingleColumn,
             singleWindowFit: singleWindowFit,
             infiniteLoop: infiniteLoop,
-            edgeOverscroll: edgeOverscroll,
             fitsVisibleContainerCount: policies.fitsVisibleContainerCount
         )
     }

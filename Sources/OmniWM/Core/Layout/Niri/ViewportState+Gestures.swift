@@ -93,7 +93,7 @@ extension ViewportState {
         }
 
         let snapTargetOffset = result.viewPos - Double(newContainerPosition)
-        let correctedTargetOffset = result.isOverscrollBoundary ? snapTargetOffset : correctedGestureTargetOffset(
+        let correctedTargetOffset = correctedGestureTargetOffset(
             result: result,
             columns: columns,
             geometry: geometry
@@ -130,18 +130,10 @@ extension ViewportState {
         } else {
             plan.appendCenteredPoints(in: columns)
         }
-        if let overscrollBounds = plan.geometry.viewport.overscrollBounds(columns: columns) {
-            plan.appendPoint(Double(overscrollBounds.lowerBound), columnIndex: 0, isOverscrollBoundary: true)
-            plan.appendPoint(
-                Double(overscrollBounds.upperBound),
-                columnIndex: columns.count - 1,
-                isOverscrollBoundary: true
-            )
-        }
         guard let closest = plan.closestPoint(to: projectedViewPos) else {
             return NiriGestureSnapPlan.Point(viewPos: 0, columnIndex: 0)
         }
-        let target = if closest.isOverscrollBoundary || plan.geometry.isCentering {
+        let target = if plan.geometry.isCentering {
             closest
         } else {
             NiriGestureSnapPlan.Point(
@@ -371,9 +363,7 @@ extension ViewportState {
             sizeKeyPath: sizeKeyPath
         )
 
-        let viewStartBounds = geometry.overscrollBounds(columns: columns).map {
-            Double($0.lowerBound) ... Double($0.upperBound)
-        } ?? (-padding ... max(-padding, totalContentSpan - Double(geometry.viewportSpan) + padding))
+        let viewStartBounds = -padding ... max(-padding, totalContentSpan - Double(geometry.viewportSpan) + padding)
 
         guard let landing = NiriGestureMomentumPlan(
             columns: columns,

@@ -7,7 +7,6 @@ struct NiriFullSpanViewportRestore {
     let columnId: NodeId
     let orientation: Monitor.Orientation
     let offset: CGFloat
-    let preservesOverscroll: Bool
 }
 
 extension NiriLayoutEngine {
@@ -33,8 +32,7 @@ extension NiriLayoutEngine {
         if isAnchor {
             if workspace.fullSpanViewportRestore == nil { fullSpanViewportRestoreCount += 1 }
             workspace.fullSpanViewportRestore = NiriFullSpanViewportRestore(
-                columnId: column.id, orientation: context.orientation, offset: state.viewOffset,
-                preservesOverscroll: state.preservesGestureOffset
+                columnId: column.id, orientation: context.orientation, offset: state.viewOffset
             )
         }
         return nil
@@ -64,26 +62,16 @@ extension NiriLayoutEngine {
                 at: activeIndex, containers: columns, gap: context.gaps, sizeKeyPath: span
             )
             let start = position + restore.offset
-            let target: CGFloat
-            if restore.preservesOverscroll, let bounds = NiriViewportGeometry(
-                gap: context.gaps, viewportSpan: context.primarySpan, orientation: context.orientation,
-                edgeOverscroll: settings.edgeOverscroll
-            ).overscrollBounds(columns: columns, using: span) {
-                projected.preservesGestureOffset = true
-                target = start.clamped(to: bounds) - position
-            } else {
-                projected.preservesGestureOffset = false
-                let leading = -context.gaps
-                let total = projected.totalSpan(containers: columns, gap: context.gaps, sizeKeyPath: span)
-                let trailing = total - context.primarySpan + context.gaps
-                target = projected.computeVisibleOffset(
-                    containerIndex: activeIndex, containers: columns, context: context,
-                    currentViewStart: start.clamped(to: min(leading, trailing) ... max(leading, trailing)),
-                    centerMode: settings.centerFocusedColumn,
-                    alwaysCenterSingleColumn: settings.alwaysCenterSingleColumn,
-                    edges: edges, scale: scale, viewFrame: viewFrame
-                )
-            }
+            let leading = -context.gaps
+            let total = projected.totalSpan(containers: columns, gap: context.gaps, sizeKeyPath: span)
+            let trailing = total - context.primarySpan + context.gaps
+            let target = projected.computeVisibleOffset(
+                containerIndex: activeIndex, containers: columns, context: context,
+                currentViewStart: start.clamped(to: min(leading, trailing) ... max(leading, trailing)),
+                centerMode: settings.centerFocusedColumn,
+                alwaysCenterSingleColumn: settings.alwaysCenterSingleColumn,
+                edges: edges, scale: scale, viewFrame: viewFrame
+            )
             projected.animateToOffset(target, motion: context.motion, scale: scale)
             return true
         } ?? false

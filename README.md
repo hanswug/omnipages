@@ -90,7 +90,7 @@ Three small apps for what should appear over your work and go away again. One ke
 </p>
 
 - [**Quick Term**](https://github.com/hanswug/quick-term), <kbd>Hyper</kbd> <kbd>G</kbd>: a terminal over your work, and your shell keeps running while it's hidden.
-- [**Looker**](https://github.com/hanswug/looker), <kbd>Hyper</kbd> <kbd>L</kbd>: a small pane to look something up, on the web or in a PDF.
+- [**Looker**](https://github.com/hanswug/looker), <kbd>Hyper</kbd> <kbd>L</kbd>: a small pane to look something up, on the web, in a PDF or in a book.
 - [**Noot for Obsidian**](https://github.com/hanswug/noot), <kbd>⌘</kbd> <kbd>⌘</kbd>, or <kbd>Hyper</kbd> <kbd>N</kbd> if you set it in its menu: write a note, and it's in your Obsidian vault. A fork of [Noot](https://github.com/connect-kai/noot) by kai.
 
 Hyper is Control, Option, Shift and Command together. You can change every key.

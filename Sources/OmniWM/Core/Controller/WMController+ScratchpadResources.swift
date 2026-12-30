@@ -112,7 +112,10 @@ extension WMController {
             return
         }
 
-        _ = workspaceManager.resolveAndSetWorkspaceFocusToken(in: workspaceId, onMonitor: monitorId)
+        let next = workspaceManager.resolveAndSetWorkspaceFocusToken(in: workspaceId, onMonitor: monitorId)
+        if next == nil, showsNoWindow(in: workspaceId, excluding: tokens) {
+            axEventHandler.releaseKeyboard(in: workspaceId)
+        }
     }
 
     func cleanupScratchpadWindowResources(for token: WindowToken) {

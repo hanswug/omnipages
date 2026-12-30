@@ -38,7 +38,7 @@ extension AXEventHandler {
         callbackGeneration: UInt64? = nil,
         observationGeneration: UInt64? = nil
     ) {
-        guard let controller else { return }
+        guard let controller, !releasesKeyboardInsteadOfActivating(entry) else { return }
         let request = ManagedActivationRequest(
             source: source,
             confirmRequest: confirmRequest,

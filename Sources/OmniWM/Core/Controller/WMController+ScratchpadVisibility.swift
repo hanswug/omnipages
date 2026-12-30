@@ -202,6 +202,13 @@ extension WMController {
         focusOrigin: ManagedFocusOrigin = .keyboardOrProgrammatic
     ) -> Bool {
         for entry in scratchpadEntries(in: index) where entry.workspaceId != workspaceId {
+            // The size is a share of the workspace it was last shown on. A restart forgets the
+            // share, and once the window has moved on, that workspace can't be asked any more.
+            if scratchpadFit.shares[entry.token] == nil,
+               let lastMonitor = workspaceManager.monitor(for: entry.workspaceId)
+            {
+                noteScratchpadFitShare(for: entry, monitor: lastMonitor)
+            }
             reassignManagedWindow(entry.token, to: workspaceId)
         }
         let ordered = workspaceManager

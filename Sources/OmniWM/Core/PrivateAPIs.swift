@@ -144,6 +144,18 @@ func focusWindow(pid: pid_t, windowId: UInt32) {
     makeKeyWindow(psn: &psn, windowId: windowId)
 }
 
+/// macOS no longer lets an app in the background activate itself, so this takes the same way as focusWindow.
+func frontOwnProcess() {
+    var psn = ProcessSerialNumber()
+    guard getProcessForPID(getpid(), &psn) == noErr else {
+        FallbackFiringRecorder.shared.note(.skylight, "getProcessForPIDFailed")
+        return
+    }
+    if _SLPSSetFrontProcessWithOptions(&psn, 0, kCPSUserGenerated) != noErr {
+        FallbackFiringRecorder.shared.note(.skylight, "setFrontProcessFailed")
+    }
+}
+
 @discardableResult
 func deactivateSameAppWindow(pid: pid_t, windowId: UInt32) -> Bool {
     var psn = ProcessSerialNumber()

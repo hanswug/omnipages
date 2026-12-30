@@ -182,6 +182,45 @@ final class ScratchpadAutoMoveTests: XCTestCase {
         )
     }
 
+    func testAfterARestartTheShareIsTakenFromTheWorkspaceItWasLastShownOn() throws {
+        let fixture = try makeFixture()
+        let settings = fixture.controller.settings
+        settings.scratchpadAutoMove = true
+        settings.gaps.paddingPresets = [WorkspacePaddingPreset(name: "Low", displays: [
+            WorkspacePaddingDisplayValues(
+                monitorName: fixture.monitor.name, monitorDisplayUUID: fixture.monitor.displayUUID,
+                monitorDisplayId: fixture.monitor.displayId,
+                left: 0, right: 0, top: 300, bottom: 0
+            )
+        ])]
+        let output = OutputId(from: fixture.monitor)
+        settings.workspaces.configurations = [
+            WorkspaceConfiguration(
+                name: "1", monitorAssignment: .specificDisplay(output), layoutType: .niri, padding: "Low"
+            ),
+            WorkspaceConfiguration(name: "2", monitorAssignment: .specificDisplay(output), layoutType: .niri)
+        ]
+        fixture.manager.applySettings()
+        let first = try XCTUnwrap(fixture.manager.workspaceId(for: "1", createIfMissing: true))
+        let second = try XCTUnwrap(fixture.manager.workspaceId(for: "2", createIfMissing: true))
+        let low = fixture.controller.scratchpadMoveArea(for: first, on: fixture.monitor, outerGaps: true)
+        let full = fixture.controller.scratchpadMoveArea(for: second, on: fixture.monitor, outerGaps: true)
+        XCTAssertLessThan(low.height, full.height)
+        let size = CGSize(width: 500, height: (low.height / 2).rounded())
+        let token = addMember(id: 73_351, frame: CGRect(origin: low.origin, size: size), to: fixture)
+        if fixture.manager.workspace(for: token) != first { fixture.controller.reassignManagedWindow(token, to: first) }
+        XCTAssertNil(fixture.controller.scratchpadFit.shares[token])
+
+        for (workspace, area) in [(second, full), (first, low)] {
+            let entry = try XCTUnwrap(fixture.manager.entry(for: token))
+            _ = fixture.controller.revealScratchpadMembers([entry], in: 1, on: workspace, monitor: fixture.monitor)
+            XCTAssertEqual(
+                fixture.manager.floatingState(for: token)?.lastFrame.size,
+                ScratchpadPlacement.fittedSize(ScratchpadPlacement.share(of: size, in: low), in: area)
+            )
+        }
+    }
+
     func testAFrameOutsideTheAreaLeavesTheRememberedShareAlone() throws {
         let fixture = try makeFixture()
         fixture.controller.settings.scratchpadAutoMove = true

@@ -37,6 +37,7 @@ final class AXEventHandler {
     private var windowCloseFocusRecoveryContext: WindowCloseFocusRecoveryContext?
     private var recentMouseFocusIntent: RecentMouseFocusIntent?
     var recentUnmanagedPointerClickExpiresAt: Date?
+    var hiddenScratchpadFallback = HiddenScratchpadFallback()
     private var diagnostics = AXEventDiagnostics()
     private var nextManagedReplacementEventSequence: UInt64 = 0
     var visibleWindowInfoProvider: () -> [WindowServerInfo]

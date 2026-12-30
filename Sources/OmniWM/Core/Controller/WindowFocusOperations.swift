@@ -8,6 +8,7 @@ import OmniWMIPC
 @MainActor
 struct WindowFocusOperations {
     let activateApp: (pid_t) -> Void
+    let takeKeyboard: () -> Void
     let focusSpecificWindow: (pid_t, UInt32, AXUIElement) -> Void
     let submitFocusSpecificWindow: (pid_t, UInt32, AXUIElement) -> Void
     let afterSubmittedFocus: (@escaping @MainActor () -> Void) -> Void
@@ -21,6 +22,7 @@ struct WindowFocusOperations {
 
     init(
         activateApp: @escaping (pid_t) -> Void,
+        takeKeyboard: @escaping () -> Void = {},
         focusSpecificWindow: @escaping (pid_t, UInt32, AXUIElement) -> Void,
         submitFocusSpecificWindow: ((pid_t, UInt32, AXUIElement) -> Void)? = nil,
         afterSubmittedFocus: ((@escaping @MainActor () -> Void) -> Void)? = nil,
@@ -44,6 +46,7 @@ struct WindowFocusOperations {
         }
     ) {
         self.activateApp = activateApp
+        self.takeKeyboard = takeKeyboard
         self.focusSpecificWindow = focusSpecificWindow
         self.submitFocusSpecificWindow = submitFocusSpecificWindow ?? focusSpecificWindow
         self.afterSubmittedFocus = afterSubmittedFocus ?? { $0() }
@@ -64,6 +67,10 @@ struct WindowFocusOperations {
                     runningApp.activate(options: [])
                 }
             }
+        },
+        takeKeyboard: {
+            WindowFocusDispatcher.shared.drain()
+            frontOwnProcess()
         },
         focusSpecificWindow: { pid, windowId, _ in
             WindowFocusDispatcher.shared.drain()

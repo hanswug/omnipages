@@ -50,6 +50,7 @@ extension AXEventHandler {
             focusRecovery: focusRecovery,
             controller: controller
         )
+        releaseKeyboardAfterAppQuit(affecting: affectedWorkspaces)
         invalidateTerminatedApplication(
             pid: pid,
             dependentTargetPIDs: dependentTargetPIDs,

@@ -9,12 +9,14 @@ struct WorkspaceBarDataSource {
     private let workspaceManager: WorkspaceManager
     private let windowProjector: WorkspaceBarWindowProjector
     private let settings: SettingsStore
+    private let sizingGeometry: ((WorkspaceDescriptor.ID) -> NiriSizingGeometry?)?
 
     init(
         workspaceManager: WorkspaceManager,
         appInfoCache: AppInfoCache,
         iconResolver: WorkspaceBarIconResolver,
-        settings: SettingsStore
+        settings: SettingsStore,
+        sizingGeometry: ((WorkspaceDescriptor.ID) -> NiriSizingGeometry?)? = nil
     ) {
         self.workspaceManager = workspaceManager
         self.windowProjector = WorkspaceBarWindowProjector(
@@ -23,6 +25,7 @@ struct WorkspaceBarDataSource {
             iconResolver: iconResolver
         )
         self.settings = settings
+        self.sizingGeometry = sizingGeometry
     }
 
     private struct WorkspaceSnapshot {
@@ -85,6 +88,14 @@ struct WorkspaceBarDataSource {
         }
     }
 
+    private struct WorkspaceWindows {
+        let tiled: [WorkspaceBarWindowItem]
+        let floating: [WorkspaceBarWindowItem]
+        let activePage: Int?
+
+        static let empty = WorkspaceWindows(tiled: [], floating: [], activePage: nil)
+    }
+
     private func workspaceItem(
         _ snapshot: WorkspaceSnapshot,
         options: WorkspaceBarProjectionOptions,
@@ -94,14 +105,15 @@ struct WorkspaceBarDataSource {
     ) -> WorkspaceBarItem {
         let windows = snapshot.hasBarOccupancy
             ? windowItems(snapshot, options: options, focusedToken: focusedToken, hiddenAppPIDs: hiddenAppPIDs)
-            : (tiled: [], floating: [])
+            : .empty
         return WorkspaceBarItem(
             id: snapshot.workspace.id,
             name: settings.workspaces.displayName(for: snapshot.workspace.name),
             rawName: snapshot.workspace.name,
             isFocused: snapshot.workspace.id == activeWorkspaceId,
             tiledWindows: windows.tiled,
-            floatingWindows: windows.floating
+            floatingWindows: windows.floating,
+            activePage: windows.activePage
         )
     }
 
@@ -110,7 +122,7 @@ struct WorkspaceBarDataSource {
         options: WorkspaceBarProjectionOptions,
         focusedToken: WindowToken?,
         hiddenAppPIDs: Set<pid_t>
-    ) -> (tiled: [WorkspaceBarWindowItem], floating: [WorkspaceBarWindowItem]) {
+    ) -> WorkspaceWindows {
         let workspaceId = snapshot.workspace.id
         let topology = workspaceManager.layoutTopology(for: workspaceId)
         let grouping: WorkspaceBarWindowProjector.Grouping = options.deduplicateAppIcons
@@ -118,22 +130,56 @@ struct WorkspaceBarDataSource {
         let entries = snapshot.entries
         var columns: [Int: WorkspaceBarColumnMembership] = [:]
         let tiled: [Int]
-        if options.layoutWindowTargets, topology.hasColumns, let engine = workspaceManager.niriEngine {
+        var activePage: Int?
+        let includesPages = !options.deduplicateAppIcons
+        let needsColumns = options.layoutWindowTargets || includesPages
+        if needsColumns, topology.hasColumns, let engine = workspaceManager.niriEngine {
             let layoutColumns = engine.columns(in: workspaceId)
-            tiled = WorkspaceEntryOrdering.orderedIndices(
-                snapshot.tiled, in: entries, topology: topology, visitsGroups: true
-            ) { offset, members in
-                let column = layoutColumns[offset]
-                let activeTab: WindowToken? = if column.isTabbed, let active = column.activeWindow {
-                    engine.isExcludedFromProjection(active.token, in: workspaceId)
-                        ? engine.projectedActiveWindow(in: column, workspaceId: workspaceId)?.token : active.token
-                } else {
-                    nil
+            let pageCut: NiriWorkspacePageCut? = includesPages
+                ? sizingGeometry?(workspaceId).map { geometry in
+                    engine.workspacePageCut(
+                        in: workspaceId,
+                        state: workspaceManager.niriViewportState(for: workspaceId),
+                        geometry: geometry
+                    )
                 }
-                for index in members {
-                    columns[index] = WorkspaceBarColumnMembership(
-                        index: offset + 1,
-                        isActiveTab: activeTab == entries[index].token
+                : nil
+            let pageByColumnId = pageCut?.pageByColumnId() ?? [:]
+            activePage = pageCut?.activePage
+            if options.deduplicateAppIcons {
+                let context = ColumnAssignmentContext(
+                    entries: entries,
+                    workspaceId: workspaceId,
+                    engine: engine,
+                    skipHidden: false,
+                    hiddenAppPIDs: hiddenAppPIDs
+                )
+                // Keep visitsGroups: true when deduplicating with layoutWindowTargets so
+                // single-window columns still merge by app.
+                tiled = WorkspaceEntryOrdering.orderedIndices(
+                    snapshot.tiled, in: entries, topology: topology, visitsGroups: true
+                ) { offset, members in
+                    context.assign(members, offset: offset, column: layoutColumns[offset], page: nil, into: &columns)
+                }
+            } else {
+                let context = ColumnAssignmentContext(
+                    entries: entries,
+                    workspaceId: workspaceId,
+                    engine: engine,
+                    skipHidden: !options.layoutWindowTargets,
+                    hiddenAppPIDs: hiddenAppPIDs
+                )
+                tiled = WorkspaceEntryOrdering.orderedIndices(snapshot.tiled, in: entries, topology: topology)
+                var indexByToken: [WindowToken: Int] = [:]
+                indexByToken.reserveCapacity(tiled.count)
+                for index in tiled {
+                    indexByToken[entries[index].token] = index
+                }
+                for (offset, column) in layoutColumns.enumerated() {
+                    let members = column.windowNodes.compactMap { indexByToken[$0.token] }
+                    guard !members.isEmpty else { continue }
+                    context.assign(
+                        members, offset: offset, column: column, page: pageByColumnId[column.id], into: &columns
                     )
                 }
             }
@@ -151,7 +197,46 @@ struct WorkspaceBarDataSource {
                 columns: columns
             )
         }
-        return (items(tiled, columns: columns), items(floating))
+        return WorkspaceWindows(
+            tiled: items(tiled, columns: columns),
+            floating: items(floating),
+            activePage: activePage
+        )
+    }
+
+    private struct ColumnAssignmentContext {
+        let entries: [WindowState]
+        let workspaceId: WorkspaceDescriptor.ID
+        let engine: NiriLayoutEngine
+        let skipHidden: Bool
+        let hiddenAppPIDs: Set<pid_t>
+
+        func assign(
+            _ members: some Sequence<Int>,
+            offset: Int,
+            column: NiriContainer,
+            page: Int?,
+            into columns: inout [Int: WorkspaceBarColumnMembership]
+        ) {
+            let activeTab: WindowToken? = if column.isTabbed, let active = column.activeWindow {
+                engine.isExcludedFromProjection(active.token, in: workspaceId)
+                    ? engine.projectedActiveWindow(in: column, workspaceId: workspaceId)?.token : active.token
+            } else {
+                nil
+            }
+            for index in members {
+                // Hidden apps move to the end when layoutWindowTargets is off; leaving
+                // column nil keeps order and avoids stray page lines.
+                if skipHidden, hiddenAppPIDs.contains(entries[index].pid) {
+                    continue
+                }
+                columns[index] = WorkspaceBarColumnMembership(
+                    index: offset + 1,
+                    isActiveTab: activeTab == entries[index].token,
+                    page: page
+                )
+            }
+        }
     }
 
     private func workspaceSnapshot(

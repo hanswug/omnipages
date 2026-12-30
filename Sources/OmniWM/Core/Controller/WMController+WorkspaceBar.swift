@@ -199,7 +199,10 @@ extension WMController {
             workspaceManager: workspaceManager,
             appInfoCache: appInfoCache,
             iconResolver: workspaceBarIconResolver,
-            settings: settings
+            settings: settings,
+            sizingGeometry: { [weak self] workspaceId in
+                self?.hudSizingGeometry(in: workspaceId)
+            }
         ).workspaceBarProjection(
             for: monitor,
             options: options,
@@ -247,7 +250,7 @@ extension WMController {
     func publishWorkspaceBarDataChanges(
         from previous: borrowing [DesiredBarSurface], to desired: borrowing [DesiredBarSurface]
     ) {
-        guard desired != previous else { return }
+        guard Self.barsDifferForIPC(previous, desired) else { return }
         publishWorkspaceDataChanges(Self.workspaceBarDataChannels)
     }
 
@@ -278,11 +281,30 @@ extension WMController {
         from previous: DesiredSurfaceScene,
         to desired: DesiredSurfaceScene
     ) -> [IPCSubscriptionChannel] {
-        if desired.bars != previous.bars {
+        if barsDifferForIPC(previous.bars, desired.bars) {
             return workspaceBarDataChannels
         }
         guard !previous.niriColumns.isEmpty || !desired.niriColumns.isEmpty else { return [] }
         return niriColumnDataChannels(from: previous.niriColumns, to: desired.niriColumns)
+    }
+
+    private static func barsDifferForIPC(
+        _ previous: borrowing [DesiredBarSurface],
+        _ desired: borrowing [DesiredBarSurface]
+    ) -> Bool {
+        guard previous.count == desired.count else { return true }
+        for index in previous.indices {
+            let lhs = previous[index]
+            let rhs = desired[index]
+            if lhs.monitor != rhs.monitor
+                || lhs.visible != rhs.visible
+                || lhs.retainWhileHidden != rhs.retainWhileHidden
+                || lhs.snapshot.withoutPageInfo() != rhs.snapshot.withoutPageInfo()
+            {
+                return true
+            }
+        }
+        return false
     }
 
     private static func niriColumnDataChannels(

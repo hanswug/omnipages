@@ -62,20 +62,21 @@ struct BarMetrics: Equatable, Sendable {
         self.scale = scale
         self.barHeight = clampedHeight
         self.itemHeight = (28 * scale).rounded()
-        self.itemSpacing = (3 * scale).rounded()
-        self.pillRadius = (6 * scale).rounded()
         let isTighter = fitMode >= .tighter
+        let isBarest = fitMode == .barestFocusedWorkspace
+        self.itemSpacing = ((isBarest ? 2 : 3) * scale).rounded()
+        self.pillRadius = (6 * scale).rounded()
         self.iconSlot = ((isTighter ? 19 : 22) * scale).rounded()
         self.iconSize = (18 * scale).rounded()
         self.innerSpacing = ((isTighter ? 1 : 3) * scale).rounded()
-        self.pillEdges = ((isTighter ? 3 : 4) * scale).rounded()
+        self.pillEdges = ((isBarest ? 2 : isTighter ? 3 : 4) * scale).rounded()
         self.fitMode = fitMode
         // The air of the bar this one replaces, measured on a picture of it.
-        sectionSpacing = ((isTighter ? 4 : 10) * scale).rounded()
+        sectionSpacing = ((isBarest ? 2 : isTighter ? 4 : 10) * scale).rounded()
         leadingPadding = (2 * scale).rounded()
         trailingPadding = (4 * scale).rounded()
-        pillPad = ((isTighter ? 4 : 8) * scale).rounded()
-        separatorGap = ((isTighter ? 2 : 5) * scale).rounded()
+        pillPad = ((isBarest ? 3 : isTighter ? 4 : 8) * scale).rounded()
+        separatorGap = ((isBarest ? 1 : isTighter ? 2 : 5) * scale).rounded()
     }
 }
 
@@ -103,6 +104,16 @@ struct BarPalette: Equatable, Sendable {
 enum BarDrawing {
     nonisolated static func nsColor(_ color: SettingsColor) -> NSColor {
         NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+    }
+
+    static func backingScale(for view: NSView) -> CGFloat {
+        if let cgContext = NSGraphicsContext.current?.cgContext {
+            let device = abs(cgContext.convertToDeviceSpace(CGSize(width: 1, height: 1)).width)
+            if device >= 1 {
+                return device.rounded()
+            }
+        }
+        return max(1, view.window?.backingScaleFactor ?? 1)
     }
 
     static func symbol(

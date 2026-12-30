@@ -139,75 +139,183 @@ final class BarShotsTests: XCTestCase {
 
     private func scenes() -> [(String, BarContent, CGFloat)] {
         let wide: CGFloat = 1500
-        let three = [window(1, "Safari"), window(2, "Terminal", focused: true), window(3, "Notes")]
-        func columns(
-            _ pages: [Range<Int>], focused: Int, vc: Int, _ landing: BarPageMap.Landing
-        ) -> BarPageMap {
-            .columns(.init(pages: pages, focused: focused, visibleCount: vc, landing: landing))
+        let apps = ["Safari", "Terminal", "Notes", "Calendar", "Finder", "Mail", "Preview", "Music"]
+
+        func pages(count: Int, vc: Int) -> [Range<Int>] {
+            guard count > 0 else { return [] }
+            return stride(from: 0, to: count, by: max(1, vc)).map { start in
+                start ..< min(count, start + max(1, vc))
+            }
         }
-        let normal = columns([0 ..< 2, 2 ..< 3], focused: 1, vc: 2, .newColumn(at: 2))
-        let base = content(workspaces: usual(three), map: normal)
-        var secure = base
-        secure.snapshot = snapshot(usual(three), secure: true)
-        var light = content(workspaces: usual(three, floating: [window(9, "Calculator")]), map: normal)
-        light.textColor = SettingsColor(red: 0, green: 0, blue: 0, alpha: 1)
-        let mixed = [
-            window(1, "Safari", count: 3),
-            window(2, "Terminal", focused: true),
-            window(3, "Notes", hidden: 1),
-            window(4, "Calendar", count: 2, hidden: 1)
+
+        func pagedWindows(
+            count: Int,
+            vc: Int,
+            focused: Int?,
+            idOffset: Int = 0
+        ) -> [WorkspaceBarWindowItem] {
+            (0 ..< count).map { index in
+                window(
+                    idOffset + index + 1,
+                    apps[index % apps.count],
+                    focused: focused == index,
+                    column: .init(index: index + 1, isActiveTab: false, page: index / max(1, vc))
+                )
+            }
+        }
+
+        func columnsMap(
+            count: Int,
+            vc: Int,
+            focused: Int?,
+            landing: BarPageMap.Landing
+        ) -> BarPageMap {
+            .columns(.init(
+                pages: pages(count: count, vc: vc),
+                focused: focused,
+                visibleCount: vc,
+                landing: landing
+            ))
+        }
+
+        let tabbedColumnWindows = [
+            window(1, "Safari", column: .init(index: 1, isActiveTab: false, page: 0)),
+            window(2, "Terminal", focused: true, column: .init(index: 2, isActiveTab: true, page: 0)),
+            window(3, "Notes", column: .init(index: 2, isActiveTab: false, page: 0)),
+            window(4, "Calendar", column: .init(index: 2, isActiveTab: false, page: 0)),
+            window(5, "Finder", column: .init(index: 3, isActiveTab: false, page: 1))
         ]
-        let many = (1 ... 12).map { window($0, ["Safari", "Terminal", "Notes", "Calendar"][$0 % 4], focused: $0 == 2) }
-        let tiles = BarPageMap.tiles(.split(
-            isSideBySide: true, firstShare: 0.5,
-            first: .window(isFocused: false, landing: nil),
-            second: .split(
-                isSideBySide: false, firstShare: 0.5,
-                first: .window(isFocused: false, landing: nil),
-                second: .window(isFocused: true, landing: .right)
-            )
+        let tabbedColumnMap = BarPageMap.columns(.init(
+            pages: [0 ..< 2, 2 ..< 3],
+            focused: 1,
+            visibleCount: 2,
+            landing: .joins(column: 1, .tabbed)
         ))
+
+        let twoWorkspaces = [
+            item("1", pagedWindows(count: 5, vc: 2, focused: 1), focused: true),
+            item("2", pagedWindows(count: 4, vc: 2, focused: nil, idOffset: 20)),
+            item("3", []),
+            item("4", [])
+        ]
+
+        let deduped = [
+            window(1, "Safari", count: 3),
+            window(2, "Terminal", focused: true, count: 2),
+            window(3, "Notes"),
+            window(4, "Calendar", count: 2)
+        ]
+
+        let treeWindows = [
+            window(1, "Safari"),
+            window(2, "Terminal", focused: true),
+            window(3, "Notes")
+        ]
+
+        var light = content(
+            workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2), floating: [window(90, "Calculator")]),
+            map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .tabbed))
+        )
+        light.textColor = SettingsColor(red: 0, green: 0, blue: 0, alpha: 1)
+
         return [
-            ("normal", base, wide),
-            ("vc1", content(workspaces: usual(three), map: columns(
-                [0 ..< 1, 1 ..< 2, 2 ..< 3], focused: 1, vc: 1, .newColumn(at: 3)
-            )), wide),
-            ("vc3", content(workspaces: usual(three), map: columns(
-                [0 ..< 3], focused: 1, vc: 3, .newColumn(at: 2)
-            )), wide),
-            ("vc5", content(workspaces: usual(three), map: columns(
-                [0 ..< 5], focused: 2, vc: 5, .newColumn(at: 3)
-            )), wide),
-            ("tabbed", content(workspaces: usual(three), map: columns(
-                [0 ..< 3], focused: 1, vc: 3, .joins(column: 1, .tabbed)
-            )), wide),
-            ("stacked", content(workspaces: usual(three), map: columns(
-                [0 ..< 3], focused: 1, vc: 3, .joins(column: 1, .stacked)
-            )), wide),
-            ("pages", content(workspaces: usual(three), map: columns(
-                [0 ..< 2, 2 ..< 4, 4 ..< 6, 6 ..< 7], focused: 3, vc: 2, .newColumn(at: 7)
-            )), wide),
-            ("dwindle", content(workspaces: usual(three), map: tiles, layout: .dwindle), wide),
-            ("hidden-and-several", content(
-                workspaces: usual(mixed, floating: [window(9, "Calculator")]), map: normal
+            ("empty", content(
+                workspaces: usual([]),
+                map: columnsMap(count: 0, vc: 2, focused: nil, landing: .newColumn(at: 0))
             ), wide),
-            ("secure-input", secure, wide),
+            ("one-vc1", content(
+                workspaces: usual(pagedWindows(count: 1, vc: 1, focused: 0)),
+                map: columnsMap(count: 1, vc: 1, focused: 0, landing: .newColumn(at: 1))
+            ), wide),
+            ("two-vc3", content(
+                workspaces: usual(pagedWindows(count: 2, vc: 3, focused: 1)),
+                map: columnsMap(count: 2, vc: 3, focused: 1, landing: .newColumn(at: 2))
+            ), wide),
+            ("five-last", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 1)),
+                map: columnsMap(count: 5, vc: 2, focused: 1, landing: .newColumn(at: 5))
+            ), wide),
+            ("five-first", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 3)),
+                map: columnsMap(count: 5, vc: 2, focused: 3, landing: .newColumn(at: 0))
+            ), wide),
+            ("five-left", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .newColumn(at: 2))
+            ), wide),
+            ("five-right", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .newColumn(at: 3))
+            ), wide),
+            ("five-tab", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .tabbed))
+            ), wide),
+            ("five-stack", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 2)),
+                map: columnsMap(count: 5, vc: 2, focused: 2, landing: .joins(column: 2, .stacked))
+            ), wide),
+            ("joins-other-tab", content(
+                workspaces: usual(pagedWindows(count: 5, vc: 2, focused: 1)),
+                map: columnsMap(count: 5, vc: 2, focused: 1, landing: .joins(column: 4, .tabbed))
+            ), wide),
+            ("tabs-in-a-column", content(
+                workspaces: usual(tabbedColumnWindows),
+                map: tabbedColumnMap
+            ), wide),
+            ("seven-vc5", content(
+                workspaces: usual(pagedWindows(count: 7, vc: 5, focused: 2)),
+                map: columnsMap(count: 7, vc: 5, focused: 2, landing: .newColumn(at: 3))
+            ), wide),
+            ("four-vc1", content(
+                workspaces: usual(pagedWindows(count: 4, vc: 1, focused: 1)),
+                map: columnsMap(count: 4, vc: 1, focused: 1, landing: .newColumn(at: 2))
+            ), wide),
+            ("twelve-vc3", content(
+                workspaces: usual(pagedWindows(count: 12, vc: 3, focused: 4)),
+                map: columnsMap(count: 12, vc: 3, focused: 4, landing: .newColumn(at: 5))
+            ), wide),
+            ("two-workspaces", content(
+                workspaces: twoWorkspaces,
+                map: columnsMap(count: 5, vc: 2, focused: 1, landing: .newColumn(at: 2))
+            ), wide),
+            ("one-icon-per-app", content(
+                workspaces: usual(deduped),
+                map: columnsMap(count: 4, vc: 2, focused: 1, landing: .newColumn(at: 2))
+            ), wide),
+            ("tree-right", content(
+                workspaces: usual(treeWindows),
+                map: .tiles(.init(windowCount: 3, hasFocused: true, landing: .right)),
+                layout: .dwindle
+            ), wide),
+            ("tree-below", content(
+                workspaces: usual(treeWindows),
+                map: .tiles(.init(windowCount: 3, hasFocused: true, landing: .bottom)),
+                layout: .dwindle
+            ), wide),
             ("light-colour", light, wide),
-            ("narrow-very", content(workspaces: [item("1", many, focused: true)], map: normal), 360),
-            ("narrow-many", content(workspaces: [
-                item("1", many, focused: true), item("2", many), item("3", [window(30, "Notes")]), item("4", [])
-            ], map: normal), 560)
+            ("narrow", content(
+                workspaces: [
+                    item("1", pagedWindows(count: 12, vc: 3, focused: 4), focused: true),
+                    item("2", pagedWindows(count: 6, vc: 2, focused: nil, idOffset: 30))
+                ],
+                map: columnsMap(count: 12, vc: 3, focused: 4, landing: .newColumn(at: 5))
+            ), 360)
         ]
     }
 
     private func content(
         workspaces: [WorkspaceBarItem], map: BarPageMap, layout: ActiveLayoutKind = .niri
     ) -> BarContent {
-        BarContent(
+        let vc: Int = switch map {
+        case let .columns(columns): columns.visibleCount
+        case .tiles: 2
+        }
+        return BarContent(
             snapshot: snapshot(workspaces),
             status: BarStatus(
                 layout: layout, padding: "Wide 1", paddings: ["Wide 1"],
-                newWindows: layout == .niri ? NewWindowRule(place: .focused) : nil, visibleContainers: 2
+                newWindows: layout == .niri ? NewWindowRule(place: .focused) : nil, visibleContainers: vc
             ),
             map: map
         )
@@ -241,12 +349,18 @@ final class BarShotsTests: XCTestCase {
     }
 
     private func window(
-        _ id: Int, _ app: String, focused: Bool = false, count: Int = 1, hidden: Int = 0
+        _ id: Int,
+        _ app: String,
+        focused: Bool = false,
+        count: Int = 1,
+        hidden: Int = 0,
+        column: WorkspaceBarColumnMembership? = nil
     ) -> WorkspaceBarWindowItem {
         let token = WindowToken(pid: pid_t(id), windowId: id)
         return WorkspaceBarWindowItem(
             id: token, handle: WindowHandle(id: token), windowId: id, appName: app, bundleId: nil,
-            icon: icon(app), isFocused: focused, windowCount: count, hiddenWindowCount: hidden, allWindows: []
+            icon: icon(app), isFocused: focused, windowCount: count, hiddenWindowCount: hidden, allWindows: [],
+            column: column
         )
     }
 

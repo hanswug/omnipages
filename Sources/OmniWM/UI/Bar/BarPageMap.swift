@@ -31,13 +31,12 @@ enum BarPageMap: Equatable {
         case bottom
     }
 
-    indirect enum Tile: Equatable {
-        // `landing` is the half of this tile the next window takes.
-        case window(isFocused: Bool, landing: Side?)
-        // `first` is the left or the bottom one, and gets `firstShare` of the length.
-        case split(isSideBySide: Bool, firstShare: CGFloat, first: Tile, second: Tile)
+    struct Tiles: Equatable {
+        var windowCount: Int
+        var hasFocused: Bool
+        var landing: Side?
     }
 
     case columns(Columns)
-    case tiles(Tile?)
+    case tiles(Tiles)
 }

@@ -1,200 +1,342 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
+import AppKit
 import CoreGraphics
 @testable import OmniWM
 import XCTest
 
 final class BarPageMapShapesTests: XCTestCase {
-    func testEmptyWorkspaceShowsOnlyLandingBar() {
+    func testEmptyWorkspaceShowsFullWidthLandingBlock() {
         let map = BarPageMap.columns(.init(pages: [], focused: nil, visibleCount: 2, landing: .newColumn(at: 0)))
         let result = BarPageMapShapes.make(map)
 
         assertValid(result)
-        XCTAssertEqual(result.size, CGSize(width: 2, height: 32))
         XCTAssertEqual(result.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 2, height: 16), role: .landing)
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .landing)
         ])
     }
 
-    func testFiveColumnsOnSinglePageWithLandingBeforeFocused() {
-        let map = BarPageMap.columns(.init(
-            pages: [0 ..< 5],
-            focused: 2,
-            visibleCount: 5,
+    func testNewColumnDirectlyBesideFocused() {
+        let right = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 3],
+            focused: 1,
+            visibleCount: 3,
             landing: .newColumn(at: 2)
-        ))
-        let result = BarPageMapShapes.make(map)
+        )))
+        assertValid(right)
+        XCTAssertEqual(right.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .here),
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .landing)
+        ])
 
-        assertValid(result)
-        let columns = result.shapes.filter { $0.role == .here || $0.role == .onPage }
-        XCTAssertEqual(columns.count, 5)
-        XCTAssertEqual(columns[2].role, .here)
-
-        let landing = result.shapes.first { $0.role == .landing }
-        XCTAssertEqual(landing?.rect.size, CGSize(width: 2, height: 16))
-        XCTAssertEqual(landing?.rect.minX, columns[1].rect.maxX + 2)
-        XCTAssertEqual(columns[2].rect.minX, (landing?.rect.minX ?? 0) + 4)
+        let left = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 3],
+            focused: 1,
+            visibleCount: 3,
+            landing: .newColumn(at: 1)
+        )))
+        assertValid(left)
+        XCTAssertEqual(left.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .landing),
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .here)
+        ])
     }
 
-    func testNewColumnAfterLastOnLastPageStandsAfterLastColumn() {
-        let map = BarPageMap.columns(.init(
-            pages: [0 ..< 2, 2 ..< 4],
-            focused: 3,
+    func testNewColumnFurtherAwayShowsBarsAndTwoDots() {
+        let farRight = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 2, 2 ..< 4, 4 ..< 5],
+            focused: 1,
             visibleCount: 2,
-            landing: .newColumn(at: 4)
-        ))
-        let result = BarPageMapShapes.make(map)
+            landing: .newColumn(at: 5)
+        )))
+        assertValid(farRight)
+        XCTAssertEqual(farRight.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 7, height: 16), role: .here),
+            .init(rect: CGRect(x: 8, y: 15, width: 2, height: 2), role: .muted),
+            .init(rect: CGRect(x: 12, y: 15, width: 2, height: 2), role: .muted),
+            .init(rect: CGRect(x: 15, y: 8, width: 7, height: 16), role: .landing)
+        ])
 
-        assertValid(result)
-        let stubs = result.shapes.filter { $0.role == .stub }
-        XCTAssertEqual(stubs.count, 1)
-        XCTAssertEqual(stubs[0].rect, CGRect(x: 0, y: 11, width: 2, height: 10))
-
-        let landing = result.shapes.first { $0.role == .landing }
-        XCTAssertEqual(landing?.rect.maxX, result.size.width)
-        XCTAssertEqual(landing?.rect.width, 2)
-    }
-
-    func testNewColumnOnEarlierAndLaterPagesUsesOuterStubEdges() {
-        let earlier = BarPageMapShapes.make(.columns(.init(
-            pages: [0 ..< 2, 2 ..< 4, 4 ..< 6],
-            focused: 2,
+        let farLeft = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 2, 2 ..< 4, 4 ..< 5],
+            focused: 3,
             visibleCount: 2,
             landing: .newColumn(at: 0)
         )))
-        assertValid(earlier)
-        let earlierLanding = earlier.shapes.first { $0.role == .landing }
-        let earlierFirstStub = earlier.shapes.first { $0.role == .stub }
-        XCTAssertEqual(earlierLanding?.rect.minX, 0)
-        XCTAssertEqual(earlierFirstStub?.rect.minX, 4)
-
-        let later = BarPageMapShapes.make(.columns(.init(
-            pages: [0 ..< 2, 2 ..< 4, 4 ..< 6],
-            focused: 2,
-            visibleCount: 2,
-            landing: .newColumn(at: 6)
-        )))
-        assertValid(later)
-        let laterLanding = later.shapes.first { $0.role == .landing }
-        let laterLastStub = later.shapes.last { $0.role == .stub }
-        XCTAssertEqual(laterLanding?.rect.maxX, later.size.width)
-        XCTAssertEqual(laterLanding?.rect.minX, (laterLastStub?.rect.minX ?? 0) + 4)
+        assertValid(farLeft)
+        XCTAssertEqual(farLeft.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 7, height: 16), role: .landing),
+            .init(rect: CGRect(x: 8, y: 15, width: 2, height: 2), role: .muted),
+            .init(rect: CGRect(x: 12, y: 15, width: 2, height: 2), role: .muted),
+            .init(rect: CGRect(x: 15, y: 8, width: 7, height: 16), role: .here)
+        ])
     }
 
-    func testStackedAndTabbedJoinsOnDrawnPage() {
+    func testJoinsFocusedColumnAsTabDrawsFolder() {
+        let tabbed = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 3],
+            focused: 1,
+            visibleCount: 3,
+            landing: .joins(column: 1, .tabbed)
+        )))
+        assertValid(tabbed)
+        XCTAssertEqual(tabbed.shapes, [
+            .init(rect: CGRect(x: 0, y: 20, width: 10.25, height: 4), role: .join),
+            .init(rect: CGRect(x: 11.75, y: 20, width: 10.25, height: 4), role: .landing),
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 11), role: .join)
+        ])
+    }
+
+    func testJoinsFocusedColumnStackedDrawsTwoHalvesWithBlueBelow() {
         let stacked = BarPageMapShapes.make(.columns(.init(
-            pages: [0 ..< 2],
-            focused: 0,
-            visibleCount: 2,
+            pages: [0 ..< 3],
+            focused: 1,
+            visibleCount: 3,
             landing: .joins(column: 1, .stacked)
         )))
         assertValid(stacked)
-        XCTAssertTrue(stacked.shapes.contains(.init(rect: CGRect(x: 9, y: 8, width: 7, height: 6), role: .landing)))
-        XCTAssertTrue(stacked.shapes.contains(.init(rect: CGRect(x: 9, y: 14, width: 7, height: 1), role: .cut)))
-
-        let tabbed = BarPageMapShapes.make(.columns(.init(
-            pages: [0 ..< 2],
-            focused: 0,
-            visibleCount: 2,
-            landing: .joins(column: 0, .tabbed)
-        )))
-        assertValid(tabbed)
-        XCTAssertTrue(tabbed.shapes.contains(.init(rect: CGRect(x: 0, y: 21, width: 7, height: 3), role: .landing)))
-        XCTAssertTrue(tabbed.shapes.contains(.init(rect: CGRect(x: 0, y: 20, width: 7, height: 1), role: .cut)))
+        XCTAssertEqual(stacked.shapes, [
+            .init(rect: CGRect(x: 0, y: 17, width: 22, height: 7), role: .join),
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 7), role: .landing)
+        ])
     }
 
-    func testDwindleEmptyTreeAndSplitsAndLandingSides() {
-        let empty = BarPageMapShapes.make(.tiles(nil))
-        assertValid(empty)
-        XCTAssertEqual(empty.size, CGSize(width: 28, height: 32))
-        XCTAssertEqual(empty.shapes, [
-            .init(rect: CGRect(x: 0, y: 8, width: 28, height: 16), role: .landing)
+    func testJoinsOtherColumnShowsHereBarDotAndMutedTarget() {
+        let rightTab = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 3],
+            focused: 0,
+            visibleCount: 3,
+            landing: .joins(column: 2, .tabbed)
+        )))
+        assertValid(rightTab)
+        XCTAssertEqual(rightTab.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 5, height: 16), role: .here),
+            .init(rect: CGRect(x: 6.5, y: 15, width: 2, height: 2), role: .muted),
+            .init(rect: CGRect(x: 10, y: 20, width: 5.25, height: 4), role: .muted),
+            .init(rect: CGRect(x: 16.75, y: 20, width: 5.25, height: 4), role: .landing),
+            .init(rect: CGRect(x: 10, y: 8, width: 12, height: 11), role: .muted)
         ])
 
-        for side in [BarPageMap.Side.left, .right, .top, .bottom] {
-            let tree = BarPageMap.Tile.split(
-                isSideBySide: true,
-                firstShare: 0.5,
-                first: .window(isFocused: false, landing: nil),
-                second: .split(
-                    isSideBySide: false,
-                    firstShare: 0.5,
-                    first: .window(isFocused: true, landing: side),
-                    second: .window(isFocused: false, landing: nil)
-                )
+        let leftStack = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 3],
+            focused: 2,
+            visibleCount: 3,
+            landing: .joins(column: 0, .stacked)
+        )))
+        assertValid(leftStack)
+        XCTAssertEqual(leftStack.shapes, [
+            .init(rect: CGRect(x: 0, y: 17, width: 12, height: 7), role: .muted),
+            .init(rect: CGRect(x: 0, y: 8, width: 12, height: 7), role: .landing),
+            .init(rect: CGRect(x: 13.5, y: 15, width: 2, height: 2), role: .muted),
+            .init(rect: CGRect(x: 17, y: 8, width: 5, height: 16), role: .here)
+        ])
+    }
+
+    func testDwindleEmptySingleAndAllLandingSides() {
+        let empty = BarPageMapShapes.make(.tiles(.init(windowCount: 0, hasFocused: false, landing: nil)))
+        assertValid(empty)
+        XCTAssertEqual(empty.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .landing)
+        ])
+
+        let noLanding = BarPageMapShapes.make(.tiles(.init(windowCount: 1, hasFocused: true, landing: nil)))
+        assertValid(noLanding)
+        XCTAssertEqual(noLanding.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .here)
+        ])
+
+        let right = BarPageMapShapes.make(.tiles(.init(windowCount: 2, hasFocused: true, landing: .right)))
+        assertValid(right)
+        XCTAssertEqual(right.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .here),
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .landing)
+        ])
+
+        let left = BarPageMapShapes.make(.tiles(.init(windowCount: 2, hasFocused: true, landing: .left)))
+        assertValid(left)
+        XCTAssertEqual(left.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .landing),
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .here)
+        ])
+
+        let bottom = BarPageMapShapes.make(.tiles(.init(windowCount: 2, hasFocused: true, landing: .bottom)))
+        assertValid(bottom)
+        XCTAssertEqual(bottom.shapes, [
+            .init(rect: CGRect(x: 0, y: 17, width: 22, height: 7), role: .here),
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 7), role: .landing)
+        ])
+
+        let top = BarPageMapShapes.make(.tiles(.init(windowCount: 2, hasFocused: true, landing: .top)))
+        assertValid(top)
+        XCTAssertEqual(top.shapes, [
+            .init(rect: CGRect(x: 0, y: 17, width: 22, height: 7), role: .landing),
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 7), role: .here)
+        ])
+    }
+
+    func testNothingFocusedAndNoLandingFallbacks() {
+        let noLanding = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 2], focused: 0, visibleCount: 2, landing: nil
+        )))
+        assertValid(noLanding)
+        XCTAssertEqual(noLanding.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .here)
+        ])
+
+        let neither = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 2], focused: nil, visibleCount: 2, landing: nil
+        )))
+        assertValid(neither)
+        XCTAssertEqual(neither.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 22, height: 16), role: .muted)
+        ])
+
+        let unfocusedNew = BarPageMapShapes.make(.columns(.init(
+            pages: [0 ..< 2], focused: nil, visibleCount: 2, landing: .newColumn(at: 2)
+        )))
+        assertValid(unfocusedNew)
+        XCTAssertEqual(unfocusedNew.shapes, [
+            .init(rect: CGRect(x: 0, y: 8, width: 10, height: 16), role: .muted),
+            .init(rect: CGRect(x: 12, y: 8, width: 10, height: 16), role: .landing)
+        ])
+    }
+
+    func testConstantWidthAndDistinctPicturesAcrossAllLandingCases() {
+        let pages = [0 ..< 2, 2 ..< 4, 4 ..< 5]
+        let focused = 2
+        let columnCases: [(String, BarPageMap)] = [
+            ("empty", .columns(.init(pages: [], focused: nil, visibleCount: 2, landing: .newColumn(at: 0)))),
+            (
+                "direct-left",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .newColumn(at: 2)))
+            ),
+            ("far-left", .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .newColumn(at: 0)))),
+            (
+                "direct-right",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .newColumn(at: 3)))
+            ),
+            ("far-right", .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .newColumn(at: 5)))),
+            (
+                "focused-tab",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .joins(column: 2, .tabbed)))
+            ),
+            (
+                "focused-stack",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .joins(column: 2, .stacked)))
+            ),
+            (
+                "left-tab",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .joins(column: 0, .tabbed)))
+            ),
+            (
+                "left-stack",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .joins(column: 0, .stacked)))
+            ),
+            (
+                "right-tab",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .joins(column: 4, .tabbed)))
+            ),
+            (
+                "right-stack",
+                .columns(.init(pages: pages, focused: focused, visibleCount: 2, landing: .joins(column: 4, .stacked)))
             )
-            let result = BarPageMapShapes.make(.tiles(tree))
+        ]
+
+        let drawn = columnCases.map { ($0.0, BarPageMapShapes.make($0.1)) }
+        for (name, result) in drawn {
             assertValid(result)
-            XCTAssertEqual(result.size, CGSize(width: 28, height: 32))
-            XCTAssertEqual(result.shapes.filter { $0.role == .here }.count, 1)
-            XCTAssertEqual(result.shapes.filter { $0.role == .onPage }.count, 2)
-            XCTAssertEqual(result.shapes.filter { $0.role == .landing }.count, 1)
-            XCTAssertEqual(result.shapes.filter { $0.role == .cut }.count, 1)
+            XCTAssertEqual(result.size, CGSize(width: 22, height: 32), name)
         }
-    }
-
-    private func assertValid(_ result: BarPageMapShapes, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(result.size.height, 32, file: file, line: line)
-        XCTAssertGreaterThan(result.size.width, 0, file: file, line: line)
-        let bounds = CGRect(origin: .zero, size: result.size)
-        for shape in result.shapes {
-            XCTAssertEqual(shape.rect.origin.x, shape.rect.origin.x.rounded(), file: file, line: line)
-            XCTAssertEqual(shape.rect.origin.y, shape.rect.origin.y.rounded(), file: file, line: line)
-            XCTAssertEqual(shape.rect.size.width, shape.rect.size.width.rounded(), file: file, line: line)
-            XCTAssertEqual(shape.rect.size.height, shape.rect.size.height.rounded(), file: file, line: line)
-            XCTAssertGreaterThan(shape.rect.width, 0, file: file, line: line)
-            XCTAssertGreaterThan(shape.rect.height, 0, file: file, line: line)
-            XCTAssertTrue(bounds.contains(shape.rect), "Shape \(shape.rect) outside \(bounds)", file: file, line: line)
+        for first in drawn.indices {
+            for second in drawn.indices where second > first {
+                XCTAssertNotEqual(
+                    drawn[first].1.shapes,
+                    drawn[second].1.shapes,
+                    "\(drawn[first].0) and \(drawn[second].0) drew the same sign"
+                )
+            }
         }
-    }
-}
 
-@MainActor
-final class BarPageMapTruthTests: XCTestCase {
-    private let shapes: [[Range<Int>]] = [
-        [0 ..< 3], [0 ..< 2, 2 ..< 3], [0 ..< 1, 1 ..< 2, 2 ..< 3], [0 ..< 2, 2 ..< 4, 4 ..< 6],
-        [0 ..< 2, 2 ..< 3, 3 ..< 4, 4 ..< 7], [0 ..< 5, 5 ..< 10]
-    ]
-
-    // Every spot any new-window rule can name, seen from every column.
-    func testDifferentLandingSpotsNeverDrawTheSamePicture() {
-        for pages in shapes {
-            let count = pages.last?.upperBound ?? 0
-            for focused in 0 ..< count {
-                var spots: [BarPageMap.Landing] = []
-                for index in Set([0, count, focused, focused + 1]).sorted() {
-                    spots.append(.newColumn(at: index))
-                }
-                for column in Set([0, count - 1, focused - 1, focused, focused + 1]).sorted()
-                    where (0 ..< count).contains(column)
-                {
-                    spots += [.joins(column: column, .tabbed), .joins(column: column, .stacked)]
-                }
-                let pictures = spots.map { spot in
-                    BarPageMapShapes.make(.columns(.init(
-                        pages: pages, focused: focused, visibleCount: 2, landing: spot
-                    ))).shapes
-                }
-                for first in spots.indices {
-                    for second in spots.indices where second > first {
-                        XCTAssertNotEqual(
-                            pictures[first], pictures[second],
-                            "\(pages) focused \(focused): \(spots[first]) and \(spots[second])"
-                        )
-                    }
-                }
+        let treeCases: [(String, BarPageMap)] = [
+            ("empty", .tiles(.init(windowCount: 0, hasFocused: false, landing: nil))),
+            ("no-landing", .tiles(.init(windowCount: 1, hasFocused: true, landing: nil))),
+            ("left", .tiles(.init(windowCount: 2, hasFocused: true, landing: .left))),
+            ("right", .tiles(.init(windowCount: 2, hasFocused: true, landing: .right))),
+            ("top", .tiles(.init(windowCount: 2, hasFocused: true, landing: .top))),
+            ("bottom", .tiles(.init(windowCount: 2, hasFocused: true, landing: .bottom)))
+        ]
+        let drawnTrees = treeCases.map { ($0.0, BarPageMapShapes.make($0.1)) }
+        for (name, result) in drawnTrees {
+            assertValid(result)
+            XCTAssertEqual(result.size, CGSize(width: 22, height: 32), name)
+        }
+        for first in drawnTrees.indices {
+            for second in drawnTrees.indices where second > first {
+                XCTAssertNotEqual(
+                    drawnTrees[first].1.shapes,
+                    drawnTrees[second].1.shapes,
+                    "tree \(drawnTrees[first].0) and \(drawnTrees[second].0) drew the same sign"
+                )
             }
         }
     }
 
-    func testAColumnRightAfterThisPageStandsBeforeTheNextPagesStub() throws {
-        let drawn = BarPageMapShapes.make(.columns(.init(
-            pages: [0 ..< 2, 2 ..< 3], focused: 1, visibleCount: 2, landing: .newColumn(at: 2)
-        ))).shapes
-        let landing = try XCTUnwrap(drawn.first { $0.role == .landing })
-        let stub = try XCTUnwrap(drawn.first { $0.role == .stub })
+    func testLightBarColorsStayReadable() {
+        let dark = BarPalette.make(textColor: nil, accentColor: nil)
+        let light = BarPalette.make(textColor: SettingsColor(red: 0, green: 0, blue: 0, alpha: 1), accentColor: nil)
 
-        XCTAssertLessThan(landing.rect.maxX, stub.rect.minX)
+        XCTAssertFalse(dark.isLightBar)
+        XCTAssertTrue(light.isLightBar)
+
+        let darkOrange = BarPageMapShapes.color(for: .join, palette: dark).usingColorSpace(.sRGB)
+        let lightOrange = BarPageMapShapes.color(for: .join, palette: light).usingColorSpace(.sRGB)
+        XCTAssertNotEqual(darkOrange, lightOrange)
+        XCTAssertLessThan(lightOrange?.brightnessComponent ?? 1, darkOrange?.brightnessComponent ?? 0)
+
+        XCTAssertEqual(BarPageMapShapes.color(for: .here, palette: light), light.text)
+        XCTAssertEqual(BarPageMapShapes.color(for: .landing, palette: light), BarPageMapShapes.landingColor)
+    }
+
+    func testDescribeLeadsWithWhatTheSignShows() {
+        let map = BarPageMap.columns(.init(
+            pages: [0 ..< 2, 2 ..< 4, 4 ..< 6],
+            focused: 2,
+            visibleCount: 2,
+            landing: .joins(column: 2, .tabbed)
+        ))
+        XCTAssertEqual(
+            BarPageMapShapes.describe(map),
+            "Next window: a tab on the focused column. Visible Containers 2. Page 2 of 3, column 1 of 2"
+        )
+
+        let tree = BarPageMap.tiles(.init(windowCount: 3, hasFocused: true, landing: .bottom))
+        XCTAssertEqual(
+            BarPageMapShapes.describe(tree),
+            "Next window: split below. Dwindle split, 3 windows"
+        )
+    }
+
+    private func assertValid(_ result: BarPageMapShapes, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(result.size, CGSize(width: 22, height: 32), file: file, line: line)
+        let contentBounds = CGRect(x: 0, y: 8, width: 22, height: 16)
+        for (index, shape) in result.shapes.enumerated() {
+            XCTAssertGreaterThan(shape.rect.width, 0, file: file, line: line)
+            XCTAssertGreaterThan(shape.rect.height, 0, file: file, line: line)
+            XCTAssertTrue(
+                contentBounds.contains(shape.rect),
+                "Shape \(shape.rect) outside \(contentBounds)",
+                file: file,
+                line: line
+            )
+            for other in result.shapes.indices where other > index {
+                XCTAssertFalse(
+                    shape.rect.intersects(result.shapes[other].rect),
+                    "Shapes \(shape.rect) and \(result.shapes[other].rect) overlap",
+                    file: file,
+                    line: line
+                )
+            }
+        }
     }
 }

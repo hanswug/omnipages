@@ -72,6 +72,39 @@ extension NiriLayoutEngine {
         )
     }
 
+    func workspacePageCut(
+        in workspaceId: WorkspaceDescriptor.ID,
+        state: ViewportState,
+        geometry: NiriSizingGeometry
+    ) -> NiriWorkspacePageCut {
+        let projected = projectedColumns(in: workspaceId)
+        let admitted = projected.indices.filter { !projected[$0].windows.isEmpty }
+        let visibleCount = pageVisibleCount(in: workspaceId)
+        guard !admitted.isEmpty else {
+            return NiriWorkspacePageCut(
+                projected: projected,
+                admitted: admitted,
+                visibleCount: visibleCount,
+                pages: [],
+                focusedColumn: nil
+            )
+        }
+        let cut = pageCut(
+            admitted.map { projected[$0] },
+            visibleCount: visibleCount,
+            geometry: geometry,
+            in: workspaceId
+        )
+        let active = projectedActiveColumnIndex(state: state, columns: projected, in: workspaceId)
+        return NiriWorkspacePageCut(
+            projected: projected,
+            admitted: admitted,
+            visibleCount: visibleCount,
+            pages: cut.pages,
+            focusedColumn: admitted.firstIndex(of: active)
+        )
+    }
+
     func alignViewportToPage(
         ofColumnAt target: Int,
         in projected: [NiriProjectedColumn],
@@ -284,6 +317,30 @@ extension NiriLayoutEngine {
 
     private func spansFullPage(_ column: NiriProjectedColumn, _ orientation: Monitor.Orientation) -> Bool {
         orientation == .horizontal ? column.column.isFullWidth : column.column.isFullHeight
+    }
+}
+
+struct NiriWorkspacePageCut {
+    let projected: [NiriProjectedColumn]
+    let admitted: [Int]
+    let visibleCount: Int
+    let pages: [Range<Int>]
+    let focusedColumn: Int?
+
+    var activePage: Int? {
+        guard let focusedColumn else { return nil }
+        return pages.firstIndex { $0.contains(focusedColumn) }
+    }
+
+    func pageByColumnId() -> [NodeId: Int] {
+        var result: [NodeId: Int] = [:]
+        result.reserveCapacity(admitted.count)
+        for (pageIndex, range) in pages.enumerated() {
+            for admittedIndex in range {
+                result[projected[admitted[admittedIndex]].column.id] = pageIndex
+            }
+        }
+        return result
     }
 }
 

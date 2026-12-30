@@ -10,6 +10,25 @@ struct WorkspaceBarItem: Identifiable, Equatable {
     let isFocused: Bool
     let tiledWindows: [WorkspaceBarWindowItem]
     let floatingWindows: [WorkspaceBarWindowItem]
+    var activePage: Int?
+
+    init(
+        id: WorkspaceDescriptor.ID,
+        name: String,
+        rawName: String,
+        isFocused: Bool,
+        tiledWindows: [WorkspaceBarWindowItem],
+        floatingWindows: [WorkspaceBarWindowItem],
+        activePage: Int? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.rawName = rawName
+        self.isFocused = isFocused
+        self.tiledWindows = tiledWindows
+        self.floatingWindows = floatingWindows
+        self.activePage = activePage
+    }
 
     var windows: [WorkspaceBarWindowItem] {
         tiledWindows + floatingWindows
@@ -25,6 +44,13 @@ struct WorkspaceBarProjection: Equatable {
 struct WorkspaceBarColumnMembership: Equatable, Sendable {
     let index: Int
     let isActiveTab: Bool
+    let page: Int?
+
+    init(index: Int, isActiveTab: Bool, page: Int? = nil) {
+        self.index = index
+        self.isActiveTab = isActiveTab
+        self.page = page
+    }
 }
 
 struct WorkspaceBarWindowItem: Identifiable, Equatable, @unchecked Sendable {
@@ -179,5 +205,57 @@ struct WorkspaceBarSnapshot: Equatable {
 extension WorkspaceBarSnapshot {
     func windowItem(workspaceId: WorkspaceDescriptor.ID, token: WindowToken) -> WorkspaceBarWindowItem? {
         items.first { $0.id == workspaceId }?.windows.first { $0.id == token }
+    }
+
+    // IPC listeners do not carry page state, so channel diffing strips it while screen rendering keeps it.
+    func withoutPageInfo() -> WorkspaceBarSnapshot {
+        WorkspaceBarSnapshot(
+            projection: projection.withoutPageInfo(),
+            showLabels: showLabels,
+            backgroundOpacity: backgroundOpacity,
+            transparentBackground: transparentBackground,
+            solidBlackBackground: solidBlackBackground,
+            barHeight: barHeight,
+            orientation: orientation,
+            secureInputActive: secureInputActive
+        )
+    }
+}
+
+private extension WorkspaceBarProjection {
+    func withoutPageInfo() -> WorkspaceBarProjection {
+        WorkspaceBarProjection(
+            items: items.map { $0.withoutPageInfo(keepColumn: layoutWindowTargets) },
+            scratchpads: scratchpads,
+            layoutWindowTargets: layoutWindowTargets
+        )
+    }
+}
+
+private extension WorkspaceBarItem {
+    func withoutPageInfo(keepColumn: Bool) -> WorkspaceBarItem {
+        WorkspaceBarItem(
+            id: id,
+            name: name,
+            rawName: rawName,
+            isFocused: isFocused,
+            tiledWindows: tiledWindows.map { $0.withoutPageInfo(keepColumn: keepColumn) },
+            floatingWindows: floatingWindows.map { $0.withoutPageInfo(keepColumn: keepColumn) },
+            activePage: nil
+        )
+    }
+}
+
+private extension WorkspaceBarWindowItem {
+    func withoutPageInfo(keepColumn: Bool) -> WorkspaceBarWindowItem {
+        var copy = self
+        if keepColumn {
+            if let column {
+                copy.column = WorkspaceBarColumnMembership(index: column.index, isActiveTab: column.isActiveTab)
+            }
+        } else {
+            copy.column = nil
+        }
+        return copy
     }
 }

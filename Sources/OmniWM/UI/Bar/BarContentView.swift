@@ -254,7 +254,6 @@ final class BarContentView: NSView {
         guard let map = content.map else { return nil }
         return BarPageMapView(
             map: map,
-            status: content.status,
             metrics: metrics,
             palette: palette
         ) { [weak self] anchor in
@@ -320,8 +319,7 @@ final class BarContentView: NSView {
         }
 
         if let map = content.map {
-            let shapes = BarPageMapShapes.make(map)
-            widths.append((.pageMap, BarPageMapView.preferredWidth(for: shapes, metrics: metrics)))
+            widths.append((.pageMap, BarPageMapView.preferredWidth(for: map, metrics: metrics)))
         }
 
         guard !widths.isEmpty else { return 0 }

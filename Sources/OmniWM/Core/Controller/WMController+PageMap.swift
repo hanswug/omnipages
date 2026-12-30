@@ -14,17 +14,11 @@ extension WMController {
 
     private func columnsMap(of workspaceId: WorkspaceDescriptor.ID) -> BarPageMap? {
         guard let engine = niriEngine, let geometry = hudSizingGeometry(in: workspaceId) else { return nil }
-        let projected = engine.projectedColumns(in: workspaceId)
-        let admitted = projected.indices.filter { !projected[$0].windows.isEmpty }
-        let visibleCount = engine.pageVisibleCount(in: workspaceId)
-        guard !admitted.isEmpty else {
-            return .columns(.init(pages: [], focused: nil, visibleCount: visibleCount, landing: .newColumn(at: 0)))
-        }
-        let cut = engine.pageCut(
-            admitted.map { projected[$0] }, visibleCount: visibleCount, geometry: geometry, in: workspaceId
-        )
         let state = workspaceManager.niriViewportState(for: workspaceId)
-        let active = engine.projectedActiveColumnIndex(state: state, columns: projected, in: workspaceId)
+        let cut = engine.workspacePageCut(in: workspaceId, state: state, geometry: geometry)
+        guard !cut.admitted.isEmpty else {
+            return .columns(.init(pages: [], focused: nil, visibleCount: cut.visibleCount, landing: .newColumn(at: 0)))
+        }
         let target = NiriInsertionTarget(
             workspaceId: workspaceId,
             selectedNodeId: state.selectedNodeId,
@@ -32,48 +26,47 @@ extension WMController {
         )
         let landing: BarPageMap.Landing = switch engine.landingSpot(for: target) {
         case let .newColumn(index):
-            .newColumn(at: admitted.count { $0 < index })
+            .newColumn(at: cut.admitted.count { $0 < index })
         case let .joins(column, join):
-            .joins(column: admitted.count { $0 < column }, join == .stacked ? .stacked : .tabbed)
+            .joins(column: cut.admitted.count { $0 < column }, join == .stacked ? .stacked : .tabbed)
         }
         return .columns(.init(
             pages: cut.pages,
-            focused: admitted.firstIndex(of: active),
-            visibleCount: visibleCount,
+            focused: cut.focusedColumn,
+            visibleCount: cut.visibleCount,
             landing: landing
         ))
     }
 
     private func tilesMap(of workspaceId: WorkspaceDescriptor.ID) -> BarPageMap? {
         guard let engine = dwindleEngine else { return nil }
-        guard let root = engine.root(for: workspaceId) else { return .tiles(nil) }
+        guard let root = engine.root(for: workspaceId) else {
+            return .tiles(.init(windowCount: 0, hasFocused: false, landing: nil))
+        }
         let focused = engine.selectedNode(in: workspaceId)
         let landing: DwindleLandingSplit? = engine.landingSplit(in: workspaceId)
-        func tile(_ node: DwindleNode) -> BarPageMap.Tile? {
+        var count = 0
+        var hasFocused = false
+        var side: BarPageMap.Side?
+        func visit(_ node: DwindleNode) {
             switch node.kind {
             case let .leaf(content):
-                guard content != nil else { return nil }
-                let side: BarPageMap.Side? = landing.flatMap { landing in
-                    guard landing.leaf === node else { return nil }
-                    return switch landing.orientation {
+                guard content != nil else { return }
+                count += 1
+                if node === focused { hasFocused = true }
+                if let landing, landing.leaf === node {
+                    side = switch landing.orientation {
                     case .horizontal: landing.newFirst ? .left : .right
                     case .vertical: landing.newFirst ? .bottom : .top
                     }
                 }
-                return .window(isFocused: node === focused, landing: side)
-            case let .split(orientation, ratio):
-                let children = node.children.map(tile)
-                guard children.count == 2, let first = children[0], let second = children[1] else {
-                    return children.compactMap(\.self).first
+            case .split:
+                for child in node.children {
+                    visit(child)
                 }
-                return .split(
-                    isSideBySide: orientation == .horizontal,
-                    firstShare: engine.settings.ratioToFraction(ratio),
-                    first: first,
-                    second: second
-                )
             }
         }
-        return .tiles(tile(root))
+        visit(root)
+        return .tiles(.init(windowCount: count, hasFocused: hasFocused, landing: side))
     }
 }

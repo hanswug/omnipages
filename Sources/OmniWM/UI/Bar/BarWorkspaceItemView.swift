@@ -16,6 +16,7 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
         let nameRect: CGRect?
         let nameSeparatorX: CGFloat?
         let tiledSlots: [IconSlot]
+        let pageSeparatorXs: [CGFloat]
         let overflowBadge: (text: String, rect: CGRect)?
         let floatingSeparatorX: CGFloat?
         let floatingSymbolRect: CGRect?
@@ -175,6 +176,7 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
             nameRect: nameRect,
             nameSeparatorX: nameSeparatorX,
             tiledSlots: tiled.slots,
+            pageSeparatorXs: tiled.pageSeparatorXs,
             overflowBadge: overflowBadge,
             floatingSeparatorX: floating.separatorX,
             floatingSymbolRect: floating.symbolRect,
@@ -227,6 +229,7 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
             nameRect: nameRect,
             nameSeparatorX: nil,
             tiledSlots: [],
+            pageSeparatorXs: [],
             overflowBadge: overflowBadge,
             floatingSeparatorX: nil,
             floatingSymbolRect: nil,
@@ -246,29 +249,54 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
         }
     }
 
+    private struct TiledSlots {
+        let slots: [IconSlot]
+        let pageSeparatorXs: [CGFloat]
+        let nextX: CGFloat
+    }
+
     private static func layoutTiledSlots(
         windows: [WorkspaceBarWindowItem],
         limit: Int,
         hasLeadingContent: Bool,
         startX: CGFloat,
         metrics: BarMetrics
-    ) -> (slots: [IconSlot], nextX: CGFloat) {
+    ) -> TiledSlots {
+        let scale = metrics.scale
         let slotSize = metrics.iconSlot
         let slotY = ((metrics.itemHeight - slotSize) / 2).rounded()
+        let sameColumnGap = (1 * scale).rounded()
+        let pageGap = 3.5 * scale
+        let pageLineWidth = 1.5 * scale
         // The icons kept are the ones around the focused window.
         let focused = windows.firstIndex(where: \.isFocused) ?? 0
         let first = max(0, min(focused - limit / 2, windows.count - limit))
         var cursorX = startX
         var slots: [IconSlot] = []
+        var pageSeparatorXs: [CGFloat] = []
         for index in first ..< first + limit {
-            if hasLeadingContent || index > first {
+            if index > first {
+                let previous = windows[index - 1]
+                let current = windows[index]
+                if let prevCol = previous.column, let currCol = current.column, prevCol.index == currCol.index {
+                    cursorX += sameColumnGap
+                } else if let prevPage = previous.column?.page, let currPage = current.column?.page,
+                          prevPage != currPage
+                {
+                    cursorX += pageGap
+                    pageSeparatorXs.append(cursorX)
+                    cursorX += pageLineWidth + pageGap
+                } else {
+                    cursorX += metrics.innerSpacing
+                }
+            } else if hasLeadingContent {
                 cursorX += metrics.innerSpacing
             }
             let rect = CGRect(x: cursorX, y: slotY, width: slotSize, height: slotSize)
             slots.append(IconSlot(window: windows[index], rect: rect, isFloating: false))
             cursorX += slotSize
         }
-        return (slots, cursorX)
+        return TiledSlots(slots: slots, pageSeparatorXs: pageSeparatorXs, nextX: cursorX)
     }
 
     private static func layoutFloatingSection(
@@ -341,6 +369,7 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
             drawIconSlot(slot)
         }
 
+        drawPageDividers()
         drawFloatingDivider()
 
         for slot in computed.floatingSlots {
@@ -387,6 +416,33 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
             )
             palette.accent.setFill()
             underlineRect.fill()
+        }
+    }
+
+    static func pageDividerRect(
+        at sepX: CGFloat,
+        barHeight: CGFloat,
+        scale: CGFloat,
+        backingScale: CGFloat
+    ) -> CGRect {
+        let lineWidth = ceil(1.5 * scale * backingScale) / backingScale
+        let lineHeight = (9 * scale * backingScale).rounded() / backingScale
+        let x = (sepX * backingScale).rounded() / backingScale
+        let y = (((barHeight - lineHeight) / 2) * backingScale).rounded() / backingScale
+        return CGRect(x: x, y: y, width: lineWidth, height: lineHeight)
+    }
+
+    private func drawPageDividers() {
+        guard !computed.pageSeparatorXs.isEmpty else { return }
+        let backingScale = BarDrawing.backingScale(for: self)
+        palette.text.withAlphaComponent(item.isFocused ? 0.6 : 0.35).setFill()
+        for sepX in computed.pageSeparatorXs {
+            Self.pageDividerRect(
+                at: sepX,
+                barHeight: bounds.height,
+                scale: metrics.scale,
+                backingScale: backingScale
+            ).fill()
         }
     }
 
@@ -454,7 +510,12 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
         drawSlotOverlays(in: slot.rect, for: window, isHighlighted: isDragSource || isDropTarget)
     }
 
-    private func iconAlpha(for window: WorkspaceBarWindowItem, isDragSource: Bool) -> CGFloat {
+    private var activePage: Int? {
+        guard item.isFocused else { return nil }
+        return item.activePage ?? item.tiledWindows.first(where: \.isFocused)?.column?.page
+    }
+
+    func iconAlpha(for window: WorkspaceBarWindowItem, isDragSource: Bool = false) -> CGFloat {
         if isDragSource {
             return 0.35
         } else if window.isAppHidden {
@@ -462,6 +523,12 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
         } else if window.isFocused {
             return 1
         } else if item.isFocused {
+            if let page = window.column?.page, let activePage {
+                if page == activePage {
+                    return palette.isLightBar ? 0.9 : 0.75
+                }
+                return palette.isLightBar ? 0.65 : 0.45
+            }
             return palette.isLightBar ? 0.75 : 0.4
         } else {
             return palette.isLightBar ? 0.8 : 0.5
@@ -569,7 +636,13 @@ final class BarWorkspaceItemView: BarPillView, NSViewToolTipOwner {
         let lineHeight = (20 * scale).rounded()
         let x: CGFloat
         if computed.tiledSlots.indices.contains(index) {
-            x = computed.tiledSlots[index].rect.minX - lineWidth / 2
+            if index > 0 {
+                let prevMaxX = computed.tiledSlots[index - 1].rect.maxX
+                let currMinX = computed.tiledSlots[index].rect.minX
+                x = (prevMaxX + currMinX) / 2 - lineWidth / 2
+            } else {
+                x = computed.tiledSlots[index].rect.minX - lineWidth / 2
+            }
         } else if let last = computed.tiledSlots.last {
             x = last.rect.maxX - lineWidth / 2
         } else {

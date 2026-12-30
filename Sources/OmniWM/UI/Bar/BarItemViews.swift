@@ -408,6 +408,7 @@ final class BarPaddingView: BarPillView {
 @MainActor
 final class BarPageMapView: BarPillView {
     private let shapes: BarPageMapShapes
+    let vcLabel: String?
     private let descriptionText: String
     private let metrics: BarMetrics
     private let palette: BarPalette
@@ -416,18 +417,17 @@ final class BarPageMapView: BarPillView {
 
     init(
         map: BarPageMap,
-        status: BarStatus?,
         metrics: BarMetrics,
         palette: BarPalette,
         onMenu: @escaping @MainActor (NSView) -> Void
     ) {
-        let built = BarPageMapShapes.make(map)
-        self.shapes = built
-        self.descriptionText = BarPageMapShapes.describe(map, status: status)
+        self.shapes = BarPageMapShapes.make(map)
+        self.vcLabel = Self.vcLabel(for: map, fitMode: metrics.fitMode)
+        self.descriptionText = BarPageMapShapes.describe(map)
         self.metrics = metrics
         self.palette = palette
         self.onMenu = onMenu
-        let width = Self.preferredWidth(for: built, metrics: metrics)
+        let width = Self.preferredWidth(for: map, metrics: metrics)
         super.init(frame: CGRect(x: 0, y: 0, width: width, height: metrics.itemHeight))
         self.toolTip = descriptionText
     }
@@ -436,8 +436,85 @@ final class BarPageMapView: BarPillView {
         return nil
     }
 
-    static func preferredWidth(for shapes: BarPageMapShapes, metrics: BarMetrics) -> CGFloat {
-        ceil(shapes.size.width * metrics.scale + 2 * metrics.pillPad)
+    static func vcLabel(for map: BarPageMap, fitMode: BarFitMode = .natural) -> String? {
+        switch map {
+        case let .columns(columns):
+            fitMode >= .cappedFocusedWorkspace ? "\(columns.visibleCount)" : "VC\(columns.visibleCount)"
+        case .tiles:
+            nil
+        }
+    }
+
+    private static func vcSpacing(for fitMode: BarFitMode) -> CGFloat {
+        fitMode >= .cappedFocusedWorkspace ? 3 : 6
+    }
+
+    static func vcFont(scale: CGFloat) -> NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: 12 * scale, weight: .medium)
+    }
+
+    static func vcWidth(for label: String, fitMode: BarFitMode, scale: CGFloat) -> CGFloat {
+        let font = vcFont(scale: scale)
+        let prefix = fitMode >= .cappedFocusedWorkspace ? "" : "VC"
+        let standard = (1 ... 5).map { BarDrawing.textSize("\(prefix)\($0)", font: font).width }.max() ?? 0
+        return max(standard, BarDrawing.textSize(label, font: font).width)
+    }
+
+    static func preferredWidth(for map: BarPageMap, metrics: BarMetrics) -> CGFloat {
+        let scale = metrics.scale
+        var width = BarPageMapShapes.signWidth * scale + 2 * metrics.pillPad
+        if let label = vcLabel(for: map, fitMode: metrics.fitMode) {
+            width += vcSpacing(for: metrics.fitMode) * scale
+                + vcWidth(for: label, fitMode: metrics.fitMode, scale: scale)
+        }
+        return ceil(width)
+    }
+
+    static func alignedShapeRects(
+        for shapes: [BarPageMapShapes.Shape],
+        originX: CGFloat,
+        originY: CGFloat,
+        scale: CGFloat,
+        backingScale: CGFloat
+    ) -> [CGRect] {
+        var rects: [CGRect] = []
+        rects.reserveCapacity(shapes.count)
+        let baseX = (originX * backingScale).rounded() / backingScale
+        let baseY = (originY * backingScale).rounded() / backingScale
+        var index = 0
+        while index < shapes.count {
+            let shape = shapes[index]
+            // Align folder tabs as a pair so both tabs keep identical device-pixel widths.
+            if index + 1 < shapes.count,
+               shape.rect.height == 4,
+               shapes[index + 1].rect.height == 4,
+               shape.rect.minY == shapes[index + 1].rect.minY
+            {
+                let right = shapes[index + 1]
+                let leftPx = ((baseX + shape.rect.minX * scale) * backingScale).rounded()
+                let totalPx = ((right.rect.maxX - shape.rect.minX) * scale * backingScale).rounded()
+                let gapPx = ceil(1.5 * scale * backingScale)
+                let tabPx = floor((totalPx - gapPx) / 2)
+                let tabY = baseY + (shape.rect.minY * scale * backingScale).rounded() / backingScale
+                let tabHeight = (shape.rect.height * scale * backingScale).rounded() / backingScale
+                rects.append(CGRect(x: leftPx / backingScale, y: tabY, width: tabPx / backingScale, height: tabHeight))
+                rects.append(CGRect(
+                    x: (leftPx + totalPx - tabPx) / backingScale,
+                    y: tabY,
+                    width: tabPx / backingScale,
+                    height: tabHeight
+                ))
+                index += 2
+                continue
+            }
+            let rectX = baseX + (shape.rect.origin.x * scale * backingScale).rounded() / backingScale
+            let rectY = baseY + (shape.rect.origin.y * scale * backingScale).rounded() / backingScale
+            let rectWidth = (shape.rect.width * scale * backingScale).rounded() / backingScale
+            let rectHeight = (shape.rect.height * scale * backingScale).rounded() / backingScale
+            rects.append(CGRect(x: rectX, y: rectY, width: rectWidth, height: rectHeight))
+            index += 1
+        }
+        return rects
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -455,38 +532,30 @@ final class BarPageMapView: BarPillView {
         let sidePad = metrics.pillPad
         // Shapes use 32pt bar coordinates; this pill is 28pt tall centered in the bar (y offset -2).
         let yOffset = -2 * scale
-        func placed(_ shape: BarPageMapShapes.Shape) -> CGRect {
-            backingAlignedRect(
-                CGRect(
-                    x: sidePad + shape.rect.origin.x * scale,
-                    y: yOffset + shape.rect.origin.y * scale,
-                    width: shape.rect.width * scale,
-                    height: shape.rect.height * scale
-                ),
-                options: .alignAllEdgesNearest
+        let backingScale = BarDrawing.backingScale(for: self)
+        let rects = Self.alignedShapeRects(
+            for: shapes.shapes,
+            originX: sidePad,
+            originY: yOffset,
+            scale: scale,
+            backingScale: backingScale
+        )
+        for (shape, rect) in zip(shapes.shapes, rects) {
+            BarPageMapShapes.color(for: shape.role, palette: palette).setFill()
+            rect.fill(using: .sourceOver)
+        }
+
+        if let vcLabel {
+            let spacing = Self.vcSpacing(for: metrics.fitMode)
+            let textX = sidePad + (shapes.size.width + spacing) * scale
+            let textWidth = Self.vcWidth(for: vcLabel, fitMode: metrics.fitMode, scale: scale)
+            BarDrawing.drawText(
+                vcLabel,
+                in: CGRect(x: textX, y: 0, width: textWidth, height: bounds.height),
+                font: Self.vcFont(scale: scale),
+                color: palette.text.withAlphaComponent(0.85)
             )
         }
-        // A cut leaves the bar's own background showing through what it crosses.
-        NSGraphicsContext.saveGraphicsState()
-        let clip = NSBezierPath(rect: bounds)
-        clip.windingRule = .evenOdd
-        for shape in shapes.shapes where shape.role == .cut {
-            clip.appendRect(placed(shape))
-        }
-        clip.addClip()
-        for shape in shapes.shapes where shape.role != .cut {
-            // The landing spot is the one colour that doesn't follow the text.
-            let color: NSColor = switch shape.role {
-            case .here: palette.text
-            case .onPage: palette.text.withAlphaComponent(0.24)
-            case .stub: palette.text.withAlphaComponent(0.3)
-            case .landing,
-                 .cut: BarPageMapShapes.color(for: shape.role)
-            }
-            color.setFill()
-            placed(shape).fill(using: .sourceOver)
-        }
-        NSGraphicsContext.restoreGraphicsState()
     }
 
     override func mouseDown(with _: NSEvent) {

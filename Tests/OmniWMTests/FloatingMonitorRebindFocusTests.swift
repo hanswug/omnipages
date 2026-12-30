@@ -592,12 +592,36 @@ final class FloatingMonitorRebindFocusTests: XCTestCase {
         controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(
             entry: try XCTUnwrap(manager.entry(for: token)),
             frame: targetFrame,
-            sampledDisplay: .init(id: target.id, frame: target.frame)
+            sampledDisplays: Dictionary(uniqueKeysWithValues: manager.monitors.map { ($0.id, $0.frame) })
         )
 
         XCTAssertEqual(manager.workspace(for: token), fixture.targetWorkspaceId)
         XCTAssertEqual(manager.floatingState(for: token)?.referenceMonitorId, target.id)
         XCTAssertEqual(manager.floatingState(for: token)?.lastFrame, targetFrame)
+    }
+
+    func testAWindowMacOSMovesOffADepartingDisplayKeepsItsWorkspaceAndPlace() throws {
+        let fixture = try makeFixture()
+        let controller = fixture.controller
+        let manager = controller.workspaceManager
+        let departing = fixture.sourceMonitor
+        let remaining = fixture.targetMonitor
+        let token = addFloatingWindow(
+            pid: 489_010, windowId: 1, to: fixture.sourceWorkspaceId, controller: controller
+        )
+        let place = departing.frame.insetBy(dx: departing.frame.width / 4, dy: departing.frame.height / 4)
+        manager.updateFloatingGeometry(frame: place, for: token, referenceMonitor: departing)
+        let anchor = try XCTUnwrap(manager.floatingState(for: token))
+
+        controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(
+            entry: try XCTUnwrap(manager.entry(for: token)),
+            frame: place.offsetBy(dx: remaining.frame.midX - place.midX, dy: 0),
+            sampledDisplays: [remaining.id: remaining.frame]
+        )
+
+        XCTAssertEqual(manager.monitors.count, 2)
+        XCTAssertEqual(manager.workspace(for: token), fixture.sourceWorkspaceId)
+        XCTAssertEqual(manager.floatingState(for: token), anchor)
     }
 
     func testReboundFloatingWindowRemainsCoherentAfterTargetMonitorRemoval() throws {

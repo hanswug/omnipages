@@ -8,7 +8,7 @@ extension AXEventHandler {
     func updateFloatingWindowGeometryAndMonitorMembership(
         entry: borrowing WindowState,
         frame: CGRect,
-        sampledDisplay: ScreenCoordinateSpace.DisplayGeometry? = nil
+        sampledDisplays: [Monitor.ID: CGRect]? = nil
     ) {
         guard let controller else { return }
         let token = entry.token
@@ -31,11 +31,11 @@ extension AXEventHandler {
             return
         }
 
-        if let sampledDisplay {
-            let committedFrame = sampledDisplay.id == targetMonitor.id
-                ? targetMonitor.frame
-                : controller.workspaceManager.monitor(byId: sampledDisplay.id)?.frame
-            guard committedFrame == sampledDisplay.frame else { return }
+        // A frame only says where a window was put if it was read among the displays we know. When one of them
+        // comes or goes, macOS moves windows before we hear of it, and that isn't a move by hand.
+        if let sampledDisplays {
+            let knownDisplays = controller.workspaceManager.monitors.map { ($0.id, $0.frame) }
+            guard sampledDisplays == Dictionary(knownDisplays, uniquingKeysWith: { first, _ in first }) else { return }
         }
 
         controller.workspaceManager.updateFloatingGeometry(

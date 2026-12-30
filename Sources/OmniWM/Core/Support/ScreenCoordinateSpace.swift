@@ -5,14 +5,9 @@ import AppKit
 import Synchronization
 
 enum ScreenCoordinateSpace {
-    struct DisplayGeometry {
-        let id: Monitor.ID
-        let frame: CGRect
-    }
-
     struct FloatingFrameObservation {
         let frame: CGRect
-        let display: DisplayGeometry?
+        let displays: [Monitor.ID: CGRect]?
     }
 
     private struct ScreenTransform {
@@ -150,8 +145,16 @@ enum ScreenCoordinateSpace {
         guard let transform = transformClosestToQuartz(point: rect.center) else { return nil }
         return FloatingFrameObservation(
             frame: transform.toAppKit(rect: rect),
-            display: DisplayGeometry(id: Monitor.ID(displayId: transform.displayId), frame: transform.appKitFrame)
+            displays: currentDisplays()
         )
+    }
+
+    // Not from the cache, which lasts until macOS announces the change.
+    private static func currentDisplays() -> [Monitor.ID: CGRect] {
+        NSScreen.screens.reduce(into: [:]) { displays, screen in
+            guard let displayId = screen.displayId else { return }
+            displays[Monitor.ID(displayId: displayId)] = screen.frame
+        }
     }
 
     static func toWindowServer(point: CGPoint) -> CGPoint {

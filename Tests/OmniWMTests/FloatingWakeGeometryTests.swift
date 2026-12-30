@@ -95,7 +95,7 @@ final class FloatingWakeGeometryTests: XCTestCase {
         fixture.controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(
             entry: try XCTUnwrap(fixture.manager.entry(for: token)),
             frame: frame,
-            sampledDisplay: .init(id: monitor.id, frame: monitor.frame)
+            sampledDisplays: [monitor.id: monitor.frame]
         )
     }
 

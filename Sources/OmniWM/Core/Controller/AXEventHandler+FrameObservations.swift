@@ -228,7 +228,7 @@ extension AXEventHandler {
                 updateFloatingWindowGeometryAndMonitorMembership(
                     entry: entry,
                     frame: observation.frame,
-                    sampledDisplay: observation.display
+                    sampledDisplays: observation.displays
                 )
             }
             return
@@ -318,7 +318,7 @@ extension AXEventHandler {
     ) -> ScreenCoordinateSpace.FloatingFrameObservation? {
         if let observedFrame = frameObservations.observedFrame {
             guard let frame = observedFrame(entry) else { return nil }
-            return .init(frame: frame, display: nil)
+            return .init(frame: frame, displays: nil)
         }
         guard let axRef = entry.axRef else { return nil }
         return AXWindowService.floatingFrameObservation(axRef)

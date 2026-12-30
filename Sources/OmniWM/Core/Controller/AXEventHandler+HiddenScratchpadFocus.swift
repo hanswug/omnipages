@@ -3,9 +3,9 @@
 
 import Foundation
 
-/// When an app quits, macOS brings the app used before it to the front. If all that app has is a
-/// hidden scratchpad window, the keys would go to a window nobody sees. The quit and the
-/// activation are reported in either order, so each remembers when it happened.
+// When an app quits, macOS brings the app used before it to the front. If all that app has is a
+// hidden scratchpad window, the keys would go to a window nobody sees. The quit and the
+// activation are reported in either order, so each remembers when it happened.
 struct HiddenScratchpadFallback {
     static let window: TimeInterval = 1
 

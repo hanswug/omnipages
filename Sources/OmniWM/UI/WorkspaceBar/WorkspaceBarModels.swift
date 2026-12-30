@@ -222,8 +222,8 @@ extension WorkspaceBarSnapshot {
     }
 }
 
-private extension WorkspaceBarProjection {
-    func withoutPageInfo() -> WorkspaceBarProjection {
+extension WorkspaceBarProjection {
+    fileprivate func withoutPageInfo() -> WorkspaceBarProjection {
         WorkspaceBarProjection(
             items: items.map { $0.withoutPageInfo(keepColumn: layoutWindowTargets) },
             scratchpads: scratchpads,
@@ -232,8 +232,8 @@ private extension WorkspaceBarProjection {
     }
 }
 
-private extension WorkspaceBarItem {
-    func withoutPageInfo(keepColumn: Bool) -> WorkspaceBarItem {
+extension WorkspaceBarItem {
+    fileprivate func withoutPageInfo(keepColumn: Bool) -> WorkspaceBarItem {
         WorkspaceBarItem(
             id: id,
             name: name,
@@ -246,8 +246,8 @@ private extension WorkspaceBarItem {
     }
 }
 
-private extension WorkspaceBarWindowItem {
-    func withoutPageInfo(keepColumn: Bool) -> WorkspaceBarWindowItem {
+extension WorkspaceBarWindowItem {
+    fileprivate func withoutPageInfo(keepColumn: Bool) -> WorkspaceBarWindowItem {
         var copy = self
         if keepColumn {
             if let column {

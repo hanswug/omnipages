@@ -33,8 +33,6 @@ extension AppRule {
             layout: Self.layoutAction(normalized.layout),
             assignToWorkspace: normalized.assignToWorkspace,
             assignToWorkspaceForAllWindows: normalized.assignToWorkspaceForAllWindows,
-            minWidth: normalized.minWidth,
-            minHeight: normalized.minHeight,
             borderPlacement: normalized.borderPlacement.flatMap { BorderPlacement(rawValue: $0.rawValue) },
             scratchpad: normalized.scratchpad,
             passThrough: passThrough
@@ -64,8 +62,6 @@ extension AppRule {
             layout: ipcRuleLayout,
             assignToWorkspace: assignToWorkspace,
             assignToWorkspaceForAllWindows: assignToWorkspaceForAllWindows,
-            minWidth: minWidth,
-            minHeight: minHeight,
             borderPlacement: borderPlacement.flatMap { IPCRuleBorderPlacement(rawValue: $0.rawValue) },
             scratchpad: scratchpad
         )
@@ -92,8 +88,7 @@ extension AppRule {
             validation.titleMatcherError,
             validation.workspaceAssignmentError,
             validation.scratchpadError,
-            validation.effectError,
-            validation.minSizeError
+            validation.effectError
         ].compactMap { $0 }
         return SavedAppRuleReport(
             rule: rule,
@@ -127,8 +122,6 @@ extension IPCRuleDefinition {
             layout: layout,
             assignToWorkspace: trimmedRuleText(assignToWorkspace),
             assignToWorkspaceForAllWindows: assignToWorkspaceForAllWindows,
-            minWidth: minWidth,
-            minHeight: minHeight,
             borderPlacement: borderPlacement,
             scratchpad: scratchpad
         )

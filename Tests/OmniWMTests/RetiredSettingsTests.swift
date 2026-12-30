@@ -119,9 +119,51 @@ final class RetiredSettingsTests: XCTestCase {
         )
 
         let document = try SettingsLuauDocument(Data(source.utf8))
+        XCTAssertEqual(document.export.appRules.map(\.bundleId), ["com.example.widthOnly"])
+
+        var unknown: [String] = []
+        _ = try SettingsLuauDocument.decodeExport(
+            LuauTableDocument(Data(source.utf8)).sourceValue,
+            reportUnknown: { unknown.append($0.map(\.stringValue).joined(separator: ".")) }
+        )
+        XCTAssertEqual(unknown, [])
+    }
+
+    func testRuleWithLayoutAndRetiredMinimumSizesKeepsItsLayout() throws {
+        var export = SettingsExport.defaults()
+        export.appRules = [AppRule(bundleId: "com.example.app", layout: .float)]
+        let source = try adding(
+            ["minWidth = 500", "minHeight = 400"],
+            after: "bundleId = \"com.example.app\",",
+            in: text(export)
+        )
+
+        let document = try SettingsLuauDocument(Data(source.utf8))
         XCTAssertEqual(document.export.appRules.count, 1)
-        XCTAssertEqual(document.export.appRules[0].bundleId, "com.example.widthOnly")
-        XCTAssertNil(document.export.appRules[0].layout)
+        XCTAssertEqual(document.export.appRules[0].bundleId, "com.example.app")
+        XCTAssertEqual(document.export.appRules[0].layout, .float)
+
+        var unknown: [String] = []
+        _ = try SettingsLuauDocument.decodeExport(
+            LuauTableDocument(Data(source.utf8)).sourceValue,
+            reportUnknown: { unknown.append($0.map(\.stringValue).joined(separator: ".")) }
+        )
+        XCTAssertEqual(unknown, [])
+    }
+
+    func testRuleWithTitleMatcherAndRetiredMinimumSizeLoads() throws {
+        var export = SettingsExport.defaults()
+        export.appRules = [AppRule(bundleId: "com.example.app", titleSubstring: "Inspector")]
+        let source = try adding(
+            ["minWidth = 500"],
+            after: "bundleId = \"com.example.app\",",
+            in: text(export)
+        )
+
+        let document = try SettingsLuauDocument(Data(source.utf8))
+        XCTAssertEqual(document.export.appRules.count, 1)
+        XCTAssertEqual(document.export.appRules[0].bundleId, "com.example.app")
+        XCTAssertEqual(document.export.appRules[0].titleSubstring, "Inspector")
 
         var unknown: [String] = []
         _ = try SettingsLuauDocument.decodeExport(

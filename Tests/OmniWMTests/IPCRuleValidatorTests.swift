@@ -61,26 +61,6 @@ final class IPCRuleValidatorTests: XCTestCase {
         XCTAssertFalse(report.isValid)
     }
 
-    func testMinimumSizeValidationPreservesEveryBoundary() {
-        let cases: [(width: Double?, height: Double?, valid: Bool)] = [
-            (0, nil, false), (-10, nil, false), (.nan, nil, false),
-            (.infinity, nil, false), (-.infinity, nil, false), (-0.0, nil, false),
-            (nil, -1, false), (nil, .infinity, false),
-            (400, 300, true), (1, nil, true), (.leastNonzeroMagnitude, nil, true)
-        ]
-        for row in cases {
-            let report = IPCRuleValidator.validate(
-                IPCRuleDefinition(bundleId: "com.test.app", minWidth: row.width, minHeight: row.height)
-            )
-            XCTAssertEqual(
-                report.minSizeError == nil,
-                row.valid,
-                "width=\(String(describing: row.width)) height=\(String(describing: row.height))"
-            )
-            XCTAssertEqual(report.isValid, row.valid)
-        }
-    }
-
     func testWorkspaceAssignmentForAllWindowsRequiresAWorkspaceAndSurvivesIPC() throws {
         let invalid = IPCRuleDefinition(
             bundleId: "com.test.app", layout: .tile, assignToWorkspace: " ", assignToWorkspaceForAllWindows: true
@@ -184,7 +164,7 @@ final class IPCRuleValidatorTests: XCTestCase {
         let report = IPCRuleValidator.validate(IPCRuleDefinition(bundleId: ""))
         XCTAssertEqual(report.messages, [
             "Set a bundle ID, app name, or title matcher",
-            "Set a layout, workspace, scratchpad, minimum size, border placement, or a Dim Inactive Windows exemption — this rule has no effect"
+            "Set a layout, workspace, scratchpad, border placement, or a Dim Inactive Windows exemption — this rule has no effect"
         ])
         XCTAssertEqual(report.messages, report.messages.filter { !$0.isEmpty })
         XCTAssertFalse(report.messages.isEmpty)
@@ -195,12 +175,11 @@ final class IPCRuleValidatorTests: XCTestCase {
             identifierError: "identifier",
             titleMatcherError: "title",
             scratchpadError: "scratchpad",
-            effectError: "effect",
-            minSizeError: "size"
+            effectError: "effect"
         )
         XCTAssertEqual(
             complete.messages,
-            ["bundle", "regex", "identifier", "title", "scratchpad", "effect", "size"]
+            ["bundle", "regex", "identifier", "title", "scratchpad", "effect"]
         )
     }
 

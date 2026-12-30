@@ -88,14 +88,6 @@ extension IPCJSONWriter {
         try self.value(value.bundleId)
         self.key("layout", &first)
         try self.value(value.layout)
-        if let fieldValue = value.minHeight {
-            self.key("minHeight", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.minWidth {
-            self.key("minWidth", &first)
-            try self.value(fieldValue)
-        }
         if let fieldValue = value.scratchpad {
             self.key("scratchpad", &first)
             try self.value(fieldValue)

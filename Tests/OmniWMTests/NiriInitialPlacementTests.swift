@@ -154,12 +154,13 @@ final class NiriInitialPlacementTests: XCTestCase {
         try fixture.focus(anchor)
         let original = try before.frame(for: anchor.token)
         let minimumWidth = original.width + fixture.controller.tabRailStyle.reservedWidth
-        let bundleId = "org.omniwm.fixture.minimum-width"
-        let incoming = fixture.window(bundleId: bundleId)
-        fixture.controller.settings.appRules = [AppRule(bundleId: bundleId, minWidth: minimumWidth)]
-        fixture.controller.updateAppRules()
+        let incoming = fixture.window()
         try fixture.use(.init(place: .focused, join: .tabbed))
         await fixture.admit(incoming)
+        fixture.manager.setCachedConstraints(
+            WindowSizeConstraints(minSize: CGSize(width: minimumWidth, height: 1), maxSize: .zero, isFixed: false),
+            for: incoming.token
+        )
         let after = try fixture.plan()
 
         try assertTab(incoming, after: anchor, in: fixture)

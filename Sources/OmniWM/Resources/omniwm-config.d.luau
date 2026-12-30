@@ -12,8 +12,6 @@ export type OmniWMSettings = {
         bundleId: string,
         id: string?,
         layout: ("auto" | "tile" | "float")?,
-        minHeight: number?,
-        minWidth: number?,
         passThrough: { string }?,
         scratchpad: number?,
         titleRegex: string?,

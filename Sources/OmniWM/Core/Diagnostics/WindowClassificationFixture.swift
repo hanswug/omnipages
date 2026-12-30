@@ -106,8 +106,6 @@ struct WindowClassificationDecisionDTO: Codable, Equatable, Sendable {
     var deferredReason: String?
     var layoutDecisionKind: String
     var workspaceName: String?
-    var minWidth: Double?
-    var minHeight: Double?
 
     init(from decision: WindowDecision) {
         disposition = Self.string(from: decision.disposition)
@@ -116,8 +114,6 @@ struct WindowClassificationDecisionDTO: Codable, Equatable, Sendable {
         deferredReason = decision.deferredReason?.rawValue
         layoutDecisionKind = decision.layoutDecisionKind.rawValue
         workspaceName = decision.workspaceName
-        minWidth = decision.ruleEffects.minWidth
-        minHeight = decision.ruleEffects.minHeight
     }
 
     static func string(from disposition: WindowDecisionDisposition) -> String {

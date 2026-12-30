@@ -47,7 +47,6 @@ struct AppRuleDetailView: View {
             RuleWindowBehaviorSection(
                 draft: $draft, row: rule.id.uuidString, workspaceNames: workspaceNames, settings: controller.settings
             )
-            RuleMinimumSizeSection(draft: $draft, row: rule.id.uuidString)
             RuleBorderPlacementSection(draft: $draft, row: rule.id.uuidString)
             RulePassThroughSection(draft: $draft, row: rule.id.uuidString, controller: controller)
 
@@ -157,7 +156,6 @@ struct AppRuleAddSheet: View {
             Form {
                 RuleApplicationSection(draft: $draft, row: nil, controller: controller)
                 RuleWindowBehaviorSection(draft: $draft, workspaceNames: workspaceNames, settings: controller.settings)
-                RuleMinimumSizeSection(draft: $draft)
                 RuleBorderPlacementSection(draft: $draft)
                 RulePassThroughSection(draft: $draft, controller: controller)
 
@@ -328,49 +326,6 @@ struct RuleBorderPlacementSection: View {
                 "Below: the window’s shadow can dim the border. This keeps the border from triggering "
                     + "Webex’s floating mini window."
             )
-        }
-    }
-}
-
-struct RuleMinimumSizeSection: View {
-    @Binding var draft: AppRuleDraft
-    var row: String?
-
-    var body: some View {
-        Section("Minimum Size (Layout Constraint)") {
-            Toggle("Minimum Width", isOn: $draft.minWidthEnabled)
-                .settingsField(.appRules, row: row, leaf: "minWidth")
-            if draft.minWidthEnabled {
-                HStack {
-                    TextField("Width", value: $draft.minWidth, format: .number)
-                        .textFieldStyle(.bordered)
-                        .frame(width: 100)
-                        .settingsField(.appRules, row: row, leaf: "minWidth")
-                    Text("px")
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Toggle("Minimum Height", isOn: $draft.minHeightEnabled)
-                .settingsField(.appRules, row: row, leaf: "minHeight")
-            if draft.minHeightEnabled {
-                HStack {
-                    TextField("Height", value: $draft.minHeight, format: .number)
-                        .textFieldStyle(.bordered)
-                        .frame(width: 100)
-                        .settingsField(.appRules, row: row, leaf: "minHeight")
-                    Text("px")
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            if let error = draft.minSizeError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
-
-            SettingsCaption("Prevents the layout engine from sizing the window smaller than these values.")
         }
     }
 }

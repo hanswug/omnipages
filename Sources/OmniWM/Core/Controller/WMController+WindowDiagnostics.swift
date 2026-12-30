@@ -60,8 +60,6 @@ extension WMController {
             admissionOutcome: evaluation.decision.admissionOutcome,
             workspaceName: evaluation.decision.workspaceName,
             scratchpad: evaluation.decision.admissionHints.scratchpad,
-            minWidth: evaluation.decision.ruleEffects.minWidth,
-            minHeight: evaluation.decision.ruleEffects.minHeight,
             borderPlacement: evaluation.decision.ruleEffects.borderPlacement,
             ruleProvenance: evaluation.decision.ruleProvenance,
             heuristicReasons: evaluation.decision.heuristicReasons,

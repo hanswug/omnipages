@@ -10,7 +10,7 @@ final class WindowRuleTitleReevaluationTests: XCTestCase {
     func testBundleOnlyEffectsDoNotRequireTitleReevaluation() {
         let engine = WindowRuleEngine(inputMethodBundleIds: [])
         engine.rebuild(rules: [
-            AppRule(bundleId: "com.test.editor", minWidth: 400, minHeight: 300),
+            AppRule(bundleId: "com.test.editor", borderPlacement: .below),
             AppRule(bundleId: "com.test.viewer", layout: .float),
             AppRule(bundleId: "com.test.browser", assignToWorkspace: "2")
         ])

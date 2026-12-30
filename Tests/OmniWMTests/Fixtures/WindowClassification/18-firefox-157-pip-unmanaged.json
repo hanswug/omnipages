@@ -44,8 +44,6 @@
       "disposition": "floating",
       "heuristicReasons": [],
       "layoutDecisionKind": "explicitLayout",
-      "minHeight": 120,
-      "minWidth": 500,
       "source": "builtInRule(browserPictureInPicture)"
     },
     "rulesRevision": 0,
@@ -55,9 +53,7 @@
   "rules": [
     {
       "id": "77400000-0000-0000-0000-000000000001",
-      "bundleId": "org.mozilla.firefox",
-      "minWidth": 500,
-      "minHeight": 120
+      "bundleId": "org.mozilla.firefox"
     }
   ],
   "expectedDecision": {

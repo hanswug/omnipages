@@ -119,10 +119,7 @@ final class WindowModelTests: XCTestCase {
             element: AXUIElementCreateApplication(existingPid),
             windowId: windowId
         )
-        let existingRuleEffects = ManagedWindowRuleEffects(
-            minWidth: 640,
-            minHeight: 480
-        )
+        let existingRuleEffects = ManagedWindowRuleEffects(borderPlacement: .below)
         let existingAdmissionHints = ManagedWindowAdmissionHints(scratchpad: 2)
         let existingToken = model.upsert(
             window: existingAXRef,

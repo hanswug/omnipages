@@ -12,7 +12,6 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
     public let workspaceAssignmentError: String?
     public let scratchpadError: String?
     public let effectError: String?
-    public let minSizeError: String?
 
     public init(
         bundleIdError: String?,
@@ -21,8 +20,7 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
         titleMatcherError: String? = nil,
         workspaceAssignmentError: String? = nil,
         scratchpadError: String? = nil,
-        effectError: String? = nil,
-        minSizeError: String? = nil
+        effectError: String? = nil
     ) {
         self.bundleIdError = bundleIdError
         self.invalidRegexMessage = invalidRegexMessage
@@ -31,7 +29,6 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
         self.workspaceAssignmentError = workspaceAssignmentError
         self.scratchpadError = scratchpadError
         self.effectError = effectError
-        self.minSizeError = minSizeError
     }
 
     public var messages: [String] {
@@ -42,8 +39,7 @@ public struct IPCRuleValidationReport: Equatable, Sendable {
             titleMatcherError,
             workspaceAssignmentError,
             scratchpadError,
-            effectError,
-            minSizeError
+            effectError
         ]
         .compactMap { $0 }
     }
@@ -80,13 +76,11 @@ public enum IPCRuleValidator {
     public static func effectError(for rule: IPCRuleDefinition) -> String? {
         let hasEffect = rule.layout != .auto
             || nonEmpty(rule.assignToWorkspace)
-            || rule.minWidth != nil
-            || rule.minHeight != nil
             || rule.borderPlacement != nil
             || (rule.scratchpad != nil && scratchpadError(for: rule) == nil)
         return hasEffect
             ? nil
-            : "Set a layout, workspace, scratchpad, minimum size, border placement, or a Dim Inactive Windows exemption — this rule has no effect"
+            : "Set a layout, workspace, scratchpad, border placement, or a Dim Inactive Windows exemption — this rule has no effect"
     }
 
     public static func scratchpadError(for rule: IPCRuleDefinition) -> String? {
@@ -106,16 +100,6 @@ public enum IPCRuleValidator {
     private static func workspaceAssignmentError(for rule: IPCRuleDefinition) -> String? {
         if rule.assignToWorkspaceForAllWindows == true, !nonEmpty(rule.assignToWorkspace) {
             return "Set a workspace to assign every new matching window"
-        }
-        return nil
-    }
-
-    public static func minSizeError(for rule: IPCRuleDefinition) -> String? {
-        if let width = rule.minWidth, !(width.isFinite && width > 0) {
-            return "Minimum width must be a positive number"
-        }
-        if let height = rule.minHeight, !(height.isFinite && height > 0) {
-            return "Minimum height must be a positive number"
         }
         return nil
     }
@@ -149,8 +133,7 @@ public enum IPCRuleValidator {
             titleMatcherError: titleMatcherError(for: rule),
             workspaceAssignmentError: workspaceAssignmentError(for: rule),
             scratchpadError: scratchpadError(for: rule),
-            effectError: hasShortcutPassThrough ? nil : effectError(for: rule),
-            minSizeError: minSizeError(for: rule)
+            effectError: hasShortcutPassThrough ? nil : effectError(for: rule)
         )
     }
 }

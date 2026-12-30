@@ -13,8 +13,6 @@ public struct IPCRuleDefinition: Codable, Equatable, Sendable {
     public let layout: IPCRuleLayout
     public let assignToWorkspace: String?
     public let assignToWorkspaceForAllWindows: Bool?
-    public let minWidth: Double?
-    public let minHeight: Double?
     public let borderPlacement: IPCRuleBorderPlacement?
     public let scratchpad: Int?
 
@@ -28,8 +26,6 @@ public struct IPCRuleDefinition: Codable, Equatable, Sendable {
         layout: IPCRuleLayout = .auto,
         assignToWorkspace: String? = nil,
         assignToWorkspaceForAllWindows: Bool? = nil,
-        minWidth: Double? = nil,
-        minHeight: Double? = nil,
         borderPlacement: IPCRuleBorderPlacement? = nil,
         scratchpad: Int? = nil
     ) {
@@ -42,8 +38,6 @@ public struct IPCRuleDefinition: Codable, Equatable, Sendable {
         self.layout = layout
         self.assignToWorkspace = assignToWorkspace
         self.assignToWorkspaceForAllWindows = assignToWorkspaceForAllWindows
-        self.minWidth = minWidth
-        self.minHeight = minHeight
         self.borderPlacement = borderPlacement
         self.scratchpad = scratchpad
     }
@@ -211,8 +205,6 @@ public struct IPCRuleSnapshot: Codable, Equatable, Sendable {
     public let layout: IPCRuleLayout
     public let assignToWorkspace: String?
     public let assignToWorkspaceForAllWindows: Bool?
-    public let minWidth: Double?
-    public let minHeight: Double?
     public let borderPlacement: IPCRuleBorderPlacement?
     public let scratchpad: Int?
     public let passThrough: [String]?
@@ -224,7 +216,7 @@ public struct IPCRuleSnapshot: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, position, bundleId, appNameSubstring, titleSubstring, titleRegex, axRole, axSubrole
         case layout, assignToWorkspace, assignToWorkspaceForAllWindows
-        case minWidth, minHeight, borderPlacement, scratchpad, passThrough, specificity
+        case borderPlacement, scratchpad, passThrough, specificity
         case isValid
         case invalidRegexMessage, validationMessages
     }
@@ -241,8 +233,6 @@ public struct IPCRuleSnapshot: Codable, Equatable, Sendable {
         layout: IPCRuleLayout,
         assignToWorkspace: String? = nil,
         assignToWorkspaceForAllWindows: Bool? = nil,
-        minWidth: Double? = nil,
-        minHeight: Double? = nil,
         borderPlacement: IPCRuleBorderPlacement? = nil,
         scratchpad: Int? = nil,
         passThrough: [String]? = nil,
@@ -262,8 +252,6 @@ public struct IPCRuleSnapshot: Codable, Equatable, Sendable {
         self.layout = layout
         self.assignToWorkspace = assignToWorkspace
         self.assignToWorkspaceForAllWindows = assignToWorkspaceForAllWindows
-        self.minWidth = minWidth
-        self.minHeight = minHeight
         self.borderPlacement = borderPlacement
         self.scratchpad = scratchpad
         self.passThrough = passThrough
@@ -289,8 +277,6 @@ public struct IPCRuleSnapshot: Codable, Equatable, Sendable {
             Bool.self,
             forKey: .assignToWorkspaceForAllWindows
         )
-        minWidth = try container.decodeIfPresent(Double.self, forKey: .minWidth)
-        minHeight = try container.decodeIfPresent(Double.self, forKey: .minHeight)
         borderPlacement = try container.decodeIfPresent(IPCRuleBorderPlacement.self, forKey: .borderPlacement)
         scratchpad = try container.decodeIfPresent(Int.self, forKey: .scratchpad)
         passThrough = try container.decodeIfPresent([String].self, forKey: .passThrough)

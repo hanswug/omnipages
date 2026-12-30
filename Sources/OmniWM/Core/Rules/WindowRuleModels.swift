@@ -43,8 +43,6 @@ enum ManualWindowOverride: String, Codable, Equatable {
 }
 
 struct ManagedWindowRuleEffects: Equatable, Sendable {
-    var minWidth: Double?
-    var minHeight: Double?
     var borderPlacement: BorderPlacement?
     var hidesFocusBorder = false
 
@@ -54,8 +52,6 @@ struct ManagedWindowRuleEffects: Equatable, Sendable {
 struct WindowRuleProvenance: Equatable, Sendable {
     var layout: UUID?
     var workspace: UUID?
-    var minWidth: UUID?
-    var minHeight: UUID?
     var scratchpad: UUID?
     var borderPlacement: UUID?
 

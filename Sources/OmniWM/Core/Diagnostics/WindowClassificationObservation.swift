@@ -179,8 +179,6 @@ struct WindowClassificationRulesSnapshot: Codable, Equatable, Sendable {
             layout: rule.layout,
             assignToWorkspace: rule.assignToWorkspace.map(RuntimeTraceLimits.boundedString),
             assignToWorkspaceForAllWindows: rule.assignToWorkspaceForAllWindows,
-            minWidth: rule.minWidth,
-            minHeight: rule.minHeight,
             scratchpad: rule.scratchpad
         )
     }

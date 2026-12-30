@@ -453,18 +453,6 @@ final class NiriPageFillTests: XCTestCase {
         XCTAssertEqual(try fixture.width(ofColumn: 1), next, accuracy: fixture.wholePoint)
     }
 
-    func testARuleMinimumWiderThanTheAreaIsClampedToTheArea() throws {
-        let fixture = try makeFixture(visibleCount: 3, windowCount: 2)
-        let working = try fixture.workingSpan()
-        try fixture.focusColumn(1)
-        let wide = try fixture.addWindow(id: 970, ruleMinimum: working * 1.5)
-        try fixture.settle()
-        let column = try fixture.columnIndex(of: wide)
-
-        XCTAssertEqual(try fixture.pages(), [0 ..< column, column ..< column + 1])
-        XCTAssertEqual(try fixture.width(ofColumn: column), working - 2 * fixture.innerGap(), accuracy: fixture.pixel)
-    }
-
     func testAnAppMinimumWiderThanTheAreaKeepsAPageOfItsOwn() throws {
         let fixture = try makeFixture(visibleCount: 3, windowCount: 3)
         let working = try fixture.workingSpan()
@@ -611,16 +599,19 @@ final class PageFillFixture {
     }
 
     @discardableResult
-    func addWindow(id: Int, ruleMinimum: CGFloat? = nil) throws -> WindowToken {
+    func addWindow(id: Int) throws -> WindowToken {
         let token = controller.workspaceManager.addWindow(
             AXWindowRef(element: AXUIElementCreateApplication(pid_t(id)), windowId: id),
             pid: pid_t(id),
             windowId: id,
-            to: workspaceId,
-            ruleEffects: ManagedWindowRuleEffects(
-                minWidth: (ruleMinimum ?? minimumWidth).map(Double.init), minHeight: nil
-            )
+            to: workspaceId
         )
+        if let minimumWidth {
+            controller.workspaceManager.setCachedConstraints(
+                WindowSizeConstraints(minSize: CGSize(width: minimumWidth, height: 1), maxSize: .zero, isFixed: false),
+                for: token
+            )
+        }
         tokens.append(token)
         _ = try frames()
         return token

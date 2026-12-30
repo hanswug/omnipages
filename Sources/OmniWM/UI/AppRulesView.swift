@@ -359,13 +359,6 @@ struct AppRuleSidebarRow: View {
                 accessibilityLabel: "Invalid scratchpad"
             )
         }
-        if rule.minWidth != nil || rule.minHeight != nil {
-            RuleBadge(
-                text: "Size",
-                color: .orange,
-                accessibilityLabel: "Minimum size set"
-            )
-        }
         if rule.hasAdvancedMatchers {
             RuleBadge(
                 text: "Advanced",

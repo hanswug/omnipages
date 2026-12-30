@@ -47,8 +47,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         case layout
         case assignToWorkspace
         case assignToWorkspaceForAllWindows
-        case minWidth
-        case minHeight
         case borderPlacement
         case scratchpad
         case passThrough
@@ -64,8 +62,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
     var layout: WindowRuleLayoutAction?
     var assignToWorkspace: String?
     var assignToWorkspaceForAllWindows: Bool?
-    var minWidth: Double?
-    var minHeight: Double?
     var borderPlacement: BorderPlacement?
     var scratchpad: Int?
     var passThrough: AppRuleShortcutPassThrough
@@ -81,8 +77,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         layout: WindowRuleLayoutAction? = nil,
         assignToWorkspace: String? = nil,
         assignToWorkspaceForAllWindows: Bool? = nil,
-        minWidth: Double? = nil,
-        minHeight: Double? = nil,
         borderPlacement: BorderPlacement? = nil,
         scratchpad: Int? = nil,
         passThrough: AppRuleShortcutPassThrough = .unspecified
@@ -97,8 +91,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         self.layout = layout
         self.assignToWorkspace = assignToWorkspace
         self.assignToWorkspaceForAllWindows = assignToWorkspaceForAllWindows
-        self.minWidth = minWidth
-        self.minHeight = minHeight
         self.borderPlacement = borderPlacement
         self.scratchpad = scratchpad
         self.passThrough = passThrough
@@ -138,7 +130,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         effectiveLayoutAction != .auto ||
             assignedWorkspaceName != nil ||
             validScratchpad != nil ||
-            minWidth != nil || minHeight != nil ||
             borderPlacement != nil
     }
 
@@ -183,7 +174,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
     var hasAnyRule: Bool {
         effectiveLayoutAction != .auto ||
             assignToWorkspace != nil ||
-            minWidth != nil || minHeight != nil ||
             borderPlacement != nil ||
             scratchpad != nil ||
             !passThrough.isEmpty ||
@@ -205,8 +195,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
             Bool.self,
             forKey: .assignToWorkspaceForAllWindows
         )
-        minWidth = try container.decodeIfPresent(Double.self, forKey: .minWidth)
-        minHeight = try container.decodeIfPresent(Double.self, forKey: .minHeight)
         borderPlacement = try container.decodeIfPresent(BorderPlacement.self, forKey: .borderPlacement)
         scratchpad = try container.decodeIfPresent(Int.self, forKey: .scratchpad)
         passThrough = try container
@@ -226,8 +214,6 @@ struct AppRule: Codable, Identifiable, Equatable, Sendable {
         try container.encodeIfPresent(layout, forKey: .layout)
         try container.encodeIfPresent(assignToWorkspace, forKey: .assignToWorkspace)
         try container.encodeIfPresent(assignToWorkspaceForAllWindows, forKey: .assignToWorkspaceForAllWindows)
-        try container.encodeIfPresent(minWidth, forKey: .minWidth)
-        try container.encodeIfPresent(minHeight, forKey: .minHeight)
         try container.encodeIfPresent(borderPlacement, forKey: .borderPlacement)
         try container.encodeIfPresent(scratchpad, forKey: .scratchpad)
         if passThrough.isSpecified { try container.encode(passThrough, forKey: .passThrough) }

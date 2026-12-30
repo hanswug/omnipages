@@ -18,7 +18,7 @@ final class WindowRuleMetadataQueryTests: XCTestCase {
         for token in tokens {
             controller.workspaceManager.addWindow(
                 WindowAdmissionTestSupport.axRef(for: token), pid: token.pid, windowId: token.windowId,
-                to: workspaceId, mode: .floating, ruleEffects: .init(minWidth: 640)
+                to: workspaceId, mode: .floating, ruleEffects: .init(borderPlacement: .below)
             )
         }
         controller.axEventHandler.windowInfoProvider = { _ in
@@ -165,7 +165,7 @@ final class WindowRuleMetadataQueryTests: XCTestCase {
             XCTAssertFalse(outcome.stale)
             XCTAssertTrue(outcome.evaluatedAnyWindow)
             XCTAssertEqual(controller.workspaceManager.entry(for: tokens[0])?.mode, .floating)
-            XCTAssertEqual(controller.workspaceManager.entry(for: tokens[0])?.ruleEffects.minWidth, 640)
+            XCTAssertEqual(controller.workspaceManager.entry(for: tokens[0])?.ruleEffects.borderPlacement, .below)
         }
     }
 
@@ -188,14 +188,14 @@ final class WindowRuleMetadataQueryTests: XCTestCase {
         manager.removeWindow(pid: tokens[0].pid, windowId: tokens[0].windowId)
         manager.addWindow(
             WindowAdmissionTestSupport.axRef(for: tokens[0]), pid: tokens[0].pid, windowId: tokens[0].windowId,
-            to: workspaceId, mode: .floating, ruleEffects: .init(minWidth: 920)
+            to: workspaceId, mode: .floating, ruleEffects: .init(borderPlacement: .above)
         )
         XCTAssertFalse(manager.handle(for: tokens[0]) === originalHandle)
         gate.resume()
         let outcome = await task.value
         XCTAssertTrue(outcome.stale)
         XCTAssertFalse(outcome.evaluatedAnyWindow)
-        XCTAssertEqual(manager.entry(for: tokens[0])?.ruleEffects.minWidth, 920)
+        XCTAssertEqual(manager.entry(for: tokens[0])?.ruleEffects.borderPlacement, .above)
     }
 
     func testFailedBatchPreservesManagedMetadataWithoutSynchronousFallback() async throws {
@@ -212,7 +212,7 @@ final class WindowRuleMetadataQueryTests: XCTestCase {
             for token in tokens {
                 let entry = try XCTUnwrap(controller.workspaceManager.entry(for: token))
                 XCTAssertEqual(entry.mode, .floating)
-                XCTAssertEqual(entry.ruleEffects.minWidth, 640)
+                XCTAssertEqual(entry.ruleEffects.borderPlacement, .below)
             }
         }
     }

@@ -10,7 +10,6 @@ struct RuleApplicationSection: View {
 
     @State private var runningApps: [RunningAppInfo] = []
     @State private var isPickerPresented = false
-    @State private var selectedAppId: RunningAppInfo.ID?
 
     var body: some View {
         Section("Application") {
@@ -61,19 +60,6 @@ struct RuleApplicationSection: View {
             }
             .settingsField(.appRules, row: row, leaf: "bundleId", "appNameSubstring")
 
-            if let windowSize = selectedAppInfo?.trackedWindowSize {
-                Button {
-                    useCurrentWindowSize(windowSize)
-                } label: {
-                    Label(
-                        "Use current size: \(Int(windowSize.width)) × \(Int(windowSize.height)) px",
-                        systemImage: "arrow.down.document"
-                    )
-                }
-                .buttonStyle(.bordered)
-                .settingsField(.appRules, row: row, leaf: "minWidth", "minHeight")
-            }
-
             Toggle("Also match by app name", isOn: $draft.appNameMatcherEnabled)
                 .settingsField(.appRules, row: row, leaf: "appNameSubstring")
             if draft.appNameMatcherEnabled {
@@ -94,27 +80,13 @@ struct RuleApplicationSection: View {
         }
     }
 
-    private var selectedAppInfo: RunningAppInfo? {
-        selectedAppId.flatMap { selectedAppId in
-            runningApps.first { $0.id == selectedAppId }
-        }
-    }
-
     private func selectApp(_ app: RunningAppInfo) {
-        selectedAppId = app.id
         draft.selectApplication(bundleId: app.bundleId, appName: app.appName)
         isPickerPresented = false
     }
 
     private func refreshRunningApps() {
         runningApps = controller.runningAppsForRulePicker()
-    }
-
-    private func useCurrentWindowSize(_ size: CGSize) {
-        draft.minWidth = size.width
-        draft.minHeight = size.height
-        draft.minWidthEnabled = true
-        draft.minHeightEnabled = true
     }
 }
 

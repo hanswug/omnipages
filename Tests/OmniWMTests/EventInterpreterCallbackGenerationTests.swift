@@ -228,14 +228,14 @@ final class EventInterpreterCallbackGenerationTests: XCTestCase {
         let event = stamped(.axWindow(.titleChanged(
             pid: pid, windowId: UInt32(windowId), callbackGeneration: currentGeneration
         )))
-        controller.windowRuleEngine.rebuild(rules: [AppRule(bundleId: bundleId, minWidth: 400)])
+        controller.windowRuleEngine.rebuild(rules: [AppRule(bundleId: bundleId, borderPlacement: .below)])
 
         interpreter.handleIntakeEvent(event)
         XCTAssertTrue(handler.ruleReevaluation.pendingWindowRuleReevaluationTargets.isEmpty)
         XCTAssertEqual(controller.workspaceManager.managedReplacementMetadata(for: token)?.title, "Renamed")
 
         controller.windowRuleEngine.rebuild(rules: [AppRule(
-            bundleId: bundleId, titleSubstring: "Renamed", minWidth: 400
+            bundleId: bundleId, titleSubstring: "Renamed", borderPlacement: .below
         )])
         interpreter.handleIntakeEvent(event)
         XCTAssertEqual(handler.ruleReevaluation.pendingWindowRuleReevaluationTargets, [.window(token)])

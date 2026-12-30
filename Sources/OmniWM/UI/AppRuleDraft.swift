@@ -31,10 +31,6 @@ struct AppRuleDraft: Identifiable, Equatable {
     var assignToWorkspaceForAllWindows: Bool
     var scratchpadEnabled: Bool
     var scratchpad: Int
-    var minWidthEnabled: Bool
-    var minWidth: Double
-    var minHeightEnabled: Bool
-    var minHeight: Double
     var borderPlacement: BorderPlacement?
     var appNameMatcherEnabled: Bool
     var appNameSubstring: String
@@ -56,10 +52,6 @@ struct AppRuleDraft: Identifiable, Equatable {
         assignToWorkspaceForAllWindows = false
         scratchpadEnabled = false
         scratchpad = 1
-        minWidthEnabled = false
-        minWidth = 400
-        minHeightEnabled = false
-        minHeight = 300
         borderPlacement = nil
         appNameMatcherEnabled = false
         appNameSubstring = ""
@@ -82,10 +74,6 @@ struct AppRuleDraft: Identifiable, Equatable {
             .assignToWorkspaceForAllWindows == true
         scratchpadEnabled = rule.scratchpad != nil
         scratchpad = rule.scratchpad ?? 1
-        minWidthEnabled = rule.minWidth != nil
-        minWidth = rule.minWidth ?? 400
-        minHeightEnabled = rule.minHeight != nil
-        minHeight = rule.minHeight ?? 300
         borderPlacement = rule.borderPlacement
         appNameMatcherEnabled = rule.appNameSubstring?.isEmpty == false
         appNameSubstring = rule.appNameSubstring ?? ""
@@ -103,32 +91,6 @@ struct AppRuleDraft: Identifiable, Equatable {
         axSubroleEnabled = rule.axSubrole?.isEmpty == false
         axSubrole = rule.axSubrole ?? ""
         passThrough = rule.passThrough
-    }
-
-    static func == (lhs: AppRuleDraft, rhs: AppRuleDraft) -> Bool {
-        lhs.id == rhs.id &&
-            lhs.bundleId == rhs.bundleId &&
-            lhs.layoutAction == rhs.layoutAction &&
-            lhs.assignToWorkspaceEnabled == rhs.assignToWorkspaceEnabled &&
-            lhs.assignToWorkspace == rhs.assignToWorkspace &&
-            lhs.assignToWorkspaceForAllWindows == rhs.assignToWorkspaceForAllWindows &&
-            lhs.scratchpadEnabled == rhs.scratchpadEnabled &&
-            lhs.scratchpad == rhs.scratchpad &&
-            lhs.minWidthEnabled == rhs.minWidthEnabled &&
-            nanStableEqual(lhs.minWidth, rhs.minWidth) &&
-            lhs.minHeightEnabled == rhs.minHeightEnabled &&
-            nanStableEqual(lhs.minHeight, rhs.minHeight) &&
-            lhs.borderPlacement == rhs.borderPlacement &&
-            lhs.appNameMatcherEnabled == rhs.appNameMatcherEnabled &&
-            lhs.appNameSubstring == rhs.appNameSubstring &&
-            lhs.titleMatcherMode == rhs.titleMatcherMode &&
-            lhs.titleSubstring == rhs.titleSubstring &&
-            lhs.titleRegex == rhs.titleRegex &&
-            lhs.axRoleEnabled == rhs.axRoleEnabled &&
-            lhs.axRole == rhs.axRole &&
-            lhs.axSubroleEnabled == rhs.axSubroleEnabled &&
-            lhs.axSubrole == rhs.axSubrole &&
-            lhs.passThrough == rhs.passThrough
     }
 
     static func guided(from snapshot: WindowDecisionDebugSnapshot) -> AppRuleDraft? {
@@ -178,16 +140,6 @@ struct AppRuleDraft: Identifiable, Equatable {
         return "Add a bundle ID, app name, or title — AX role/subrole alone match too broadly."
     }
 
-    var minSizeError: String? {
-        if minWidthEnabled, !(minWidth.isFinite && minWidth > 0) {
-            return "Minimum width must be a positive number."
-        }
-        if minHeightEnabled, !(minHeight.isFinite && minHeight > 0) {
-            return "Minimum height must be a positive number."
-        }
-        return nil
-    }
-
     var scratchpadError: String? {
         AppRuleDraftValidation.scratchpadError(for: makeRule())
     }
@@ -195,13 +147,13 @@ struct AppRuleDraft: Identifiable, Equatable {
     var effectHint: String? {
         let rule = makeRule()
         guard rule.hasIdentifyingMatcher, !rule.hasEffect else { return nil }
-        return "This rule matches windows but has no effect — set a layout, workspace, or minimum size."
+        return "This rule matches windows but has no effect — set a layout or workspace."
     }
 
     var isValid: Bool {
         let rule = makeRule()
         return bundleIdError == nil && titleRegexError == nil &&
-            scratchpadError == nil && minSizeError == nil
+            scratchpadError == nil
             && rule.hasIdentifyingMatcher && rule.hasEffect
     }
 
@@ -254,16 +206,10 @@ struct AppRuleDraft: Identifiable, Equatable {
             layout: layoutAction == .auto ? nil : layoutAction,
             assignToWorkspace: workspace,
             assignToWorkspaceForAllWindows: workspace != nil && assignToWorkspaceForAllWindows ? true : nil,
-            minWidth: minWidthEnabled ? minWidth : nil,
-            minHeight: minHeightEnabled ? minHeight : nil,
             borderPlacement: borderPlacement,
             scratchpad: scratchpadEnabled ? scratchpad : nil,
             passThrough: passThrough
         )
-    }
-
-    private static func nanStableEqual(_ lhs: Double, _ rhs: Double) -> Bool {
-        lhs == rhs || (lhs.isNaN && rhs.isNaN)
     }
 }
 

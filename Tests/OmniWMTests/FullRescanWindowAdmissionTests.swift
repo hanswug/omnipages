@@ -727,10 +727,7 @@ final class FullRescanWindowAdmissionTests: XCTestCase {
             pid: appFullscreen ? 467_312 : 467_310,
             windowId: appFullscreen ? 467_313 : 467_311
         )
-        let ruleEffects = ManagedWindowRuleEffects(
-            minWidth: 640,
-            minHeight: 480
-        )
+        let ruleEffects = ManagedWindowRuleEffects(borderPlacement: .below)
         let admissionHints = ManagedWindowAdmissionHints(scratchpad: 2)
         let axRef = WindowAdmissionTestSupport.axRef(for: token)
         _ = controller.workspaceManager.addWindow(

@@ -22,8 +22,6 @@ struct ComposedUserRules {
     private(set) var primary: CompiledWindowRule?
     private(set) var layout: CompiledWindowRule?
     private(set) var destination: CompiledWindowRule?
-    private(set) var minWidth: CompiledWindowRule?
-    private(set) var minHeight: CompiledWindowRule?
     private(set) var borderPlacement: RankedBorderPlacement?
 
     var isEmpty: Bool {
@@ -38,12 +36,6 @@ struct ComposedUserRules {
         }
         if rule.assignedWorkspaceName != nil || rule.validScratchpad != nil {
             Self.keepHigherRanked(&destination, candidate)
-        }
-        if rule.minWidth != nil {
-            Self.keepHigherRanked(&minWidth, candidate)
-        }
-        if rule.minHeight != nil {
-            Self.keepHigherRanked(&minHeight, candidate)
         }
         if let placement = rule.borderPlacement {
             Self.keepHigherRanked(&borderPlacement, placement, candidate)
@@ -171,8 +163,6 @@ struct MatchedWindowRules {
             assignToWorkspaceForAllWindows: workspaceName != nil && destinationRule?
                 .assignToWorkspaceForAllWindows == true,
             ruleEffects: ManagedWindowRuleEffects(
-                minWidth: userRules.minWidth?.rule.minWidth,
-                minHeight: userRules.minHeight?.rule.minHeight,
                 borderPlacement: userRules.borderPlacement?.value,
                 hidesFocusBorder: builtInRule?.hidesFocusBorder == true
             ),
@@ -182,8 +172,6 @@ struct MatchedWindowRules {
             ruleProvenance: WindowRuleProvenance(
                 layout: layoutRuleId,
                 workspace: scratchpad == nil ? destinationRule?.id : nil,
-                minWidth: userRules.minWidth?.rule.id,
-                minHeight: userRules.minHeight?.rule.id,
                 scratchpad: scratchpad == nil ? nil : destinationRule?.id,
                 borderPlacement: userRules.borderPlacement?.ruleId
             ),

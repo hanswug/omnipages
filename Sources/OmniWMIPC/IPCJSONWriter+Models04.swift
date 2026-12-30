@@ -191,14 +191,6 @@ extension IPCJSONWriter {
     }
 
     mutating func fields2(_ value: borrowing IPCRuleSnapshot, _ first: inout Bool) throws {
-        if let fieldValue = value.minHeight {
-            self.key("minHeight", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.minWidth {
-            self.key("minWidth", &first)
-            try self.value(fieldValue)
-        }
         if let fieldValue = value.passThrough {
             self.key("passThrough", &first)
             try self.value(fieldValue)

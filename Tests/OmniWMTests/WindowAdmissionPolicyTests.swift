@@ -76,10 +76,7 @@ final class WindowAdmissionPolicyTests: XCTestCase {
         )
         let token = WindowToken(pid: 467_099, windowId: 467_100)
         let axRef = WindowAdmissionTestSupport.axRef(for: token)
-        let ruleEffects = ManagedWindowRuleEffects(
-            minWidth: 640,
-            minHeight: 480
-        )
+        let ruleEffects = ManagedWindowRuleEffects(borderPlacement: .below)
         let admissionHints = ManagedWindowAdmissionHints(
             scratchpad: 2
         )

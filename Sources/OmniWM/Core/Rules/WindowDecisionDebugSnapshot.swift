@@ -20,8 +20,6 @@ struct WindowDecisionDebugSnapshot: Equatable, Sendable {
     let admissionOutcome: WindowDecisionAdmissionOutcome
     let workspaceName: String?
     let scratchpad: ScratchpadIndex?
-    let minWidth: Double?
-    let minHeight: Double?
     let borderPlacement: BorderPlacement?
     let ruleProvenance: WindowRuleProvenance
     let heuristicReasons: [AXWindowHeuristicReason]
@@ -68,10 +66,6 @@ struct WindowDecisionDebugSnapshot: Equatable, Sendable {
             "workspaceRuleId=\(ruleIdDescription(ruleProvenance.workspace))",
             "scratchpad=\(stringValue(scratchpad))",
             "scratchpadRuleId=\(ruleIdDescription(ruleProvenance.scratchpad))",
-            "minWidth=\(stringValue(minWidth))",
-            "minWidthRuleId=\(ruleIdDescription(ruleProvenance.minWidth))",
-            "minHeight=\(stringValue(minHeight))",
-            "minHeightRuleId=\(ruleIdDescription(ruleProvenance.minHeight))",
             "borderPlacement=\(borderPlacement?.rawValue ?? "nil")",
             "borderPlacementRuleId=\(ruleIdDescription(ruleProvenance.borderPlacement))",
             "heuristicReasons=\(heuristicReasons.map(\.rawValue).joined(separator: ","))",

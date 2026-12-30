@@ -42,8 +42,6 @@ final class AppRuleTests: XCTestCase {
         XCTAssertFalse(AppRule(bundleId: "com.test.app", appNameSubstring: "Test").hasEffect)
         XCTAssertTrue(AppRule(bundleId: "com.test.app", layout: .float).hasEffect)
         XCTAssertTrue(AppRule(bundleId: "com.test.app", assignToWorkspace: "2").hasEffect)
-        XCTAssertTrue(AppRule(bundleId: "com.test.app", minWidth: 400).hasEffect)
-        XCTAssertTrue(AppRule(bundleId: "com.test.app", minHeight: 300).hasEffect)
     }
 
     func testBorderPlacementCountsAsAnEffectAndRoundTripsThroughJSONAndLuau() throws {
@@ -248,20 +246,6 @@ final class AppRuleTests: XCTestCase {
         assertUnrelatedSelectionState(draft)
     }
 
-    func testDraftEqualityAndRuleRepresentationAreNaNStable() {
-        let rule = AppRule(bundleId: "com.test.app", minWidth: .nan)
-        let lhs = AppRuleDraft(rule: rule)
-        let rhs = AppRuleDraft(rule: rule)
-
-        XCTAssertEqual(lhs, rhs)
-        XCTAssertTrue(lhs.represents(rule))
-
-        var changed = lhs
-        changed.minWidth = .infinity
-        XCTAssertNotEqual(changed, rhs)
-        XCTAssertFalse(changed.represents(rule))
-    }
-
     func testDraftDefaultsAndRoundTripsScratchpad() {
         let emptyDraft = AppRuleDraft()
         XCTAssertFalse(emptyDraft.scratchpadEnabled)
@@ -335,10 +319,6 @@ final class AppRuleTests: XCTestCase {
         draft.layoutAction = .float
         draft.assignToWorkspaceEnabled = true
         draft.assignToWorkspace = "work"
-        draft.minWidthEnabled = true
-        draft.minWidth = 640
-        draft.minHeightEnabled = true
-        draft.minHeight = 480
         draft.appNameMatcherEnabled = true
         draft.appNameSubstring = "Previous"
         draft.titleMatcherMode = .regex
@@ -355,10 +335,6 @@ final class AppRuleTests: XCTestCase {
         XCTAssertEqual(draft.layoutAction, .float)
         XCTAssertTrue(draft.assignToWorkspaceEnabled)
         XCTAssertEqual(draft.assignToWorkspace, "work")
-        XCTAssertTrue(draft.minWidthEnabled)
-        XCTAssertEqual(draft.minWidth, 640)
-        XCTAssertTrue(draft.minHeightEnabled)
-        XCTAssertEqual(draft.minHeight, 480)
         XCTAssertEqual(draft.titleMatcherMode, .regex)
         XCTAssertEqual(draft.titleSubstring, "unchanged substring")
         XCTAssertEqual(draft.titleRegex, "^Document")

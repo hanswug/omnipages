@@ -115,8 +115,6 @@ private struct CLIRuleDefinitionArguments {
     private var axSubrole: String?
     private var layout: IPCRuleLayout = .auto
     private var assignToWorkspace: String?
-    private var minWidth: Double?
-    private var minHeight: Double?
     private var borderPlacement: IPCRuleBorderPlacement?
     private var scratchpad: Int?
 
@@ -141,10 +139,6 @@ private struct CLIRuleDefinitionArguments {
             layout = parsedLayout
         case "--assign-to-workspace":
             assignToWorkspace = value
-        case "--min-width":
-            minWidth = try CLIArgumentParser.parsePositiveDouble(value)
-        case "--min-height":
-            minHeight = try CLIArgumentParser.parsePositiveDouble(value)
         case "--border-placement":
             guard let parsedPlacement = IPCRuleBorderPlacement(rawValue: value) else {
                 throw CLIParseError.usage(CLIParser.usageText)
@@ -168,8 +162,6 @@ private struct CLIRuleDefinitionArguments {
             layout: layout,
             assignToWorkspace: assignToWorkspace,
             assignToWorkspaceForAllWindows: assignToWorkspaceForAllWindows,
-            minWidth: minWidth,
-            minHeight: minHeight,
             borderPlacement: borderPlacement,
             scratchpad: scratchpad
         )

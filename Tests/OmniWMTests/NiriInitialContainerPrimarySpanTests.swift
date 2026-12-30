@@ -244,7 +244,6 @@ final class NiriInitialContainerPrimarySpanTests: XCTestCase {
 
     func testSingleWindowFitWinsWithoutDiscardingInitialWidth() {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = .fullScreen
         let workspaceId = WorkspaceDescriptor.ID()
         let token = WindowToken(pid: 283, windowId: 6)
         let initialState = engine.initialContainerSizingState(for: 0.5)

@@ -110,7 +110,6 @@ final class NiriMonitorTransitionSpanTests: XCTestCase {
         let custom = ResolvedNiriSettings(
             visibleContainerCount: 1,
             defaultContainerPrimarySpan: 0.9,
-            singleWindowFit: global.singleWindowFit,
             infiniteLoop: global.infiniteLoop
         )
         engine.updateMonitorSettings(custom, for: narrow.monitor.id)
@@ -151,7 +150,6 @@ final class NiriMonitorTransitionSpanTests: XCTestCase {
         return ResolvedNiriSettings(
             visibleContainerCount: visibleContainerCount,
             defaultContainerPrimarySpan: global.defaultContainerPrimarySpan,
-            singleWindowFit: global.singleWindowFit,
             infiniteLoop: global.infiniteLoop
         )
     }

@@ -137,20 +137,4 @@ extension DwindleLayoutEngine {
             return (r1, r2)
         }
     }
-
-    func singleWindowRect(
-        screen: CGRect,
-        borderSafeFillScreen: CGRect,
-        minSize: CGSize,
-        settings: DwindleSettings
-    ) -> CGRect {
-        let baseFrame = settings.singleWindowFit.usesFullscreenLayoutFrame ? borderSafeFillScreen : screen
-        let fit = settings.singleWindowFit.frame(in: baseFrame)
-        var rect = fit
-        rect.size.width = min(max(fit.width, minSize.width), baseFrame.width)
-        rect.size.height = min(max(fit.height, minSize.height), baseFrame.height)
-        rect.origin.x = min(max(baseFrame.minX, fit.midX - rect.width / 2), baseFrame.maxX - rect.width)
-        rect.origin.y = min(max(baseFrame.minY, fit.midY - rect.height / 2), baseFrame.maxY - rect.height)
-        return rect
-    }
 }

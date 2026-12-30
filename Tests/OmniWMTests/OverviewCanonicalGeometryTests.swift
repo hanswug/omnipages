@@ -41,24 +41,21 @@ final class OverviewCanonicalGeometryTests: XCTestCase {
 
     func testSingleWindowFitMatchesSolverInBothOrientationsWithoutChangingLiveFrames() throws {
         for orientation in [Monitor.Orientation.horizontal, .vertical] {
-            for fit in [SingleWindowFit.fullScreen, SingleWindowFit(mode: .custom, width: 530, height: 410)] {
-                let fixture = makeFixture(count: 1, orientation: orientation)
-                fixture.engine.singleWindowFit = fit
-                let window = fixture.windows[0]
-                let column = try XCTUnwrap(fixture.engine.column(of: window))
-                let snapshot = try fixture.snapshot()
-                XCTAssertNil(window.frame)
-                XCTAssertNil(window.renderedFrame)
-                XCTAssertNil(column.frame)
-                XCTAssertNil(column.renderedFrame)
-                let layoutFrame = try XCTUnwrap(fixture.layout().frames[window.token])
-                let tile = try XCTUnwrap(snapshot.columns.first?.tiles.first)
-                XCTAssertEqual(tile.stripFrame, fixture.localized(layoutFrame))
-                XCTAssertTrue(tile.isViewportAnchored)
-                XCTAssertEqual(snapshot.columns.first?.stripFrame, fixture.localized(try XCTUnwrap(column.frame)))
-                XCTAssertEqual(snapshot.strip?.orientation, orientation)
-                XCTAssertEqual(snapshot.strip?.workingFrame, fixture.localized(fixture.area.workingFrame))
-            }
+            let fixture = makeFixture(count: 1, orientation: orientation)
+            let window = fixture.windows[0]
+            let column = try XCTUnwrap(fixture.engine.column(of: window))
+            let snapshot = try fixture.snapshot()
+            XCTAssertNil(window.frame)
+            XCTAssertNil(window.renderedFrame)
+            XCTAssertNil(column.frame)
+            XCTAssertNil(column.renderedFrame)
+            let layoutFrame = try XCTUnwrap(fixture.layout().frames[window.token])
+            let tile = try XCTUnwrap(snapshot.columns.first?.tiles.first)
+            XCTAssertEqual(tile.stripFrame, fixture.localized(layoutFrame))
+            XCTAssertTrue(tile.isViewportAnchored)
+            XCTAssertEqual(snapshot.columns.first?.stripFrame, fixture.localized(try XCTUnwrap(column.frame)))
+            XCTAssertEqual(snapshot.strip?.orientation, orientation)
+            XCTAssertEqual(snapshot.strip?.workingFrame, fixture.localized(fixture.area.workingFrame))
         }
     }
 
@@ -213,7 +210,6 @@ final class OverviewCanonicalGeometryTests: XCTestCase {
 
     private func makeFixture(count: Int, orientation: Monitor.Orientation = .horizontal) -> Fixture {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspaceId = WorkspaceDescriptor.ID()
         var windows: [NiriWindow] = []
         for index in 0 ..< count {

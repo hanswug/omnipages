@@ -103,7 +103,6 @@ final class NiriHiddenAppProjectionTests: XCTestCase {
 
     func testMixedColumnSolvesOnlyVisibleWindowConstraints() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspaceId = WorkspaceDescriptor.ID()
         let visible = engine.addWindow(
             token: WindowToken(pid: 710, windowId: 1),
@@ -114,6 +113,11 @@ final class NiriHiddenAppProjectionTests: XCTestCase {
             token: WindowToken(pid: 711, windowId: 2),
             to: workspaceId,
             afterSelection: visible.id
+        )
+        _ = engine.addWindow(
+            token: WindowToken(pid: 712, windowId: 3),
+            to: workspaceId,
+            afterSelection: hidden.id
         )
         let targetColumn = try XCTUnwrap(engine.findColumn(containing: visible, in: workspaceId))
         var state = ViewportState(selectedNodeId: visible.id)
@@ -159,7 +163,6 @@ final class NiriHiddenAppProjectionTests: XCTestCase {
 
     func testTabbedProjectionChoosesVisibleTabWithoutChangingDurableActiveTile() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspaceId = WorkspaceDescriptor.ID()
         let visible = engine.addWindow(
             token: WindowToken(pid: 720, windowId: 1),
@@ -358,7 +361,6 @@ final class NiriHiddenAppProjectionTests: XCTestCase {
         b: NiriWindow
     ) {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspaceId = WorkspaceDescriptor.ID()
         let a = engine.addWindow(
             token: WindowToken(pid: 700, windowId: 1),

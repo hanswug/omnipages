@@ -186,15 +186,14 @@ extension NiriLayoutEngine {
     ) {
         if let finalSelection,
            !progress.visibilityWasCorrected,
-           let fromIndexForVisibility = progress.fromIndexForVisibility,
+           progress.fromIndexForVisibility != nil,
            let selectedNode = batch.root.findNode(by: finalSelection),
            progress.viewportNeedsRecalc
         {
             ensureSelectionVisible(
                 node: selectedNode,
                 context: context,
-                state: &state,
-                fromContainerIndex: fromIndexForVisibility
+                state: &state
             )
             progress.visibilityWasCorrected = true
         }

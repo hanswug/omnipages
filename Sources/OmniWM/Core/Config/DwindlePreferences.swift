@@ -87,7 +87,6 @@ final class DwindlePreferences {
             smartSplit: override?.smartSplit ?? smartSplit,
             defaultSplitRatio: CGFloat(override?.defaultSplitRatio ?? defaultSplitRatio),
             splitWidthMultiplier: CGFloat(override?.splitWidthMultiplier ?? splitWidthMultiplier),
-            singleWindowFit: PagesLock.singleWindowFit,
             useGlobalGaps: useGlobalGaps,
             innerGap: useGlobalGaps ? sharedInnerGap : gaps.resolvedInnerGap(override?.innerGap)
         )

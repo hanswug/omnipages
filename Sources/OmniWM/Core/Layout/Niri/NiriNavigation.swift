@@ -171,7 +171,6 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState,
         animationConfig: SpringConfig? = nil,
-        fromContainerIndex: Int? = nil,
         previousActiveContainerPosition: CGFloat? = nil,
         previousProjectedAnchor: NiriProjectedViewportAnchor? = nil
     ) {
@@ -183,7 +182,6 @@ extension NiriLayoutEngine {
                 context: context,
                 state: &state,
                 animationConfig: animationConfig,
-                fromContainerIndex: fromContainerIndex,
                 previousProjectedAnchor: previousProjectedAnchor
             )
             return
@@ -200,8 +198,6 @@ extension NiriLayoutEngine {
 
         guard let container = column(of: node), let targetIdx = columnIndex(of: container, in: context.workspaceId)
         else { return }
-
-        let prevIdx = fromContainerIndex ?? state.activeColumnIndex
 
         let scale = displayScale(in: context.workspaceId)
         let viewFrame = monitorForWorkspace(context.workspaceId)?.frame
@@ -222,7 +218,6 @@ extension NiriLayoutEngine {
             containers: containers,
             context: context,
             animationConfig: animationConfig,
-            fromContainerIndex: prevIdx,
             edges: viewportEdgeRules(in: context.workspaceId),
             scale: scale,
             viewFrame: viewFrame

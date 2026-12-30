@@ -299,7 +299,6 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState,
         animationConfig: SpringConfig?,
-        fromContainerIndex: Int?,
         previousProjectedAnchor: NiriProjectedViewportAnchor? = nil
     ) {
         let projectedColumns = projectedColumns(in: context.workspaceId)
@@ -329,10 +328,6 @@ extension NiriLayoutEngine {
                 previousPosition: previousProjectedAnchor?.primaryPosition
             )
 
-            let projectedFromIndex = previousProjectedAnchor?.projectedIndex
-                ?? fromContainerIndex.flatMap { durableIndex in
-                    projectedColumns.firstIndex(where: { $0.durableIndex == durableIndex })
-                }
             if !alignViewportToPage(
                 ofColumnAt: targetProjectedIndex, in: projectedColumns, context: context,
                 state: &projectedState, animationConfig: animationConfig
@@ -343,7 +338,6 @@ extension NiriLayoutEngine {
                     context: context,
                     animate: true,
                     animationConfig: animationConfig,
-                    fromContainerIndex: projectedFromIndex,
                     edges: viewportEdgeRules(in: context.workspaceId),
                     scale: displayScale(in: context.workspaceId),
                     viewFrame: monitorForWorkspace(context.workspaceId)?.frame

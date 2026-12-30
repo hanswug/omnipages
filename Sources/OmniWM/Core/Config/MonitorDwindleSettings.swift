@@ -87,7 +87,6 @@ struct ResolvedDwindleSettings: Equatable {
     let smartSplit: Bool
     let defaultSplitRatio: CGFloat
     let splitWidthMultiplier: CGFloat
-    let singleWindowFit: SingleWindowFit
     let useGlobalGaps: Bool
     let innerGap: CGFloat
 }

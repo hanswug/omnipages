@@ -187,8 +187,7 @@ extension NiriLayoutHandler {
                 node: windowNode,
                 context: context.interactionContext(motion: context.motion),
                 state: &state,
-                animationConfig: nil,
-                fromContainerIndex: nil
+                animationConfig: nil
             )
         }
     }

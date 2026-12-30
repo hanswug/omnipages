@@ -10,7 +10,6 @@ extension ViewportState {
         columns: [NiriContainer],
         context: NiriInteractionContext,
         animate: Bool,
-        fromColumnIndex: Int? = nil,
         edges: ViewportEdgeRules = .init(),
         scale: CGFloat = 2.0,
         viewFrame: CGRect? = nil
@@ -25,7 +24,6 @@ extension ViewportState {
             sizeKeyPath: context.orientation.renderedSpanKeyPath
         )
 
-        let prevActiveColumn = activeColumnIndex
         activeColumnIndex = clampedIndex
 
         let newActivePosition = containerPosition(
@@ -49,7 +47,6 @@ extension ViewportState {
             containers: columns,
             context: context,
             currentViewStart: settledActivePosition + viewOffset,
-            fromContainerIndex: fromColumnIndex ?? prevActiveColumn,
             edges: edges,
             scale: scale,
             viewFrame: viewFrame
@@ -89,7 +86,6 @@ extension ViewportState {
         context: NiriInteractionContext,
         animate: Bool = true,
         animationConfig: SpringConfig? = nil,
-        fromContainerIndex: Int? = nil,
         edges: ViewportEdgeRules = .init(),
         scale: CGFloat = 2.0,
         viewFrame: CGRect? = nil
@@ -111,7 +107,6 @@ extension ViewportState {
             containers: containers,
             context: context,
             currentViewStart: stationaryViewStart,
-            fromContainerIndex: fromContainerIndex,
             edges: edges,
             scale: scale,
             viewFrame: viewFrame

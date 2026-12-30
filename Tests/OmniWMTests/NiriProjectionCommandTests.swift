@@ -340,7 +340,6 @@ final class NiriProjectionCommandTests: XCTestCase {
 
     func testProjectedTabbedFallbackHasNoSingleTabInsetAndRejectsInactiveHit() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspaceId = WorkspaceDescriptor.ID()
         let a = engine.addWindow(token: WindowToken(pid: 740, windowId: 1), to: workspaceId, afterSelection: nil)
         let hidden = engine.addWindow(token: WindowToken(pid: 741, windowId: 2), to: workspaceId, afterSelection: a.id)
@@ -680,7 +679,6 @@ final class NiriProjectionCommandTests: XCTestCase {
         b: NiriWindow
     ) {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspaceId = WorkspaceDescriptor.ID()
         let monitor = Monitor(
             id: .init(displayId: includeHidden ? 80 : 81),

@@ -207,7 +207,6 @@ extension NiriLayoutEngine {
             context: context,
             state: &state,
             animationConfig: windowMovementAnimationConfig,
-            fromContainerIndex: currentIdx,
             previousProjectedAnchor: snapshot.projectedAnchor
         )
         return true
@@ -247,7 +246,6 @@ extension NiriLayoutEngine {
                 context: context,
                 state: &state,
                 animationConfig: windowMovementAnimationConfig,
-                fromContainerIndex: currentIdx,
                 previousProjectedAnchor: snapshot.projectedAnchor
             )
             return true

@@ -137,8 +137,7 @@ extension NiriLayoutEngine {
         else { return false }
         state.selectedNodeId = selectionId
         ensureSelectionVisible(
-            node: selectedNode, context: context, state: &state,
-            fromContainerIndex: state.activeColumnIndex
+            node: selectedNode, context: context, state: &state
         )
         return true
     }

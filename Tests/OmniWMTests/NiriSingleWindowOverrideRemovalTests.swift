@@ -9,7 +9,6 @@ import XCTest
 final class NiriSingleWindowOverrideRemovalTests: NiriInteractionTestCase {
     func testSpanSetBesideNeighborYieldsToFillAfterNeighborIsRemoved() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = .fullScreen
         let workspaceId = WorkspaceDescriptor.ID()
         let survivor = addWindow(engine, pid: 6_681, to: workspaceId)
         let neighbor = addWindow(engine, pid: 6_682, to: workspaceId, after: survivor)
@@ -33,7 +32,6 @@ final class NiriSingleWindowOverrideRemovalTests: NiriInteractionTestCase {
 
     func testMiddleColumnYieldsToFillAfterBothSideColumnsAreRemoved() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = .fullScreen
         let workspaceId = WorkspaceDescriptor.ID()
         let left = addWindow(engine, pid: 6_683, to: workspaceId)
         let middle = addWindow(engine, pid: 6_684, to: workspaceId, after: left)
@@ -72,7 +70,6 @@ final class NiriSingleWindowOverrideRemovalTests: NiriInteractionTestCase {
 
     private func fillFrame() throws -> CGRect {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = .fullScreen
         let workspaceId = WorkspaceDescriptor.ID()
         let window = addWindow(engine, pid: 6_680, to: workspaceId)
         return try XCTUnwrap(layout(engine, in: workspaceId)[window.token])

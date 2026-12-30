@@ -414,7 +414,6 @@ final class NiriTopTabBarLayoutTests: XCTestCase {
         let engine = NiriLayoutEngine()
         engine.policies.fitsVisibleContainerCount = fitsVisibleContainerCount
         engine.renderStyle.tabIndicatorWidth = 10
-        engine.singleWindowFit = SingleWindowFit(mode: .containerPrimarySpan)
         let workspace = WorkspaceDescriptor.ID()
         var windows = [engine.addWindow(token: WindowToken(pid: 1, windowId: 1), to: workspace, afterSelection: nil)]
         let column = engine.columns(in: workspace)[0]

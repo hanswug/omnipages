@@ -221,7 +221,7 @@ final class NiriTargetedViewportTests: XCTestCase {
         let focusedWindow = try XCTUnwrap(fixture.engine.findNode(for: fixture.focusedToken, in: fixture.workspaceId))
         fixture.engine.ensureProjectedSelectionVisible(
             node: focusedWindow, context: fixture.context, state: &fixture.state,
-            animationConfig: nil, fromContainerIndex: nil
+            animationConfig: nil
         )
         let before = try XCTUnwrap(fixture.focusedFrame())
         let selection = fixture.state.selectedNodeId
@@ -242,7 +242,7 @@ final class NiriTargetedViewportTests: XCTestCase {
         let focused = try XCTUnwrap(fixture.engine.findNode(for: fixture.focusedToken, in: fixture.workspaceId))
         fixture.engine.ensureProjectedSelectionVisible(
             node: focused, context: fixture.context, state: &fixture.state,
-            animationConfig: nil, fromContainerIndex: nil
+            animationConfig: nil
         )
         let before = try XCTUnwrap(fixture.focusedFrame())
         XCTAssertTrue(fixture.engine.moveColumn(

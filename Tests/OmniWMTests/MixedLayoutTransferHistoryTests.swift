@@ -506,7 +506,7 @@ extension CrossDisplayDragTests {
         var expected: [WindowToken: CGRect] = [:]
         for (position, token) in tokens.enumerated() {
             if tokens.count == 1 {
-                expected[token] = fixture.dwindle.settings.singleWindowFit.frame(in: monitor.borderSafeFillFrame)
+                expected[token] = monitor.borderSafeFillFrame
             } else {
                 let raw = CGRect(
                     x: position == 0 ? area.minX : area.minX + cut,

@@ -330,7 +330,6 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState,
         animationConfig: SpringConfig? = nil,
-        fromContainerIndex: Int? = nil,
         previousProjectedAnchor: NiriProjectedViewportAnchor? = nil
     ) {
         if let firstWindow = projectedWindows(in: column, workspaceId: context.workspaceId).first {
@@ -339,7 +338,6 @@ extension NiriLayoutEngine {
                 context: context,
                 state: &state,
                 animationConfig: animationConfig,
-                fromContainerIndex: fromContainerIndex,
                 previousProjectedAnchor: previousProjectedAnchor
             )
         }

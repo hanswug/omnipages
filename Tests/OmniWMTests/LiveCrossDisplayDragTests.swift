@@ -41,7 +41,7 @@ extension CrossDisplayDragTests {
                 ? (transferred ? [tokens[0]] : [tokens[0], dragged])
                 : (transferred ? [tokens[2], dragged] : [tokens[2]])
             if members.count == 1 {
-                return [members[0]: engine.settings.singleWindowFit.frame(in: monitor.borderSafeFillFrame)]
+                return [members[0]: monitor.borderSafeFillFrame]
             }
             let cut = area.width * (index == 0 ? sourceRatio : 1) / 2
             let first = CGRect(x: area.minX, y: area.minY, width: cut, height: area.height)

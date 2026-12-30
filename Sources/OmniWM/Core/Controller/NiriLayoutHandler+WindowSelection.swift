@@ -298,7 +298,6 @@ extension NiriLayoutHandler {
            removal.removalResult.removedTokens.isEmpty || removal.removalResult.fromIndexForVisibility != nil,
            scrollSelectionIntoView(
                selectedNode,
-               from: removal.removalResult.fromIndexForVisibility,
                projected: !snapshot.excludedTokens.isEmpty,
                pass: pass,
                state: &state
@@ -316,7 +315,6 @@ extension NiriLayoutHandler {
 
     private func scrollSelectionIntoView(
         _ selectedNode: NiriNode,
-        from fromContainerIndex: Int?,
         projected: Bool,
         pass: NiriLayoutPass,
         state: inout ViewportState
@@ -328,15 +326,13 @@ extension NiriLayoutHandler {
                 node: selectedNode,
                 context: pass.interactionContext,
                 state: &state,
-                animationConfig: nil,
-                fromContainerIndex: fromContainerIndex
+                animationConfig: nil
             )
         } else {
             pass.engine.ensureSelectionVisible(
                 node: selectedNode,
                 context: pass.interactionContext,
-                state: &state,
-                fromContainerIndex: fromContainerIndex
+                state: &state
             )
         }
         let liveOffsetDelta = state.hasPendingOffsetAnimation

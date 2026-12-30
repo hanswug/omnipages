@@ -34,8 +34,7 @@ final class NiriStripEndsViewportTests: XCTestCase {
             engine.ensureSelectionVisible(
                 node: window(index),
                 context: context,
-                state: &state,
-                fromContainerIndex: previous
+                state: &state
             )
         }
     }

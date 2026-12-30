@@ -140,8 +140,7 @@ extension WindowActionHandler {
                             orientation: orientation
                         ),
                         state: &targetState,
-                        animationConfig: nil,
-                        fromContainerIndex: nil
+                        animationConfig: nil
                     )
                 }
             }

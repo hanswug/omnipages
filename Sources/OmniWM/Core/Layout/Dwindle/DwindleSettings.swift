@@ -9,8 +9,6 @@ struct DwindleSettings {
     var splitWidthMultiplier: CGFloat = 1.0
     var smartSplit: Bool = true
 
-    var singleWindowFit: SingleWindowFit = .fullScreen
-
     var innerGap: CGFloat = 8.0
 
     func clampedRatio(_ ratio: CGFloat) -> CGFloat {

@@ -6,7 +6,7 @@ import Foundation
 @testable import OmniWM
 import XCTest
 
-extension SingleWindowFitTests {
+final class SingleWindowFitTests: XCTestCase {
     func testUnknownSingleWindowAspectRatioKeysAreRejected() throws {
         for section in ["niri", "dwindle", "monitorNiriOverrides", "monitorDwindleOverrides"] {
             let isList = section.hasPrefix("monitor")

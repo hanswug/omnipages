@@ -14,9 +14,6 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
         let column: NiriContainer
     }
 
-    private let customFit = SingleWindowFit(mode: .custom, width: 600, height: 500)
-    private let customFrame = CGRect(x: 500, y: 200, width: 600, height: 500)
-
     func testSimpleRemovalRestoresCustomFitWithoutDiscardingDurableWidth() throws {
         let fixture = try makePair()
         resize(fixture.column, in: fixture)
@@ -25,7 +22,7 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
 
         XCTAssertFalse(fixture.column.hasManualSingleWindowWidthOverride)
         XCTAssertEqual(fixture.column.width, .fixed(900))
-        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], customFrame)
+        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], workingFrame)
     }
 
     func testBatchRemovalRestoresCustomFitAfterVerticalHeightResize() throws {
@@ -52,54 +49,11 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
             gaps: (horizontal: 0, vertical: 0),
             orientation: .vertical
         )
-        XCTAssertEqual(frames[fixture.survivor.token], customFrame)
-    }
-
-    func testContainerPrimarySpanRemovalPreservesManualWidth() throws {
-        let fixture = try makePair(fit: SingleWindowFit(mode: .containerPrimarySpan))
-        resize(fixture.column, in: fixture)
-
-        _ = removeWindows([fixture.neighbor.token], from: fixture.engine, in: fixture.workspaceId)
-
-        XCTAssertTrue(fixture.column.hasManualSingleWindowWidthOverride)
-        XCTAssertEqual(fixture.column.width, .fixed(900))
-        let frame = try XCTUnwrap(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token])
-        XCTAssertEqual(frame.width, 900)
-    }
-
-    func testRemovalUsesMonitorFitInsteadOfGlobalContainerPrimarySpan() throws {
-        let fixture = try makePair(fit: SingleWindowFit(mode: .containerPrimarySpan))
-        let monitor = Monitor(
-            id: Monitor.ID(displayId: 681),
-            displayId: 681,
-            frame: workingFrame,
-            visibleFrame: workingFrame,
-            hasNotch: false,
-            name: "Single-window transition display"
-        )
-        _ = fixture.engine.ensureMonitor(for: monitor.id, monitor: monitor, orientation: .horizontal)
-        let global = fixture.engine.globalResolvedSettings()
-        fixture.engine.updateMonitorSettings(
-            ResolvedNiriSettings(
-                visibleContainerCount: global.visibleContainerCount,
-                defaultContainerPrimarySpan: global.defaultContainerPrimarySpan,
-                singleWindowFit: customFit,
-                infiniteLoop: global.infiniteLoop
-            ),
-            for: monitor.id
-        )
-        fixture.engine.moveWorkspace(fixture.workspaceId, to: monitor.id, monitor: monitor)
-        resize(fixture.column, in: fixture)
-
-        fixture.engine.removeWindow(token: fixture.neighbor.token, in: fixture.workspaceId)
-
-        XCTAssertFalse(fixture.column.hasManualSingleWindowWidthOverride)
-        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], customFrame)
+        XCTAssertEqual(frames[fixture.survivor.token], workingFrame)
     }
 
     func testSoloResizeThenNeighborOpenAndCloseRestoresCustomFit() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = customFit
         let workspaceId = WorkspaceDescriptor.ID()
         let survivor = addWindow(engine, pid: 6_811, to: workspaceId)
         let column = try XCTUnwrap(engine.column(of: survivor))
@@ -117,7 +71,7 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
         engine.removeWindow(token: neighbor.token, in: workspaceId)
 
         XCTAssertFalse(column.hasManualSingleWindowWidthOverride)
-        XCTAssertEqual(layout(engine, in: workspaceId)[survivor.token], customFrame)
+        XCTAssertEqual(layout(engine, in: workspaceId)[survivor.token], workingFrame)
     }
 
     func testRemovingExcludedNeighborPreservesExistingSoloResize() throws {
@@ -153,7 +107,7 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
         XCTAssertEqual(result?.movedToken, fixture.neighbor.token)
         XCTAssertFalse(fixture.column.hasManualSingleWindowWidthOverride)
         XCTAssertEqual(fixture.column.width, .fixed(900))
-        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], customFrame)
+        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], workingFrame)
         XCTAssertTrue(fixture.engine.findNode(for: fixture.neighbor.token, in: targetWorkspace) === fixture.neighbor)
         let targetColumn = try XCTUnwrap(fixture.engine.column(of: fixture.neighbor))
         XCTAssertEqual(targetColumn.width, .fixed(800))
@@ -182,7 +136,7 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
         XCTAssertEqual(result?.movedToken, fixture.neighbor.token)
         XCTAssertFalse(fixture.column.hasManualSingleWindowWidthOverride)
         XCTAssertEqual(fixture.column.width, .fixed(900))
-        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], customFrame)
+        XCTAssertEqual(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token], workingFrame)
         XCTAssertTrue(fixture.engine.findNode(for: fixture.neighbor.token, in: targetWorkspace) === fixture.neighbor)
         XCTAssertTrue(fixture.engine.columns(in: targetWorkspace).first === neighborColumn)
         XCTAssertEqual(neighborColumn.width, .fixed(800))
@@ -196,7 +150,7 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
         fixture.engine.updateWindowConstraints(
             for: fixture.survivor.token,
             constraints: WindowSizeConstraints(
-                minSize: CGSize(width: 800, height: 550),
+                minSize: CGSize(width: workingFrame.width + 200, height: workingFrame.height + 100),
                 maxSize: .zero,
                 isFixed: false
             ),
@@ -209,12 +163,11 @@ final class NiriSingleWindowOverrideTransitionTests: NiriInteractionTestCase {
 
         XCTAssertFalse(fixture.column.hasManualSingleWindowWidthOverride)
         let frame = try XCTUnwrap(layout(fixture.engine, in: fixture.workspaceId)[fixture.survivor.token])
-        XCTAssertEqual(frame, CGRect(x: 400, y: 175, width: 800, height: 550))
+        XCTAssertEqual(frame, workingFrame.insetBy(dx: -100, dy: -50))
     }
 
-    private func makePair(fit: SingleWindowFit? = nil) throws -> Fixture {
+    private func makePair() throws -> Fixture {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = fit ?? customFit
         let workspaceId = WorkspaceDescriptor.ID()
         let survivor = addWindow(engine, pid: 6_813, to: workspaceId)
         let neighbor = addWindow(engine, pid: 6_814, to: workspaceId, after: survivor)

@@ -128,7 +128,7 @@ extension NiriLayoutEngine {
             in: workspaceId, excluding: excludedTokens, recordsPresentationGeometry: recordsPresentationGeometry
         )
         if let single = singleWindowLayoutContext(in: workspaceId, excluding: excludedTokens) {
-            layoutSingleWindow(single, context: context, result: &result, viewportOffset: 0)
+            layoutSingleWindow(single, context: context, result: &result)
             return
         }
         layoutProjectedColumns(

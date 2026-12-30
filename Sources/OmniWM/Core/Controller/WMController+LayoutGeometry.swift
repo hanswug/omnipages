@@ -43,7 +43,6 @@ extension WMController {
             smartSplit: resolved.smartSplit,
             defaultSplitRatio: resolved.defaultSplitRatio,
             splitWidthMultiplier: resolved.splitWidthMultiplier,
-            singleWindowFit: resolved.singleWindowFit,
             useGlobalGaps: resolved.useGlobalGaps,
             innerGap: max(resolved.innerGap, borderClearance(scale: scale))
         )

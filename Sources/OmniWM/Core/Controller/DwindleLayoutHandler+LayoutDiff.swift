@@ -21,7 +21,7 @@ extension DwindleLayoutHandler {
             reassertHidden: reassertHidden,
             pendingParkWindowIds: controller?.axManager.pendingParks(includingMoved: animationTime == nil) ?? [],
             animationTime: animationTime,
-            allowsPostConfirmationReversion: snapshot.settings.singleWindowFit.mode == .fill
+            allowsPostConfirmationReversion: true
         )
     }
 

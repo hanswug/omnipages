@@ -274,7 +274,6 @@ final class NiriPortraitSizingTests: NiriInteractionTestCase {
 
     func testPortraitSingleWindowExplicitFullProportionOverridesFitAndBalanceRestoresFit() throws {
         let engine = NiriLayoutEngine()
-        engine.singleWindowFit = SingleWindowFit(mode: .custom, width: 600, height: 1000)
         let workspaceId = WorkspaceDescriptor.ID()
         let window = addWindow(engine, pid: 2_005, to: workspaceId)
         let column = try XCTUnwrap(engine.findColumn(containing: window, in: workspaceId))
@@ -313,8 +312,8 @@ final class NiriPortraitSizingTests: NiriInteractionTestCase {
         )
 
         XCTAssertFalse(column.hasManualSingleWindowHeightOverride)
-        XCTAssertEqual(balancedFrame.width, 600)
-        XCTAssertEqual(balancedFrame.height, 1000)
+        XCTAssertEqual(balancedFrame.width, portraitFrame.width)
+        XCTAssertEqual(balancedFrame.height, portraitFrame.height)
     }
 
     func testPortraitSingleWindowPresetWidthResolvesOnceAndUsesAxisSpecificGaps() throws {

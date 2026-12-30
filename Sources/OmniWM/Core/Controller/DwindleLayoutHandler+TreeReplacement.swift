@@ -153,7 +153,7 @@ extension DwindleLayoutHandler {
             probe.detachedReplacementRoot(candidate), boundaryEdges: .all, excludedTokens: [],
             innerGap: settings.innerGap
         )
-        let area = candidate.nodes.count == 1 && settings.singleWindowFit.usesFullscreenLayoutFrame
+        let area = candidate.nodes.count == 1
             ? frames.borderSafeFillFrame.size : bounds.workArea
         return minimum.width <= area.width && minimum.height <= area.height ? nil : .doesNotFit
     }

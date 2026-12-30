@@ -161,7 +161,6 @@ extension NiriLayoutEngine {
             node: window,
             context: context,
             state: &state,
-            fromContainerIndex: selectionAnchor.index,
             previousActiveContainerPosition: selectionAnchor.position,
             previousProjectedAnchor: selectionAnchor.projected
         )

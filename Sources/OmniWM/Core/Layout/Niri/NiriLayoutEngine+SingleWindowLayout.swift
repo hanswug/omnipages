@@ -49,10 +49,8 @@ extension NiriLayoutEngine {
         }
         let hasManualSecondaryOverride = orientation == .vertical && context.window.windowWidth != .default
         guard hasManualPrimaryOverride || hasManualSecondaryOverride else {
-            let baseFrame = context.fit.usesFullscreenLayoutFrame
-                ? borderSafeFillFrame ?? fullscreenLayoutFrame ?? workingFrame
-                : workingFrame
-            return rectExpandedToMinimum(context.fit.frame(in: baseFrame), minSize: minSize)
+            let baseFrame = borderSafeFillFrame ?? fullscreenLayoutFrame ?? workingFrame
+            return rectExpandedToMinimum(baseFrame, minSize: minSize)
                 .roundedToPhysicalPixels(scale: scale)
         }
 
@@ -122,14 +120,13 @@ extension NiriLayoutEngine.SingleWindowLayoutContext {
         workspaceOffset: CGFloat,
         scale: CGFloat,
         time: TimeInterval,
-        orientation: Monitor.Orientation,
-        viewportOffset: CGFloat = 0
+        orientation: Monitor.Orientation
     ) -> NiriContainerPlacement {
         let renderOffset = container.renderOffset(at: time)
         let renderedRect = canonicalRect
             .offsetBy(
-                dx: workspaceOffset + renderOffset.x - (orientation == .horizontal ? viewportOffset : 0),
-                dy: renderOffset.y - (orientation == .vertical ? viewportOffset : 0)
+                dx: workspaceOffset + renderOffset.x,
+                dy: renderOffset.y
             )
             .roundedToPhysicalPixels(scale: scale)
         let tabOffset: CGFloat = 0

@@ -366,7 +366,6 @@ final class NiriSettledCoverageTests: NiriInteractionTestCase {
         var state = ViewportState()
         state.selectedNodeId = window.id
         state.jumpOffset(to: semanticOffset)
-        engine.singleWindowFit = .fullScreen
 
         XCTAssertFalse(
             engine.recoverSettledCoverage(

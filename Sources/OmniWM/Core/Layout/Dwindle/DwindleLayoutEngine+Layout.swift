@@ -60,17 +60,7 @@ extension DwindleLayoutEngine {
            let tile = leaf.tile,
            let active = visibleMember(in: tile, excluding: calculation.excludedTokens)
         {
-            let rect: CGRect
-            if active.isFullscreen {
-                rect = calculation.fullscreenArea
-            } else {
-                rect = singleWindowRect(
-                    screen: calculation.tilingArea,
-                    borderSafeFillScreen: borderSafeFillArea,
-                    minSize: minimumSize(for: tile, excluding: calculation.excludedTokens),
-                    settings: calculation.settings
-                )
-            }
+            let rect = active.isFullscreen ? calculation.fullscreenArea : borderSafeFillArea
             leaf.cachedFrame = rect
             let content = contentFrame(
                 for: tile,

@@ -276,7 +276,6 @@ extension ViewportState {
         containers: [NiriContainer],
         context: NiriInteractionContext,
         currentViewStart: CGFloat,
-        fromContainerIndex: Int? = nil,
         edges: ViewportEdgeRules = .init(),
         scale: CGFloat = 2.0,
         viewFrame: CGRect? = nil

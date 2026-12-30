@@ -422,9 +422,10 @@ final class DwindleGroupingEngineTests: XCTestCase {
         XCTAssertEqual(previousTargets[second], secondPresented)
     }
 
-    func testGroupedMinimumUsesAllMembersAndAddsRailOnce() {
+    func testGroupedMinimumUsesAllMembersAndAddsRailOnce() throws {
         let (engine, workspace, first, second) = makeGroupedEngine()
-        engine.settings.singleWindowFit = SingleWindowFit(mode: .custom, width: 400, height: 300)
+        engine.settings.innerGap = 0
+        let tile = try XCTUnwrap(engine.findNode(for: second, in: workspace)?.tile)
         engine.updateWindowConstraints(
             for: first,
             constraints: WindowSizeConstraints(
@@ -442,10 +443,14 @@ final class DwindleGroupingEngineTests: XCTestCase {
             )
         )
 
+        XCTAssertEqual(engine.minimumSize(for: tile, excluding: []), CGSize(width: 612, height: 650))
+
+        XCTAssertTrue(engine.setPreselection(.right, in: workspace))
+        _ = engine.addWindow(token: WindowToken(pid: 3, windowId: 3), to: workspace, activeWindowFrame: nil)
+
         let frame = engine.calculateLayout(for: workspace, screen: screen)[second]
         let tileFrame = engine.tileFrame(for: second, in: workspace)
         XCTAssertEqual(frame?.width ?? 0, 600)
-        XCTAssertEqual(frame?.height ?? 0, 650)
         XCTAssertEqual(tileFrame?.width ?? 0, 612)
 
         XCTAssertEqual(engine.activateWindowOutcome(first, in: workspace), .activated)

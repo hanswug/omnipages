@@ -137,8 +137,7 @@ extension NiriLayoutEngine {
     func layoutSingleWindow(
         _ single: SingleWindowLayoutContext,
         context: NiriCalculationContext,
-        result: inout LayoutResult,
-        viewportOffset: CGFloat = 0
+        result: inout LayoutResult
     ) {
         if context.recordsPresentationGeometry { single.container.edgeHiddenFrame = nil }
         let layoutArea = context.area
@@ -158,8 +157,7 @@ extension NiriLayoutEngine {
             workspaceOffset: 0,
             scale: layoutArea.scale,
             time: time,
-            orientation: orientation,
-            viewportOffset: viewportOffset
+            orientation: orientation
         )
         layoutContainer(
             container: single.container,

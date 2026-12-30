@@ -175,20 +175,8 @@ final class DwindleMinimumSizeTests: XCTestCase {
         return (engine, ws, token)
     }
 
-    func testSingleWindowCustomFitIsFlooredToMin() {
-        let (engine, ws, token) = makeSingleWindowEngine(minWidth: 600, minHeight: 500)
-        engine.settings.singleWindowFit = SingleWindowFit(mode: .custom, width: 400, height: 300)
-
-        let frame = engine.calculateLayout(for: ws, screen: screen)[token]
-
-        XCTAssertEqual(frame?.width ?? 0, 600)
-        XCTAssertEqual(frame?.height ?? 0, 500)
-        XCTAssertEqual(screen.contains(frame ?? .zero), true)
-    }
-
     func testSingleWindowOversizedMinStaysInsideWorkArea() {
         let (engine, ws, token) = makeSingleWindowEngine(minWidth: 1300, minHeight: 900)
-        engine.settings.singleWindowFit = SingleWindowFit(mode: .custom, width: 400, height: 300)
 
         let frame = engine.calculateLayout(for: ws, screen: screen)[token]
 
@@ -204,19 +192,19 @@ final class DwindleMinimumSizeTests: XCTestCase {
     }
 
     func testCalculationSettingsDoNotMutateStoredSettings() {
-        let (engine, ws, token) = makeSingleWindowEngine(minWidth: 200, minHeight: 200)
+        let (engine, ws, first, _) = makeTwoWindowEngine(innerGap: 8)
         var calculationSettings = engine.settings
-        calculationSettings.singleWindowFit = SingleWindowFit(mode: .custom, width: 600, height: 500)
+        calculationSettings.innerGap = 24
 
         let customFrame = engine.calculateLayout(
             for: ws,
             screen: screen,
             calculationSettings: calculationSettings
-        )[token]
-        let storedFrame = engine.calculateLayout(for: ws, screen: screen)[token]
+        )[first]
+        let storedFrame = engine.calculateLayout(for: ws, screen: screen)[first]
 
-        XCTAssertEqual(customFrame?.size, CGSize(width: 600, height: 500))
-        XCTAssertEqual(storedFrame, screen)
-        XCTAssertEqual(engine.settings.singleWindowFit, .fullScreen)
+        XCTAssertEqual(customFrame?.width, 488)
+        XCTAssertEqual(storedFrame?.width, 496)
+        XCTAssertEqual(engine.settings.innerGap, 8)
     }
 }

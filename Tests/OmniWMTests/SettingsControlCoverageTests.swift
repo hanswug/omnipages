@@ -70,10 +70,6 @@ final class SettingsControlCoverageTests: XCTestCase {
                 .map { (String(describing: $0), $0.rawValue) }
         )
         let files = try uiFiles()
-        let sharedFit = try capture(
-            #"SingleWindowFitControls\(\s*label:[^\n]*,\s*field:\s*\.(\w+)"#,
-            in: files.map(\.1).joined(separator: "\n")
-        )
         let calls =
             try NSRegularExpression(
                 pattern: #"(?:(?:\.settingsField|\bfield:\s*\.init)\s*)\(([^,)]*),[^)]*?\bleaf:\s*([^)]*)\)"#
@@ -83,8 +79,7 @@ final class SettingsControlCoverageTests: XCTestCase {
             let source = text as NSString
             for call in calls.matches(in: text, range: NSRange(location: 0, length: source.length)) {
                 let argument = source.substring(with: call.range(at: 1))
-                let names = url.lastPathComponent == "SingleWindowFitControls.swift" && argument == "field"
-                    ? sharedFit : try capture(#"\.(\w+)"#, in: argument)
+                let names = try capture(#"\.(\w+)"#, in: argument)
                 let leaf = source.substring(with: call.range(at: 2))
                 let leaves = try capture(#""(\w+)""#, in: leaf)
                 let parents = names.compactMap { ids[$0] }.filter { lists[$0] != nil }

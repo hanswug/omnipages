@@ -49,7 +49,6 @@ extension DwindleLayoutHandler {
         engine.settings.smartSplit = settings.smartSplit
         engine.settings.defaultSplitRatio = settings.defaultSplitRatio
         engine.settings.splitWidthMultiplier = settings.splitWidthMultiplier
-        engine.settings.singleWindowFit = settings.singleWindowFit
         engine.settings.innerGap = settings.innerGap
         let reservation = tabRailReservation
         engine.tabRailWidth = reservation.width
@@ -64,7 +63,6 @@ extension DwindleLayoutHandler {
         settings.smartSplit = resolved.smartSplit
         settings.defaultSplitRatio = resolved.defaultSplitRatio
         settings.splitWidthMultiplier = resolved.splitWidthMultiplier
-        settings.singleWindowFit = resolved.singleWindowFit
         settings.innerGap = resolved.innerGap
         return settings
     }

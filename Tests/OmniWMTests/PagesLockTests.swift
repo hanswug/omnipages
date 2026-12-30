@@ -12,7 +12,6 @@ final class PagesLockTests: XCTestCase {
         let engine = try XCTUnwrap(controller.niriEngine)
 
         for effective in [engine.globalResolvedSettings(), engine.effectiveSettings(for: monitor.id)] {
-            XCTAssertEqual(effective.singleWindowFit, PagesLock.singleWindowFit)
             XCTAssertTrue(effective.fitsVisibleContainerCount)
         }
         XCTAssertEqual(engine.shrinkToFit, PagesLock.shrinkToFit)
@@ -41,14 +40,6 @@ final class PagesLockTests: XCTestCase {
         XCTAssertEqual(settings.niri.defaultContainerPrimarySpan, changedSpan)
         XCTAssertTrue(settings.niri.opensNewWindowsAtAppWidth)
         XCTAssertEqual(settings.niri.settings(for: monitor)?.defaultContainerPrimarySpan, .app)
-    }
-
-    func testDwindleKeepsSingleWindowFitAtFillGloballyAndPerDisplay() throws {
-        let (controller, _, monitor) = try makeController()
-        controller.dwindleLayoutHandler.updateDwindleConfig()
-
-        XCTAssertEqual(controller.resolvedDwindleSettings(for: monitor).singleWindowFit, PagesLock.singleWindowFit)
-        XCTAssertEqual(try XCTUnwrap(controller.dwindleEngine).settings.singleWindowFit, PagesLock.singleWindowFit)
     }
 
     func testTheBarShowsTheDisplayOverrideCount() throws {

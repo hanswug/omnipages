@@ -6,66 +6,6 @@ import Foundation
 @testable import OmniWM
 import XCTest
 
-final class SingleWindowFitTests: XCTestCase {
-    func testDefaultIsFullScreen() {
-        XCTAssertEqual(SingleWindowFit().mode, .fill)
-        XCTAssertEqual(SingleWindowFit.fullScreen.mode, .fill)
-    }
-
-    func testSerializedRoundTrips() {
-        XCTAssertEqual(SingleWindowFit(mode: .fill).serialized, "fill")
-        XCTAssertEqual(SingleWindowFit(mode: .containerPrimarySpan).serialized, "container_primary_span")
-        XCTAssertEqual(SingleWindowFit(mode: .custom, width: 1920, height: 1080).serialized, "1920x1080")
-        XCTAssertEqual(SingleWindowFit(mode: .custom, width: 1600, height: 900).serialized, "1600x900")
-    }
-
-    func testDecodeNewFormats() {
-        XCTAssertEqual(SingleWindowFit(serialized: "fill"), SingleWindowFit(mode: .fill))
-        XCTAssertEqual(
-            SingleWindowFit(serialized: "container_primary_span"),
-            SingleWindowFit(mode: .containerPrimarySpan)
-        )
-        XCTAssertEqual(
-            SingleWindowFit(serialized: "1920x1080"),
-            SingleWindowFit(mode: .custom, width: 1920, height: 1080)
-        )
-        XCTAssertEqual(
-            SingleWindowFit(serialized: " 1600X900 "),
-            SingleWindowFit(mode: .custom, width: 1600, height: 900)
-        )
-    }
-
-    func testDecodeGarbageIsRejected() {
-        for serialized in ["", "wat", "0x0", "-5x100", "ax9", "column_width", "column-width", "columnwidth"] {
-            XCTAssertNil(SingleWindowFit(serialized: serialized), serialized)
-        }
-    }
-
-    func testFrameFillReturnsWorkingFrame() {
-        let working = CGRect(x: 100, y: 50, width: 2000, height: 1200)
-        XCTAssertEqual(SingleWindowFit(mode: .fill).frame(in: working), working)
-        XCTAssertEqual(SingleWindowFit(mode: .containerPrimarySpan).frame(in: working), working)
-    }
-
-    func testFrameCustomCentersWhenSmaller() {
-        let working = CGRect(x: 100, y: 50, width: 2000, height: 1200)
-        let frame = SingleWindowFit(mode: .custom, width: 1920, height: 1080).frame(in: working)
-        XCTAssertEqual(frame, CGRect(x: 140, y: 110, width: 1920, height: 1080))
-    }
-
-    func testFrameCustomClampsWhenLarger() {
-        let working = CGRect(x: 100, y: 50, width: 2000, height: 1200)
-        let frame = SingleWindowFit(mode: .custom, width: 3000, height: 1500).frame(in: working)
-        XCTAssertEqual(frame, working)
-    }
-
-    func testFrameCustomInvalidSizeFallsBackToWorkingFrame() {
-        let working = CGRect(x: 0, y: 0, width: 1440, height: 900)
-        XCTAssertEqual(SingleWindowFit(mode: .custom, width: 0, height: 1080).frame(in: working), working)
-        XCTAssertEqual(SingleWindowFit(mode: .custom, width: 1920, height: -1).frame(in: working), working)
-    }
-}
-
 final class DwindleSingleWindowFitEngineTests: XCTestCase {
     private struct Fixture {
         let engine: DwindleLayoutEngine
@@ -83,7 +23,6 @@ final class DwindleSingleWindowFitEngineTests: XCTestCase {
 
     func testFullScreenFillsTheScreen() {
         let fixture = makeSingleWindowFixture()
-        fixture.engine.settings.singleWindowFit = SingleWindowFit(mode: .fill)
         let screen = CGRect(x: 0, y: 0, width: 2560, height: 1440)
 
         let frame = fixture.engine.calculateLayout(for: fixture.workspaceId, screen: screen)[fixture.token]
@@ -91,20 +30,8 @@ final class DwindleSingleWindowFitEngineTests: XCTestCase {
         XCTAssertEqual(frame, screen)
     }
 
-    func testCustomSizeIsCenteredAndFinite() {
-        let fixture = makeSingleWindowFixture()
-        fixture.engine.settings.singleWindowFit = SingleWindowFit(mode: .custom, width: 1920, height: 1080)
-        let screen = CGRect(x: 0, y: 0, width: 2560, height: 1440)
-
-        let frame = fixture.engine.calculateLayout(for: fixture.workspaceId, screen: screen)[fixture.token]
-
-        XCTAssertEqual(frame, CGRect(x: 320, y: 180, width: 1920, height: 1080))
-        XCTAssertEqual(frame?.height.isFinite, true)
-    }
-
     func testFillUsesBorderSafeFrameWhileFullscreenUsesFullscreenFrame() {
         let fixture = makeSingleWindowFixture()
-        fixture.engine.settings.singleWindowFit = SingleWindowFit(mode: .fill)
         let workingFrame = CGRect(x: 24, y: 16, width: 1200, height: 760)
         let borderSafeFillFrame = CGRect(x: 8, y: 8, width: 1264, height: 784)
         let fullscreenFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
@@ -125,37 +52,6 @@ final class DwindleSingleWindowFitEngineTests: XCTestCase {
 
         XCTAssertEqual(fillFrame, borderSafeFillFrame)
         XCTAssertEqual(fullscreenResult, fullscreenFrame)
-    }
-
-    func testInvalidCustomFitUsesBorderSafeFrame() {
-        let fixture = makeSingleWindowFixture()
-        fixture.engine.settings.singleWindowFit = SingleWindowFit(mode: .custom, width: .infinity, height: 600)
-        let workingFrame = CGRect(x: 24, y: 16, width: 1200, height: 760)
-        let borderSafeFillFrame = CGRect(x: 8, y: 8, width: 1264, height: 784)
-        let fullscreenFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
-
-        let frame = fixture.engine.calculateLayout(
-            for: fixture.workspaceId,
-            screen: workingFrame,
-            borderSafeFillScreen: borderSafeFillFrame,
-            fullscreenScreen: fullscreenFrame
-        )[fixture.token]
-        XCTAssertEqual(frame, borderSafeFillFrame)
-    }
-
-    func testCustomFitStaysBoundedByWorkingFrame() {
-        let fixture = makeSingleWindowFixture()
-        fixture.engine.settings.singleWindowFit = SingleWindowFit(mode: .custom, width: 800, height: 600)
-        let workingFrame = CGRect(x: 24, y: 16, width: 1200, height: 760)
-        let fullscreenFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
-
-        let frame = fixture.engine.calculateLayout(
-            for: fixture.workspaceId,
-            screen: workingFrame,
-            fullscreenScreen: fullscreenFrame
-        )[fixture.token]
-
-        XCTAssertEqual(frame, CGRect(x: 224, y: 96, width: 800, height: 600))
     }
 
     func testFullscreenLeafInMultiWindowLayoutUsesFullscreenLayoutFrame() {
@@ -202,7 +98,6 @@ final class NiriSingleWindowFitEngineTests: XCTestCase {
 
     func testFillUsesBorderSafeFrame() {
         let fixture = makeSingleWindowFixture()
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .fill)
         let workingFrame = CGRect(x: 24, y: 16, width: 1200, height: 760)
         let borderSafeFillFrame = CGRect(x: 8, y: 8, width: 1264, height: 784)
         let fullscreenFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
@@ -225,31 +120,6 @@ final class NiriSingleWindowFitEngineTests: XCTestCase {
 
         XCTAssertEqual(frame, borderSafeFillFrame)
         XCTAssertEqual(fixture.window.sizingMode, .normal)
-    }
-
-    func testInvalidCustomFitUsesBorderSafeFrame() {
-        let fixture = makeSingleWindowFixture()
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .custom, width: 0, height: 600)
-        let workingFrame = CGRect(x: 24, y: 16, width: 1200, height: 760)
-        let borderSafeFillFrame = CGRect(x: 8, y: 8, width: 1264, height: 784)
-        let fullscreenFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
-        let area = WorkingAreaContext(
-            workingFrame: workingFrame,
-            borderSafeFillFrame: borderSafeFillFrame,
-            fullscreenLayoutFrame: fullscreenFrame,
-            viewFrame: fullscreenFrame,
-            scale: 1
-        )
-
-        let frame = fixture.engine.calculateLayout(
-            state: ViewportState(),
-            workspaceId: fixture.workspaceId,
-            monitorFrame: workingFrame,
-            gaps: (horizontal: 12, vertical: 12),
-            workingArea: area,
-            orientation: .horizontal
-        )[fixture.token]
-        XCTAssertEqual(frame, borderSafeFillFrame)
     }
 
     func testFullscreenSizingUsesFullscreenLayoutFrame() {
@@ -302,33 +172,8 @@ final class NiriSingleWindowFitEngineTests: XCTestCase {
         XCTAssertEqual(frame, borderSafeFillFrame)
     }
 
-    func testCustomFitStaysBoundedByWorkingFrame() {
-        let fixture = makeSingleWindowFixture()
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .custom, width: 800, height: 600)
-        let workingFrame = CGRect(x: 24, y: 16, width: 1200, height: 760)
-        let fullscreenFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
-        let area = WorkingAreaContext(
-            workingFrame: workingFrame,
-            fullscreenLayoutFrame: fullscreenFrame,
-            viewFrame: fullscreenFrame,
-            scale: 1
-        )
-
-        let frame = fixture.engine.calculateLayout(
-            state: ViewportState(),
-            workspaceId: fixture.workspaceId,
-            monitorFrame: workingFrame,
-            gaps: (horizontal: 12, vertical: 12),
-            workingArea: area,
-            orientation: .horizontal
-        )[fixture.token]
-
-        XCTAssertEqual(frame, CGRect(x: 224, y: 96, width: 800, height: 600))
-    }
-
     func testManualSingleWindowWidthStaysBoundedByWorkingFrame() throws {
         let fixture = makeSingleWindowFixture()
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .fill)
         let column = try XCTUnwrap(fixture.engine.columns(in: fixture.workspaceId).first)
         column.hasManualSingleWindowWidthOverride = true
         column.cachedWidth = 700
@@ -433,7 +278,6 @@ final class NiriSingleWindowMinimumSizeTests: XCTestCase {
 
     func testFillFitExpandsToOversizedMin() throws {
         let fixture = makeFixture(minWidth: 1300, minHeight: 900)
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .fill)
 
         let frame = try XCTUnwrap(layoutFrame(fixture))
 
@@ -441,19 +285,8 @@ final class NiriSingleWindowMinimumSizeTests: XCTestCase {
         XCTAssertEqual(frame.height, 900)
     }
 
-    func testCustomFitIsFlooredToMin() throws {
-        let fixture = makeFixture(minWidth: 600, minHeight: 500)
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .custom, width: 400, height: 300)
-
-        let frame = try XCTUnwrap(layoutFrame(fixture))
-
-        XCTAssertEqual(frame.width, 600)
-        XCTAssertEqual(frame.height, 500)
-    }
-
     func testManualWidthOverrideIsFlooredToMin() throws {
         let fixture = makeFixture(minWidth: 1000, minHeight: 1)
-        fixture.engine.singleWindowFit = SingleWindowFit(mode: .fill)
         fixture.column.hasManualSingleWindowWidthOverride = true
         fixture.column.cachedWidth = 300
 

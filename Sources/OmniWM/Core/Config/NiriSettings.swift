@@ -106,7 +106,6 @@ final class NiriSettings {
                 override?.visibleContainerCount ?? visibleContainerCount
             ),
             defaultContainerPrimarySpan: defaultSpan,
-            singleWindowFit: PagesLock.singleWindowFit,
             infiniteLoop: override?.infiniteLoop ?? infiniteLoop,
             fitsVisibleContainerCount: true
         )

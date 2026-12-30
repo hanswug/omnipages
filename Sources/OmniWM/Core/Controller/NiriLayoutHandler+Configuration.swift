@@ -92,7 +92,6 @@ extension NiriLayoutHandler {
         guard let controller else { return }
         controller.workspaceManager.withEngineMutationScope {
             controller.niriEngine?.updateConfiguration(
-                singleWindowFit: PagesLock.singleWindowFit,
                 shrinkToFit: PagesLock.shrinkToFit
             )
         }

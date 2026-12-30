@@ -51,8 +51,7 @@ extension NiriLayoutHandler {
                 pass.engine.ensureSelectionVisible(
                     node: newNode,
                     context: pass.interactionContext,
-                    state: &state,
-                    fromContainerIndex: state.activeColumnIndex
+                    state: &state
                 )
 
                 if shouldRestorePrevOffset {
@@ -89,7 +88,6 @@ extension NiriLayoutHandler {
         }
 
         let joinsActiveColumn = state.activeColumnIndex == columnIndex
-        let previousColumnIndex = state.activeColumnIndex
         state.activeColumnIndex = columnIndex
         state.activatePrevColumnOnRemoval = nil
         state.fullscreenViewportRestore = nil
@@ -101,7 +99,7 @@ extension NiriLayoutHandler {
         }
         guard !joinsActiveColumn else { return }
         pass.engine.ensureSelectionVisible(
-            node: node, context: pass.interactionContext, state: &state, fromContainerIndex: previousColumnIndex
+            node: node, context: pass.interactionContext, state: &state
         )
     }
 

@@ -78,7 +78,6 @@ extension NiriLayoutEngine {
         ResolvedNiriSettings(
             visibleContainerCount: visibleContainerCount,
             defaultContainerPrimarySpan: defaultContainerPrimarySpan.map(Double.init),
-            singleWindowFit: singleWindowFit,
             infiniteLoop: infiniteLoop,
             fitsVisibleContainerCount: policies.fitsVisibleContainerCount
         )
@@ -109,10 +108,6 @@ extension NiriLayoutEngine {
 
     func effectiveVisibleContainerCount(in workspaceId: WorkspaceDescriptor.ID) -> Int {
         effectiveSettings(in: workspaceId).visibleContainerCount
-    }
-
-    func effectiveSingleWindowFit(in workspaceId: WorkspaceDescriptor.ID) -> SingleWindowFit {
-        effectiveSettings(in: workspaceId).singleWindowFit
     }
 
     func effectiveInfiniteLoop(in workspaceId: WorkspaceDescriptor.ID) -> Bool {

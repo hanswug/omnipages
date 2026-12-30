@@ -36,8 +36,6 @@ final class NiriLayoutEngine {
     var visibleContainerCount: Int
     var infiniteLoop: Bool
 
-    var singleWindowFit: SingleWindowFit = .fullScreen
-
     var shrinkToFit = false
 
     var edgePicturesAvailable = true
@@ -177,18 +175,12 @@ final class NiriLayoutEngine {
     struct SingleWindowLayoutContext {
         let container: NiriContainer
         let window: NiriWindow
-        let fit: SingleWindowFit
     }
 
     func singleWindowLayoutContext(
         in workspaceId: WorkspaceDescriptor.ID,
         excluding excludedTokens: Set<WindowToken>? = nil
     ) -> SingleWindowLayoutContext? {
-        let fit = effectiveSingleWindowFit(in: workspaceId)
-        guard fit.mode != .containerPrimarySpan else {
-            return nil
-        }
-
         let effectiveExcludedTokens = excludedTokens ?? projectionExclusions(in: workspaceId)
         var occupiedColumn: NiriContainer?
         for column in columns(in: workspaceId)
@@ -212,8 +204,7 @@ final class NiriLayoutEngine {
 
         return SingleWindowLayoutContext(
             container: column,
-            window: window,
-            fit: fit
+            window: window
         )
     }
 
@@ -282,7 +273,6 @@ final class NiriLayoutEngine {
     func updateConfiguration(
         visibleContainerCount: Int? = nil,
         infiniteLoop: Bool? = nil,
-        singleWindowFit: SingleWindowFit? = nil,
         presetSpans: [PresetSize]? = nil,
         defaultContainerPrimarySpan: CGFloat?? = nil,
         shrinkToFit: Bool? = nil
@@ -296,9 +286,6 @@ final class NiriLayoutEngine {
         }
         if let loop = infiniteLoop {
             self.infiniteLoop = loop
-        }
-        if let singleWindowFit {
-            self.singleWindowFit = singleWindowFit
         }
         // Double optional distinguishes "no config change" from "set Auto/nil".
         if let defaultContainerPrimarySpan {

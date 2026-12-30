@@ -522,7 +522,7 @@ extension CrossDisplayDragTests {
         for (position, leaf) in leaves.enumerated() {
             let expected: CGRect
             if groups.count == 1 {
-                expected = fixture.dwindle.settings.singleWindowFit.frame(in: monitor.borderSafeFillFrame)
+                expected = monitor.borderSafeFillFrame
             } else {
                 let raw = CGRect(
                     x: horizontal && position != 0 ? area.minX + cut : area.minX,

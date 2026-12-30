@@ -85,7 +85,7 @@ The sign next to it shows where the next window opens. White is you, blue is the
 
 <img src="assets/readme/signs/tab-only.svg" alt="Your column in violet gets a blue tab" width="66"> <img src="assets/readme/signs/stack-only.svg" alt="Your column in violet gets a blue lower half" width="66">
 
-You turn **violet** when there is no other column on that side, so the window joins yours. A stacked window needs room: if it doesn't fit, it gets its own column.
+With a lone window, **Tab** and **Stacked** don't open a new column: the next window joins yours, and you turn **violet**. The same goes for the outermost column, when there is nothing on that side. Only a stacked window that doesn't fit gets its own column.
 
 <img src="assets/readme/signs/joins-when-full.svg" alt="VC2 in bold blue next to the sign" width="114">
 
